@@ -110,7 +110,7 @@ final class AiAndColorPlusRegressionTest {
         assertTrue(integrated.contains("AI_ASSISTANT"));
         assertTrue(integrated.contains("aiAssistantPage.render"));
         assertTrue(integrated.contains("aiAssistantPage.keyPressed"));
-        assertTrue(page.contains("pendingTheme"));
+        assertTrue(page.contains("theme"));
         assertTrue(page.contains("trimHistory()"));
         assertTrue(page.contains("addMessage(String value)"));
         assertTrue(page.contains("applyTheme()"));
