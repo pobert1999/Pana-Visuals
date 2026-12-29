@@ -24,6 +24,7 @@ public abstract class BackgroundRendererMixin {
                                   CallbackInfoReturnable<FogData> cir) {
         WorldTweaks customWorld = WorldTweaks.active();
         FogData fog = cir.getReturnValue();
+        if (fog == null) return;
         if (customWorld != null && customWorld.shouldApplyFog(camera) && fog != null) {
             customWorld.applyFog(fog);
         }
