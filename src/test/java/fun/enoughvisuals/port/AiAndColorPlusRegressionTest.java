@@ -76,6 +76,28 @@ final class AiAndColorPlusRegressionTest {
     }
 
     @Test
+    void nativeBackdropBlurIsRequestedAfterTheSelectedBackground() throws IOException {
+        String screen = Files.readString(JAVA.resolve("mixins/minecraft/client/gui/screen/ScreenBackgroundMixin.java"));
+        String title = Files.readString(JAVA.resolve("mixins/minecraft/client/gui/screen/TitleScreenMixin.java"));
+        String containers = Files.readString(JAVA.resolve("mixins/minecraft/client/gui/screen/ContainerScreenBackgroundMixin.java"));
+        String glass = Files.readString(JAVA.resolve("utils/render/blur/GlassUtil.java"));
+
+        int screenBackground = screen.indexOf("MenuBackgroundManager.drawSelectedBackground");
+        int screenBlur = screen.indexOf("GlassUtil.requestBackdropBlur", screenBackground);
+        assertTrue(screenBackground >= 0 && screenBlur > screenBackground,
+                "Shared screen background must be queued before the blur split");
+
+        int titleBackground = title.indexOf("MenuBackgroundManager.drawSelectedBackground");
+        int titleBlur = title.indexOf("GlassUtil.requestBackdropBlur", titleBackground);
+        assertTrue(titleBackground >= 0 && titleBlur > titleBackground,
+                "Title background must be queued before the blur split");
+
+        assertTrue(containers.contains("GlassUtil.requestBackdropBlur(context)"));
+        assertTrue(glass.contains("context.blurBeforeThisStratum()"));
+        assertTrue(glass.contains("CustomTheme.blurDisabled()"));
+    }
+
+    @Test
     void localAiAssistantIsConnectedToTheExistingClickGuiAndRequiresThemeConfirmation() throws IOException {
         String integrated = Files.readString(JAVA.resolve("ui/clickgui/components/IntegratedToolPage.java"));
         String page = Files.readString(JAVA.resolve("ui/clickgui/components/AiAssistantToolPage.java"));
