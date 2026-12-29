@@ -111,16 +111,11 @@ public final class RenderUtil {
     public static void drawRoundedRect(GuiGraphicsExtractor ctx, float x, float y, float width, float height,
                                        float topLeft, float topRight, float bottomRight, float bottomLeft,
                                        int color) {
-        if (ctx == null || width <= 0f || height <= 0f || (color >>> 24) == 0) return;
-        float max = Math.min(width, height) * 0.5f;
-        float tl = clampRadius(topLeft, max), tr = clampRadius(topRight, max);
-        float br = clampRadius(bottomRight, max), bl = clampRadius(bottomLeft, max);
-        int rows = Math.max(1, Math.min(1024, (int) Math.ceil(height)));
-        for (int row = 0; row < rows; row++) {
-            float py = Math.min(height, row + 0.5f);
-            float inset = cornerInset(py, width, height, tl, tr, br, bl);
-            fill(ctx, x + inset, y + row, Math.max(0f, width - inset * 2f), 1.05f, color);
-        }
+        // Route every rounded GUI primitive through the coverage-based path.
+        // The integer-aligned scanline fill made small HUD cards, keycaps and
+        // ClickGUI dropdowns visibly stair-stepped at GUI scale 2.
+        drawRoundedRectAntialiased(ctx, x, y, width, height,
+                topLeft, topRight, bottomRight, bottomLeft, color);
     }
 
     /**
