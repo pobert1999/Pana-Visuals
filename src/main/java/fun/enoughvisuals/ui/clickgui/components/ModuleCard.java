@@ -20,7 +20,6 @@ import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
 import fun.enoughvisuals.utils.font.SolarIcons;
 import fun.enoughvisuals.utils.render.RenderUtil;
-import fun.enoughvisuals.utils.render.StencilUtil;
 import fun.enoughvisuals.utils.sound.EnoughSoundPlayer;
 import fun.enoughvisuals.utils.system.BindKeyUtil;
 import fun.enoughvisuals.utils.system.ClientLanguage;
@@ -246,21 +245,25 @@ public final class ModuleCard {
         float centerX = drawX - 38f * scale + travel * RenderUtil.easeInOutCubic(phase);
         float stripeWidth = 18f * scale;
 
-                StencilUtil.enableScissor(drawX, drawY, width, height);
+        context.enableScissor(Math.round(drawX), Math.round(drawY),
+                Math.round(drawX + width), Math.round(drawY + height));
         context.pose().pushMatrix();
-        context.pose().translate(centerX, drawY + height * 0.5f);
-        context.pose().rotate((float) Math.toRadians(-17f));
-        float stripeHeight = height + 52f * scale;
-        RenderUtil.drawRoundedGradientH(context, -stripeWidth, -stripeHeight * 0.5f,
-                stripeWidth, stripeHeight, 3f * scale,
-                RenderUtil.withAlpha(0xFFFFFF, 0f),
-                RenderUtil.withAlpha(0xFFFFFF, 0.115f * alpha));
-        RenderUtil.drawRoundedGradientH(context, 0f, -stripeHeight * 0.5f,
-                stripeWidth, stripeHeight, 3f * scale,
-                RenderUtil.withAlpha(0xFFFFFF, 0.115f * alpha),
-                RenderUtil.withAlpha(0xFFFFFF, 0f));
-        context.pose().popMatrix();
-                StencilUtil.disableScissor();
+        try {
+            context.pose().translate(centerX, drawY + height * 0.5f);
+            context.pose().rotate((float) Math.toRadians(-17f));
+            float stripeHeight = height + 52f * scale;
+            RenderUtil.drawRoundedGradientH(context, -stripeWidth, -stripeHeight * 0.5f,
+                    stripeWidth, stripeHeight, 3f * scale,
+                    RenderUtil.withAlpha(0xFFFFFF, 0f),
+                    RenderUtil.withAlpha(0xFFFFFF, 0.115f * alpha));
+            RenderUtil.drawRoundedGradientH(context, 0f, -stripeHeight * 0.5f,
+                    stripeWidth, stripeHeight, 3f * scale,
+                    RenderUtil.withAlpha(0xFFFFFF, 0.115f * alpha),
+                    RenderUtil.withAlpha(0xFFFFFF, 0f));
+        } finally {
+            context.pose().popMatrix();
+            context.disableScissor();
+        }
 
         float pulse = 0.5f + 0.5f * (float) Math.sin(now / 430.0);
         RenderUtil.drawRoundedOutline(context, drawX + 0.55f * scale, drawY + 0.55f * scale,
@@ -374,18 +377,22 @@ public final class ModuleCard {
 
         RenderUtil.drawRect(context, drawX + 9f * scale, top, width - 18f * scale, 0.6f,
                 RenderUtil.withAlpha(0xFFFFFF, 0.06f * alpha));
-                StencilUtil.enableScissor(drawX + 2f * scale, top + 1f, width - 4f * scale, Math.max(1f, revealH));
-        float rowX = drawX + 8f * scale;
-        float rowY = top + 5f * scale;
-        float rowW = width - 16f * scale;
-        for (Setting<?> setting : displaySettings()) {
-            float rowH = rowHeight(setting, baseWidth) * scale;
-            if (rowY + rowH >= top - 10f * scale && rowY <= top + revealH + 10f * scale) {
-                renderSetting(context, setting, rowX, rowY, rowW, rowH, scale, mouseX, mouseY, alpha);
+        context.enableScissor(Math.round(drawX + 2f * scale), Math.round(top + 1f),
+                Math.round(drawX + width - 2f * scale), Math.round(top + 1f + Math.max(1f, revealH)));
+        try {
+            float rowX = drawX + 8f * scale;
+            float rowY = top + 5f * scale;
+            float rowW = width - 16f * scale;
+            for (Setting<?> setting : displaySettings()) {
+                float rowH = rowHeight(setting, baseWidth) * scale;
+                if (rowY + rowH >= top - 10f * scale && rowY <= top + revealH + 10f * scale) {
+                    renderSetting(context, setting, rowX, rowY, rowW, rowH, scale, mouseX, mouseY, alpha);
+                }
+                rowY += rowH;
             }
-            rowY += rowH;
+        } finally {
+            context.disableScissor();
         }
-                StencilUtil.disableScissor();
     }
 
     private void renderSetting(GuiGraphicsExtractor context, Setting<?> setting, float x, float y, float w, float h,
@@ -609,37 +616,41 @@ public final class ModuleCard {
         float panelY = y + DROPDOWN_LABEL_H * s;
         float panelW = w - 8f * s;
         float panelH = (DROPDOWN_HEADER_H + dropdownExtraHeight(options.size()) * progress) * s;
-                StencilUtil.enableScissor(panelX, panelY, panelW, panelH);
-        for (int i = 0; i < options.size(); i++) {
-            String option = options.get(i);
-            float reveal = clamp(progress * 1.22f - i * 0.055f);
-            if (reveal <= 0.001f) continue;
-            float rowY = y + (DROPDOWN_CLOSED_H + i * DROPDOWN_OPTION_H) * s;
-            float rowH = DROPDOWN_OPTION_H * s;
-            boolean hovered = hit(mouseX, mouseY, panelX + 4f * s, rowY,
-                    panelW - 8f * s, rowH) && mouseY <= panelY + panelH;
-            boolean selected = single ? ((ModeSetting) setting).is(option)
-                    : ((SelectSetting) setting).isSelected(option);
-            float selectedAnim = control(setting, option, "dropdown-selected", selected ? 1f : 0f, 0.23f);
-            float hoverAnim = control(setting, option, "dropdown-hover", hovered ? 1f : 0f, 0.31f);
-            float shift = (1f - RenderUtil.easeOutQuart(reveal)) * 4f * s;
-            float rowEmphasis = Math.max(selectedAnim * 0.72f, hoverAnim);
-            if (rowEmphasis > 0.01f) {
-                RenderUtil.drawRoundedRect(context, panelX + 4f * s, rowY + 1f * s,
-                        panelW - 8f * s, rowH - 2f * s, 5f * s,
-                        RenderUtil.withAlpha(0xFFFFFF, 0.026f * alpha * reveal * rowEmphasis));
+        context.enableScissor(Math.round(panelX), Math.round(panelY),
+                Math.round(panelX + panelW), Math.round(panelY + panelH));
+        try {
+            for (int i = 0; i < options.size(); i++) {
+                String option = options.get(i);
+                float reveal = clamp(progress * 1.22f - i * 0.055f);
+                if (reveal <= 0.001f) continue;
+                float rowY = y + (DROPDOWN_CLOSED_H + i * DROPDOWN_OPTION_H) * s;
+                float rowH = DROPDOWN_OPTION_H * s;
+                boolean hovered = hit(mouseX, mouseY, panelX + 4f * s, rowY,
+                        panelW - 8f * s, rowH) && mouseY <= panelY + panelH;
+                boolean selected = single ? ((ModeSetting) setting).is(option)
+                        : ((SelectSetting) setting).isSelected(option);
+                float selectedAnim = control(setting, option, "dropdown-selected", selected ? 1f : 0f, 0.23f);
+                float hoverAnim = control(setting, option, "dropdown-hover", hovered ? 1f : 0f, 0.31f);
+                float shift = (1f - RenderUtil.easeOutQuart(reveal)) * 4f * s;
+                float rowEmphasis = Math.max(selectedAnim * 0.72f, hoverAnim);
+                if (rowEmphasis > 0.01f) {
+                    RenderUtil.drawRoundedRect(context, panelX + 4f * s, rowY + 1f * s,
+                            panelW - 8f * s, rowH - 2f * s, 5f * s,
+                            RenderUtil.withAlpha(0xFFFFFF, 0.026f * alpha * reveal * rowEmphasis));
+                }
+                int textColor = RenderUtil.lerpColor(
+                        RenderUtil.withAlpha(MenuScreen.TEXT_DIM, 0.92f * alpha * reveal),
+                        RenderUtil.withAlpha(MenuScreen.TEXT_WHITE, alpha * reveal),
+                        Math.max(selectedAnim, hoverAnim * 0.55f));
+                String display = dropdownOptionLabel(setting, option);
+                display = CustomFontRenderer.trimToWidth(display, panelW - 18f * s,
+                        5.8f * s, FontWeight.SEMIBOLD);
+                CustomFontRenderer.drawText(context, display, panelX + (7f * s) + shift,
+                        rowY + 3.55f * s, 5.8f * s, textColor, FontWeight.SEMIBOLD);
             }
-            int textColor = RenderUtil.lerpColor(
-                    RenderUtil.withAlpha(MenuScreen.TEXT_DIM, 0.92f * alpha * reveal),
-                    RenderUtil.withAlpha(MenuScreen.TEXT_WHITE, alpha * reveal),
-                    Math.max(selectedAnim, hoverAnim * 0.55f));
-            String display = dropdownOptionLabel(setting, option);
-            display = CustomFontRenderer.trimToWidth(display, panelW - 18f * s,
-                    5.8f * s, FontWeight.SEMIBOLD);
-            CustomFontRenderer.drawText(context, display, panelX + (7f * s) + shift,
-                    rowY + 3.55f * s, 5.8f * s, textColor, FontWeight.SEMIBOLD);
+        } finally {
+            context.disableScissor();
         }
-                StencilUtil.disableScissor();
     }
 
     private static float dropdownExtraHeight(int optionCount) {
