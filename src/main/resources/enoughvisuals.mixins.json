@@ -17,6 +17,7 @@
         "minecraft.client.gui.widget.PressableWidgetStyleMixin",
         "minecraft.client.gui.widget.SliderWidgetStyleMixin",
         "minecraft.client.gui.widget.TextWidgetStyleMixin",
+        "minecraft.client.gui.tooltip.TooltipRenderUtilMixin",
         "minecraft.client.gui.screen.HandledScreenMixin",
         "minecraft.client.gui.screen.InventoryScreenHideMixin",
         "minecraft.client.gui.screen.TitleScreenMixin",
