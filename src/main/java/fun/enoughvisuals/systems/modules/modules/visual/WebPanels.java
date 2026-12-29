@@ -1,6 +1,8 @@
 package fun.enoughvisuals.systems.modules.modules.visual;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -25,6 +27,8 @@ import fun.enoughvisuals.utils.system.BindKeyUtil;
 import fun.enoughvisuals.utils.system.MouseButtonState;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -909,9 +913,8 @@ public class WebPanels extends Module {
     }
 
     /**
-     * Keeps browser state, spatial audio, keyboard focus and shared frames alive.
-     * Minecraft 26.3 no longer exposes the old immediate GL buffer path. Browser
-     * surfaces are not submitted until the MCEF texture is bridged to a GPU texture.
+     * Keeps browser state and spatial input alive, then submits browser surfaces
+     * through the Minecraft 26.3 deferred world-render collector.
      */
     private void renderPanels(LevelRenderContext context) {
         Vec3 cam = mc.gameRenderer.mainCamera().position();
@@ -945,7 +948,110 @@ public class WebPanels extends Module {
         for (Panel panel : remotePanels.values()) {
             updateBrowserVisibility(panel, panel.renderVisible);
         }
+        // Chromium owns a live RenderPearl texture. Submit the surface in the
+        // same deferred geometry queue as the other 26.3 world visuals.
+        submitPanelSurfaces(context, cam);
         maybeCaptureSharedFrame();
+    }
+
+    private void submitPanelSurfaces(LevelRenderContext context, Vec3 cameraPosition) {
+        if (context.poseStack() == null || context.submitNodeCollector() == null) return;
+        PoseStack poseStack = context.poseStack();
+        SubmitNodeCollector collector = context.submitNodeCollector();
+
+        for (Panel panel : panels) {
+            if (!panel.geometryVisible || !panel.renderVisible || panel.closing || panel.anim <= 0.01f) continue;
+            Identifier texture = panelTexture(panel);
+            if (texture == null || (panel.browser != null && !WebBrowserBridge.isTextureReady(panel.browser))) continue;
+            List<PanelVertex> vertices = buildPanelSurface(panel, cameraPosition);
+            if (!vertices.isEmpty()) {
+                collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(texture),
+                        (pose, buffer) -> emitPanelSurface(pose, buffer, vertices));
+            }
+        }
+
+        if (showOtherScreens.get()) {
+            for (Panel panel : remotePanels.values()) {
+                if (!panel.geometryVisible || !panel.renderVisible || panel.closing
+                        || panel.anim <= 0.01f || panel.remoteTexture == null) continue;
+                List<PanelVertex> vertices = buildPanelSurface(panel, cameraPosition);
+                if (!vertices.isEmpty()) {
+                    collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(panel.remoteTexture),
+                            (pose, buffer) -> emitPanelSurface(pose, buffer, vertices));
+                }
+            }
+        }
+    }
+
+    private Identifier panelTexture(Panel panel) {
+        if (panel.remoteTexture != null) return panel.remoteTexture;
+        return panel.browser == null ? null : WebBrowserBridge.textureIdentifier(panel.browser);
+    }
+
+    private List<PanelVertex> buildPanelSurface(Panel panel, Vec3 cameraPosition) {
+        List<PanelVertex> vertices = new ArrayList<>();
+        Vec3 center = panel.center.subtract(cameraPosition);
+        Vec3 normal = panel.right.cross(panel.up).normalize();
+        float alpha = Mth.clamp(panel.anim, 0.0f, 1.0f);
+        double scale = 0.88 + 0.12 * alpha;
+        double halfWidth = panel.halfW * scale;
+        double halfHeight = panel.halfH * scale;
+        double depth = 0.005;
+        double angle = curveAngle(panel);
+        int segments = Math.min(PANEL_SEGMENTS, 128);
+
+        for (int i = 0; i < segments; i++) {
+            double u0 = -halfWidth + 2.0 * halfWidth * i / segments;
+            double u1 = -halfWidth + 2.0 * halfWidth * (i + 1) / segments;
+            double[] p0 = panelPoint(center, panel, normal, u0, -halfHeight, depth, angle);
+            double[] p1 = panelPoint(center, panel, normal, u1, -halfHeight, depth, angle);
+            double[] p2 = panelPoint(center, panel, normal, u1, halfHeight, depth, angle);
+            double[] p3 = panelPoint(center, panel, normal, u0, halfHeight, depth, angle);
+
+            // Counter-clockwise from the visible front face (right x up = normal).
+            vertices.add(new PanelVertex(p0[0], p0[1], p0[2], (float) i / segments, 1.0f, alpha,
+                    (float) normal.x, (float) normal.y, (float) normal.z));
+            vertices.add(new PanelVertex(p1[0], p1[1], p1[2], (float) (i + 1) / segments, 1.0f, alpha,
+                    (float) normal.x, (float) normal.y, (float) normal.z));
+            vertices.add(new PanelVertex(p2[0], p2[1], p2[2], (float) (i + 1) / segments, 0.0f, alpha,
+                    (float) normal.x, (float) normal.y, (float) normal.z));
+            vertices.add(new PanelVertex(p3[0], p3[1], p3[2], (float) i / segments, 0.0f, alpha,
+                    (float) normal.x, (float) normal.y, (float) normal.z));
+        }
+        return vertices;
+    }
+
+    private static double[] panelPoint(Vec3 center, Panel panel, Vec3 normal,
+                                       double u, double v, double depth, double angle) {
+        double mappedU = u;
+        double mappedDepth = depth;
+        if (angle >= 1.0e-5 && panel.halfW >= 1.0e-5) {
+            double radius = panel.halfW / angle;
+            double theta = u / radius;
+            mappedU = radius * Math.sin(theta);
+            mappedDepth += radius * (1.0 - Math.cos(theta));
+        }
+        double x = center.x + panel.right.x * mappedU + panel.up.x * v + normal.x * mappedDepth;
+        double y = center.y + panel.right.y * mappedU + panel.up.y * v + normal.y * mappedDepth;
+        double z = center.z + panel.right.z * mappedU + panel.up.z * v + normal.z * mappedDepth;
+        return new double[]{x, y, z};
+    }
+
+    private static void emitPanelSurface(PoseStack.Pose pose, VertexConsumer buffer,
+                                         List<PanelVertex> vertices) {
+        for (PanelVertex vertex : vertices) {
+            int alpha = Math.round(255.0f * vertex.alpha());
+            buffer.addVertex(pose.pose(), vertex.x(), vertex.y(), vertex.z())
+                    .setUv(vertex.u(), vertex.v())
+                    .setColor(255, 255, 255, alpha)
+                    .setUv1(0, 0)
+                    .setUv2(0xF000, 0xF000)
+                    .setNormal(vertex.normalX(), vertex.normalY(), vertex.normalZ());
+        }
+    }
+
+    private record PanelVertex(float x, float y, float z, float u, float v, float alpha,
+                               float normalX, float normalY, float normalZ) {
     }
 
     private void updatePanelVisibility(Panel panel, Vec3 eye) {
