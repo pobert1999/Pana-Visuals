@@ -49,14 +49,14 @@ public final class ContainerScreenStyle {
                 RenderUtil.withAlpha(0xFFF5F8FC, alpha * 0.32f));
     }
 
-    public static void renderSlot(GuiGraphicsExtractor context, int x, int y,
-                                  boolean hovered) {
+    public static void renderSlot(GuiGraphicsExtractor context, AbstractContainerScreen<?> screen,
+                                  int x, int y, boolean hovered) {
         if (!CustomTheme.glassScreensEnabled()
                 || !CustomTheme.containerSlotFramesEnabled()) {
             return;
         }
 
-        float alpha = CustomTheme.containerOpacity() * appearance(null);
+        float alpha = CustomTheme.containerOpacity() * appearance(screen);
         if (alpha <= 0.002f) return;
         float emphasis = hovered ? 0.74f : 0.20f;
         int edge = hovered ? 0xFFEAF0F6 : 0xFF9AA7B6;
