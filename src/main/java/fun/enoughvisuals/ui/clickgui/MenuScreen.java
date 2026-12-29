@@ -42,37 +42,37 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public class MenuScreen extends Screen {
-    public static final int DEFAULT_ACCENT = 0xFF7F94DD;
+    public static final int DEFAULT_ACCENT = 0xFFDCE2EA;
     public static int ACCENT = DEFAULT_ACCENT;
-    public static int ACCENT_LIGHT = 0xFF9699F0;
-    public static final int TEXT_WHITE = 0xFFF4F1FA;
-    public static final int TEXT_GRAY = 0xFFB9B3C7;
-    public static final int TEXT_DIM = 0xFF7D778A;
-    public static final int TEXT_DARK = 0xFF555162;
-    public static final int SEPARATOR = 0x20FFFFFF;
+    public static int ACCENT_LIGHT = 0xFFF3F6FA;
+    public static final int TEXT_WHITE = 0xFFF1F3F6;
+    public static final int TEXT_GRAY = 0xFFBBC2CC;
+    public static final int TEXT_DIM = 0xFF858E9A;
+    public static final int TEXT_DARK = 0xFF515A66;
+    public static final int SEPARATOR = 0x26FFFFFF;
     public static int TOGGLE_ON = ACCENT;
-    public static int TOGGLE_OFF = 0xFF302D3A;
-    public static final int TOGGLE_KNOB = 0xFFFFFFFF;
-    public static int SETTING_BG = 0xFF1C1924;
-    public static int SLIDER_BG = 0xFF2B2735;
+    public static int TOGGLE_OFF = 0xFF2A3039;
+    public static final int TOGGLE_KNOB = 0xFFF7F9FC;
+    public static int SETTING_BG = 0xFF171D25;
+    public static int SLIDER_BG = 0xFF343D49;
     public static int SLIDER_FILL = ACCENT;
-    public static final int CHECKBOX_BG = 0xFF2B2735;
+    public static final int CHECKBOX_BG = 0xFF343D49;
     public static final int MODULE_HOVER = 0xFFFFFF;
-    public static int SETTING_PANEL_OUTER = 0xFF0D0C12;
-    public static int SETTING_PANEL_INNER = 0xFF15131C;
-    public static int SETTING_INPUT_BG = 0xFF100E16;
-    public static int PANEL_TINT = 0x121018;
-    public static float PANEL_TINT_ALPHA = 0.93f;
-    public static int WINDOW_BG = 0xFF111018;
-    public static int SIDEBAR_BG = 0xFF181521;
-    public static int CARD_BG = 0xFF181620;
-    public static int CARD_HOVER = 0xFF1D1A27;
-    public static int INSET_BG = 0xFF0F0E15;
-    public static int CHIP_BG = 0xFF211E2A;
-    public static int CHIP_TEXT = 0xFFAAA2BC;
-    public static int CHIP_TEXT_ON = 0xFFF7F3FF;
-    public static int VALUE_DIM = 0xFF958DA6;
-    public static int STROKE = 0x12FFFFFF;
+    public static int SETTING_PANEL_OUTER = 0xFF0B1016;
+    public static int SETTING_PANEL_INNER = 0xFF151B23;
+    public static int SETTING_INPUT_BG = 0xFF0D131A;
+    public static int PANEL_TINT = 0x10151C;
+    public static float PANEL_TINT_ALPHA = 0.92f;
+    public static int WINDOW_BG = 0xFF080C12;
+    public static int SIDEBAR_BG = 0xFF10161E;
+    public static int CARD_BG = 0xFF131A23;
+    public static int CARD_HOVER = 0xFF1A232E;
+    public static int INSET_BG = 0xFF0D131B;
+    public static int CHIP_BG = 0xFF1B242F;
+    public static int CHIP_TEXT = 0xFFADB7C4;
+    public static int CHIP_TEXT_ON = 0xFFF6F8FB;
+    public static int VALUE_DIM = 0xFF98A4B2;
+    public static int STROKE = 0x20FFFFFF;
     private static final float DESIGN_W = 520f;
     private static final float DESIGN_H = 300f;
     private static final float SIDEBAR_W = 122f;
@@ -171,23 +171,23 @@ public class MenuScreen extends Screen {
         TOGGLE_ON = accent;
         SLIDER_FILL = accent;
 
-        WINDOW_BG = 0xFF08080B;
-        SIDEBAR_BG = 0xFF0B0B0F;
-        CARD_BG = 0xFF101015;
-        CARD_HOVER = 0xFF15151C;
-        INSET_BG = 0xFF09090D;
-        CHIP_BG = 0xFF17171F;
-        CHIP_TEXT = mix(0xFFAAA2BC, accent, 0.14f);
-        CHIP_TEXT_ON = lighten(accent, 0.78f);
-        VALUE_DIM = mix(0xFF958DA6, accent, 0.12f);
-        TOGGLE_OFF = 0xFF27272F;
-        SLIDER_BG = 0xFF24242C;
-        SETTING_BG = 0xFF111117;
+        WINDOW_BG = 0xFF080C12;
+        SIDEBAR_BG = 0xFF10161E;
+        CARD_BG = 0xFF131A23;
+        CARD_HOVER = 0xFF1A232E;
+        INSET_BG = 0xFF0D131B;
+        CHIP_BG = 0xFF1B242F;
+        CHIP_TEXT = mix(0xFFADB7C4, accent, 0.10f);
+        CHIP_TEXT_ON = lighten(accent, 0.12f);
+        VALUE_DIM = mix(0xFF98A4B2, accent, 0.08f);
+        TOGGLE_OFF = 0xFF2A3039;
+        SLIDER_BG = 0xFF343D49;
+        SETTING_BG = 0xFF171D25;
         SETTING_PANEL_OUTER = darken(WINDOW_BG, 0.28f);
         SETTING_PANEL_INNER = INSET_BG;
-        SETTING_INPUT_BG = darken(INSET_BG, 0.10f);
-        PANEL_TINT = 0x000000;
-        PANEL_TINT_ALPHA = CustomTheme.blurDisabled() ? 1f : 0.93f * CustomTheme.clickGuiOpacity();
+        SETTING_INPUT_BG = darken(INSET_BG, 0.08f);
+        PANEL_TINT = 0x10151C;
+        PANEL_TINT_ALPHA = CustomTheme.blurDisabled() ? 1f : 0.92f * CustomTheme.clickGuiOpacity();
     }
 
     private static int mix(int base, int tint, float amount) {
@@ -426,8 +426,8 @@ public class MenuScreen extends Screen {
     private void renderWindow(GuiGraphicsExtractor context, int mx, int my, float alpha, long now) {
         RenderUtil.drawShadow(context, windowX, windowY, windowW, windowH, WINDOW_RADIUS * scale, 15f * scale,
                 RenderUtil.withAlpha(0x050309, 0.50f * alpha));
-        GlassUtil.drawGlassPanel(context, windowX, windowY, windowW, windowH, WINDOW_RADIUS * scale,
-                WINDOW_BG & 0x00FFFFFF, PANEL_TINT_ALPHA * alpha, alpha * alpha);
+        GlassUtil.drawLiquidGlassPanel(context, windowX, windowY, windowW, windowH, WINDOW_RADIUS * scale,
+                WINDOW_BG & 0x00FFFFFF, PANEL_TINT_ALPHA * alpha, alpha * alpha, 0.78f * alpha);
         renderSidebar(context, mx, my, alpha, now);
         renderHeader(context, mx, my, alpha, now);
         updateContentTransition(now);
@@ -453,14 +453,12 @@ public class MenuScreen extends Screen {
         context.enableScissor(Math.round(windowX), Math.round(windowY),
                 Math.round(windowX + sw), Math.round(windowY + windowH));
         try {
-            GlassUtil.drawGlassPanel(context, windowX, windowY + 0.5f * scale, sw + WINDOW_RADIUS * scale, windowH - scale,
-                    WINDOW_RADIUS * scale, 0x030305, 0.82f * alpha, 0.94f * alpha);
+            GlassUtil.drawLiquidGlassPanel(context, windowX, windowY + 0.5f * scale, sw + WINDOW_RADIUS * scale, windowH - scale,
+                    WINDOW_RADIUS * scale, SIDEBAR_BG & 0x00FFFFFF, 0.82f * alpha,
+                    0.94f * alpha, 0.52f * alpha);
         } finally {
             context.disableScissor();
         }
-        RenderUtil.drawRoundedRect(context, windowX, windowY, sw, windowH,
-                WINDOW_RADIUS * scale, 0f, 0f, WINDOW_RADIUS * scale,
-                RenderUtil.withAlpha(SIDEBAR_BG, 0.82f * alpha));
         RenderUtil.drawRect(context, windowX + sw - 0.5f, windowY + 1f, 0.5f, windowH - 2f,
                 RenderUtil.withAlpha(0xFFFFFF, 0.045f * alpha));
 
@@ -479,9 +477,9 @@ public class MenuScreen extends Screen {
         float rowH = NAV_ROW_H * scale;
         float indicatorRowH = activeTool == null ? rowH : NAV_TOOL_ROW_H * scale;
         float indicatorY = windowY + navIndicator * scale;
-        RenderUtil.drawRoundedRect(context, windowX + 10f * scale, indicatorY + 2f * scale,
+        GlassUtil.drawLiquidGlassPanel(context, windowX + 10f * scale, indicatorY + 2f * scale,
                 sw - 20f * scale, indicatorRowH - 4f * scale, 7f * scale,
-                RenderUtil.withAlpha(ACCENT, 0.13f * alpha));
+                ACCENT_LIGHT & 0x00FFFFFF, 0.075f * alpha, 0f, 0.78f * alpha);
 
         float frame = RenderUtil.getFrameDelta();
         for (int i = 0; i < categories.length; i++) {
@@ -576,8 +574,9 @@ public class MenuScreen extends Screen {
         float fieldY = windowY + (h - fieldH) * 0.5f;
         boolean hovered = hit(mx, my, fieldX, fieldY, fieldW, fieldH);
         float focus = Math.max(searchFocus, hovered ? 0.35f : 0f);
-        RenderUtil.drawRoundedRect(context, fieldX, fieldY, fieldW, fieldH, fieldH * 0.5f,
-                RenderUtil.withAlpha(INSET_BG, (0.82f + 0.10f * focus) * alpha));
+        GlassUtil.drawLiquidGlassPanel(context, fieldX, fieldY, fieldW, fieldH, fieldH * 0.5f,
+                INSET_BG & 0x00FFFFFF, (0.82f + 0.10f * focus) * alpha,
+                0f, (0.24f + focus * 0.12f) * alpha);
         float searchIconSize = 9f * scale;
         CustomFontRenderer.drawCenteredText(context, ICON_SEARCH, fieldX + 13f * scale,
                 centeredTextY(fieldY, fieldH, searchIconSize, FontWeight.SOLAR_ICONS), searchIconSize,
