@@ -151,6 +151,7 @@ public final class AtmoDawnFog extends Module {
 
         float intensity = module.godRays();
         if (intensity <= 0.005f) return;
+
         Camera camera = client.gameRenderer.mainCamera();
         Vec3 cameraPosition = camera.position();
         Quaternionf rotation = new Quaternionf(camera.rotation());
@@ -159,20 +160,22 @@ public final class AtmoDawnFog extends Module {
         Vector3f forward = new Vector3f(0, 0, -1).rotate(rotation);
         float[] colors = module.palette();
         long now = System.nanoTime();
-        List<RayVertex> rays = new ArrayList<>(7 * 4);
+        List<RayVertex> rays = new ArrayList<>(5 * 4);
 
-        for (int i = 0; i < 7; i++) {
-            float t = (i - 3) / 3.0f;
-            float drift = (float) Math.sin(now / 5_000_000_000.0 + i * 0.7) * 0.06f;
+        // Keep shafts far above the reticle. The previous origin at forward*16
+        // and up*5.5 placed long quads directly in the crosshair's view.
+        for (int i = 0; i < 5; i++) {
+            float t = (i - 2) / 2.0f;
+            float drift = (float) Math.sin(now / 5_000_000_000.0 + i * 0.7) * 0.18f;
             Vector3f center = new Vector3f((float) cameraPosition.x, (float) cameraPosition.y,
                     (float) cameraPosition.z)
-                    .add(new Vector3f(forward).mul(16.0f))
-                    .add(new Vector3f(up).mul(5.5f + Math.abs(t) * 1.4f))
-                    .add(new Vector3f(right).mul(t * 3.5f + drift));
+                    .add(new Vector3f(forward).mul(58.0f))
+                    .add(new Vector3f(up).mul(43.0f + Math.abs(t) * 5.0f))
+                    .add(new Vector3f(right).mul(t * 11.0f + drift));
             Vector3f direction = new Vector3f(up).mul(-1.0f)
-                    .add(new Vector3f(right).mul(t * 0.18f)).normalize();
+                    .add(new Vector3f(right).mul(t * 0.10f)).normalize();
             Vector3f side = new Vector3f(direction).cross(forward).normalize()
-                    .mul(0.20f + (1.0f - Math.abs(t)) * 0.24f);
+                    .mul(0.42f + (1.0f - Math.abs(t)) * 0.38f);
 
             Vector3f p0 = new Vector3f(center).sub(side);
             Vector3f p1 = new Vector3f(center).add(side);
@@ -183,37 +186,32 @@ public final class AtmoDawnFog extends Module {
             int red = Math.round(Mth.clamp(colors[paletteIndex], 0.0f, 1.0f) * 255.0f);
             int green = Math.round(Mth.clamp(colors[paletteIndex + 1], 0.0f, 1.0f) * 255.0f);
             int blue = Math.round(Mth.clamp(colors[paletteIndex + 2], 0.0f, 1.0f) * 255.0f);
-            int alpha = Math.round(72.0f * intensity * (0.55f + module.softness() * 0.45f));
-            alpha = Mth.clamp(alpha, 0, 72);
-            rays.add(new RayVertex((float)(p0.x-cameraPosition.x),(float)(p0.y-cameraPosition.y),(float)(p0.z-cameraPosition.z),0,1,red,green,blue,alpha));
-            rays.add(new RayVertex((float)(p1.x-cameraPosition.x),(float)(p1.y-cameraPosition.y),(float)(p1.z-cameraPosition.z),1,1,red,green,blue,alpha));
-            rays.add(new RayVertex((float)(p2.x-cameraPosition.x),(float)(p2.y-cameraPosition.y),(float)(p2.z-cameraPosition.z),1,0,red,green,blue,alpha));
-            rays.add(new RayVertex((float)(p3.x-cameraPosition.x),(float)(p3.y-cameraPosition.y),(float)(p3.z-cameraPosition.z),0,0,red,green,blue,alpha));
+            int alpha = Math.round(34.0f * intensity * (0.45f + module.softness() * 0.35f));
+            alpha = Mth.clamp(alpha, 0, 34);
+
+            rays.add(new RayVertex((float)(p0.x-cameraPosition.x),(float)(p0.y-cameraPosition.y),(float)(p0.z-cameraPosition.z),red,green,blue,alpha));
+            rays.add(new RayVertex((float)(p1.x-cameraPosition.x),(float)(p1.y-cameraPosition.y),(float)(p1.z-cameraPosition.z),red,green,blue,alpha));
+            rays.add(new RayVertex((float)(p2.x-cameraPosition.x),(float)(p2.y-cameraPosition.y),(float)(p2.z-cameraPosition.z),red,green,blue,alpha));
+            rays.add(new RayVertex((float)(p3.x-cameraPosition.x),(float)(p3.y-cameraPosition.y),(float)(p3.z-cameraPosition.z),red,green,blue,alpha));
         }
 
         List<RayVertex> submitted = List.copyOf(rays);
-        PoseStack poseStack = context.poseStack();
-        SubmitNodeCollector collector = context.submitNodeCollector();
-        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(RAY_TEXTURE),
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.debugQuads(),
                 (pose, buffer) -> emitRays(pose.pose(), buffer, submitted));
     }
 
     private static void emitRays(Matrix4f matrix, VertexConsumer buffer, List<RayVertex> vertices) {
         for (RayVertex vertex : vertices) {
             buffer.addVertex(matrix, vertex.x, vertex.y, vertex.z)
-                    .setUv(vertex.u, vertex.v)
-                    .setColor(vertex.red, vertex.green, vertex.blue, vertex.alpha)
-                    .setUv1(0, 0)
-                    .setUv2(0xF000, 0xF000)
-                    .setNormal(0.0f, 1.0f, 0.0f);
+                    .setColor(vertex.red, vertex.green, vertex.blue, vertex.alpha);
         }
     }
 
-    private record RayVertex(float x, float y, float z, float u, float v,
+    private record RayVertex(float x, float y, float z,
                              int red, int green, int blue, int alpha) {
     }
 
-        public float density() { return Mth.clamp(density.get().floatValue(), 0.05F, 0.8F); }
+    public float density() { return Mth.clamp(density.get().floatValue(), 0.05F, 0.8F); }
     public float scatterHeight() { return scatterHeight.get().floatValue(); }
     public float godRays() { return Mth.clamp(godRays.get().floatValue(), 0.0F, 1.0F); }
     public float softness() { return Mth.clamp(softness.get().floatValue(), 0.0F, 1.0F); }
