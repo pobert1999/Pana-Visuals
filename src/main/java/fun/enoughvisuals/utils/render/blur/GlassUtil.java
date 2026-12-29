@@ -1,16 +1,16 @@
 package fun.enoughvisuals.utils.render.blur;
 
+import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
 import fun.enoughvisuals.utils.render.GuiRenderUtil26;
 import fun.enoughvisuals.utils.render.RenderUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Compatibility surface for the old glass panels.
+ * Deferred-GUI material renderer for Minecraft 26.3.
  *
- * <p>26.3 GUI extraction is deferred: framebuffer capture and immediate OpenGL
- * compositing cannot be performed safely from an extraction callback. The
- * fallback therefore keeps the panel geometry and tint, but does not attempt
- * the old Kawase blur until it is rebuilt as a GUI render-state node.</p>
+ * <p>These are real layered glass/chrome/pearl surfaces, not framebuffer blur.
+ * True backdrop refraction requires a render-graph pass and is intentionally
+ * not claimed or emulated with unsafe immediate OpenGL.</p>
  */
 public final class GlassUtil {
     public static float BLUR_OFFSET = 1.0f;
@@ -40,13 +40,16 @@ public final class GlassUtil {
 
     public static void drawBlurPanel(GuiGraphicsExtractor context, float x, float y,
                                      float width, float height, float radius, float blurAlpha) {
-        drawGlassPanel(context, x, y, width, height, radius, 0xFF121214, 0f, blurAlpha);
+        drawGlassPanel(context, x, y, width, height, radius, 0xFF121820, 0f, blurAlpha);
     }
 
     public static void drawScreenBackgroundBlur(GuiGraphicsExtractor context, float width, float height) {
         if (context == null || width <= 0f || height <= 0f) return;
-        drawGlassPanel(context, 0f, 0f, width, height, 0f,
-                0xFF121214, 0.22f, 0f);
+        RenderUtil.drawRect(context, 0f, 0f, width, height, 0x58050A12);
+        RenderUtil.drawGradientRect(context, 0f, 0f, width, height * 0.38f,
+                0x55050911, 0x08070A12);
+        RenderUtil.drawGradientRect(context, 0f, height * 0.68f, width, height * 0.32f,
+                0x00070A12, 0x65070A12);
     }
 
     public static void drawGlassPanel(GuiGraphicsExtractor context, float x, float y,
@@ -58,78 +61,101 @@ public final class GlassUtil {
     public static void drawGlassPanel(GuiGraphicsExtractor context, float x, float y,
                                       float width, float height, float radius,
                                       int tintColor, float tintAlpha, float blurAlpha) {
-        if (context == null || width <= 0f || height <= 0f) return;
-        float effectiveAlpha = Math.max(Math.max(0f, Math.min(1f, tintAlpha)),
-                Math.max(0f, Math.min(1f, blurAlpha)) * 0.32f);
-        if (effectiveAlpha <= 0.001f) return;
-        RenderUtil.drawRoundedRectAntialiased(context, x, y, width, height, radius,
-                RenderUtil.withAlpha(tintColor | 0xFF000000, effectiveAlpha));
+        drawLiquidGlassPanel(context, x, y, width, height, radius,
+                tintColor & 0x00FFFFFF, tintAlpha, blurAlpha, 0.42f);
     }
 
     /**
-     * Draws a lightweight liquid-glass surface for Minecraft 26.3's deferred GUI.
-     * The surface uses translucent graphite, restrained silver edge reflections
-     * and a small specular streak; it deliberately avoids framebuffer reads.
+     * Layered Glassmorphism + pearl holographic film + liquid-metal rim.
+     * Each layer is a deferred GUI primitive and scales in logical GUI pixels.
      */
     public static void drawLiquidGlassPanel(GuiGraphicsExtractor context, float x, float y,
                                             float width, float height, float radius,
                                             int tintColor, float tintAlpha,
                                             float blurAlpha, float rimAlpha) {
         if (context == null || width <= 0f || height <= 0f) return;
-        float tint = Math.max(0f, Math.min(1f, tintAlpha));
-        float blur = Math.max(0f, Math.min(1f, blurAlpha));
-        // Deferred GUI extraction cannot sample the live framebuffer safely.
-        // Keep the surface translucent instead of pretending that a solid fill
-        // is a real blur; the highlights provide the glass / chrome material cue.
-        float surfaceAlpha = Math.min(0.82f, tint * 0.68f + blur * 0.10f);
-        if (surfaceAlpha > 0.001f) {
-            RenderUtil.drawRoundedRectAntialiased(context, x, y, width, height, radius,
-                    RenderUtil.withAlpha(tintColor | 0xFF000000, surfaceAlpha));
+
+        float transparency = CustomTheme.glassTransparency();
+        float depth = CustomTheme.glassDepth();
+        float iridescence = CustomTheme.glassIridescence();
+        float metal = CustomTheme.liquidMetal();
+        float requestedTint = clamp01(tintAlpha);
+        float requestedBlur = clamp01(blurAlpha);
+        float surfaceAlpha = clamp01(Math.max(requestedTint * (0.34f + transparency * 0.58f),
+                requestedBlur * 0.22f));
+        float r = clampRadius(radius, width, height);
+        float inset = Math.min(1.6f, Math.max(0.55f, r * 0.12f));
+
+        // Deep internal graphite layer gives the material depth.
+        drawRoundedLayer(context, x, y, width, height, r,
+                0xFF080D15, Math.min(0.84f, surfaceAlpha * (0.48f + depth * 0.36f)));
+
+        // Main tinted transparent glass body.
+        drawRoundedLayer(context, x + 0.45f, y + 0.45f,
+                Math.max(0f, width - 0.9f), Math.max(0f, height - 0.9f),
+                Math.max(0f, r - 0.35f), tintColor | 0xFF000000,
+                Math.min(0.88f, surfaceAlpha));
+
+        // Soft internal vertical tint gradients create the holographic film.
+        if (iridescence > 0.01f && width >= 18f && height >= 8f) {
+            float filmAlpha = iridescence * surfaceAlpha * 0.23f;
+            float filmY = y + inset + 0.7f;
+            float filmHeight = Math.max(0.7f, Math.min(height * 0.20f, 3.2f));
+            float filmX = x + width * 0.12f;
+            float filmWidth = width * 0.76f;
+            float segment = filmWidth / 3f;
+            drawRoundedLayer(context, filmX, filmY, segment, filmHeight,
+                    filmHeight * 0.5f, 0xFF9CD9EE, filmAlpha);
+            drawRoundedLayer(context, filmX + segment, filmY, segment, filmHeight,
+                    filmHeight * 0.5f, 0xFFC9AEEB, filmAlpha * 0.92f);
+            drawRoundedLayer(context, filmX + segment * 2f, filmY, segment, filmHeight,
+                    filmHeight * 0.5f, 0xFFF1D8EE, filmAlpha * 0.82f);
         }
 
-        float rim = Math.max(0f, Math.min(1f, rimAlpha));
-        if (rim <= 0.001f) return;
-        float r = Math.max(0f, Math.min(radius, Math.min(width, height) * 0.5f));
-        float line = Math.max(0.45f, Math.min(0.85f, r * 0.075f));
-        float horizontalInset = Math.min(width * 0.45f, Math.max(2f, r * 0.62f));
-        float verticalInset = Math.min(height * 0.45f, Math.max(2f, r * 0.70f));
+        // Liquid-metal perimeter: bright upper reflection, cool side rails,
+        // and a subdued lower shadow create a rounded chrome edge.
+        float rim = clamp01(rimAlpha) * (0.35f + metal * 0.65f);
+        float line = Math.max(0.45f, Math.min(1.0f, r * 0.08f));
+        float horizontalInset = Math.min(width * 0.45f, Math.max(2f, r * 0.55f));
+        float verticalInset = Math.min(height * 0.45f, Math.max(2f, r * 0.62f));
 
-        int upperRim = RenderUtil.withAlpha(0xFFE9EEF5, rim * 0.30f);
-        int specular = RenderUtil.withAlpha(0xFFF5F8FC, rim * 0.18f);
-        RenderUtil.drawRoundedRect(context, x + horizontalInset, y + 0.75f,
-                Math.max(0f, width - horizontalInset * 2f), line, line * 0.5f, upperRim);
+        drawRoundedLayer(context, x + horizontalInset, y + 0.55f,
+                Math.max(0f, width - horizontalInset * 2f), line,
+                line * 0.5f, 0xFFF5FAFF, rim * 0.30f);
+        drawRoundedLayer(context, x + horizontalInset, y + height - line - 0.55f,
+                Math.max(0f, width - horizontalInset * 2f), line * 0.56f,
+                line * 0.28f, 0xFF97A8BB, rim * 0.16f);
+        drawRoundedLayer(context, x + 0.55f, y + verticalInset,
+                line * 0.52f, Math.max(0f, height - verticalInset * 2f),
+                line * 0.26f, 0xFFE1EDF7, rim * 0.13f);
+        drawRoundedLayer(context, x + width - line - 0.55f, y + verticalInset,
+                line * 0.52f, Math.max(0f, height - verticalInset * 2f),
+                line * 0.26f, 0xFFD8E2ED, rim * 0.12f);
 
-        // Restrained holographic pearl: three short cool reflections, not RGB neon.
-        if (width >= 54f && height >= 12f) {
-            float bandY = y + 1.15f;
-            float bandH = Math.max(0.42f, line * 0.42f);
-            float bandW = Math.min(width * 0.34f, Math.max(18f, width * 0.30f));
-            float segment = bandW / 3f;
-            RenderUtil.drawRoundedRect(context, x + width * 0.30f, bandY,
-                    segment, bandH, bandH * 0.5f,
-                    RenderUtil.withAlpha(0xFFAED8E6, rim * 0.14f));
-            RenderUtil.drawRoundedRect(context, x + width * 0.30f + segment, bandY,
-                    segment, bandH, bandH * 0.5f,
-                    RenderUtil.withAlpha(0xFFC9BDE5, rim * 0.13f));
-            RenderUtil.drawRoundedRect(context, x + width * 0.30f + segment * 2f, bandY,
-                    segment, bandH, bandH * 0.5f,
-                    RenderUtil.withAlpha(0xFFE4E8EF, rim * 0.15f));
+        // A polished glint only on surfaces large enough to resolve it cleanly.
+        if (width >= 32f && height >= 10f) {
+            float glintWidth = Math.min(width * 0.20f, Math.max(12f, width * 0.15f));
+            drawRoundedLayer(context, x + width * 0.59f, y + 0.85f,
+                    glintWidth, Math.max(0.42f, line * 0.48f),
+                    line * 0.24f, 0xFFFFFFFF, rim * 0.24f);
         }
+    }
 
-        if (rim > 0.46f) {
-            int lowerRim = RenderUtil.withAlpha(0xFFB8C2CF, rim * 0.15f);
-            int sideRim = RenderUtil.withAlpha(0xFFE2E8F0, rim * 0.11f);
-            RenderUtil.drawRoundedRect(context, x + horizontalInset, y + height - line - 0.75f,
-                    Math.max(0f, width - horizontalInset * 2f), line * 0.5f, line * 0.25f, lowerRim);
-            RenderUtil.drawRoundedRect(context, x + 0.75f, y + verticalInset,
-                    line * 0.55f, Math.max(0f, height - verticalInset * 2f), line * 0.25f, sideRim);
-            RenderUtil.drawRoundedRect(context, x + width - line - 0.75f, y + verticalInset,
-                    line * 0.55f, Math.max(0f, height - verticalInset * 2f), line * 0.25f, sideRim);
-        }
+    private static void drawRoundedLayer(GuiGraphicsExtractor context, float x, float y,
+                                         float width, float height, float radius,
+                                         int rgb, float alpha) {
+        if (width <= 0f || height <= 0f || alpha <= 0.001f) return;
+        RenderUtil.drawRoundedRectAntialiased(context, x, y, width, height, radius,
+                RenderUtil.withAlpha(rgb | 0xFF000000, clamp01(alpha)));
+    }
 
-        float glintWidth = Math.min(width * 0.22f, Math.max(12f, width * 0.16f));
-        RenderUtil.drawRoundedRect(context, x + width * 0.59f, y + 0.75f,
-                glintWidth, line * 0.52f, line * 0.26f, specular);
+    private static float clamp01(float value) {
+        return Math.max(0f, Math.min(1f, value));
+    }
+
+    private static float clampRadius(float radius, float width, float height) {
+        return Math.max(0f, Math.min(Math.max(0f, radius),
+                Math.min(width, height) * 0.5f));
     }
 
     public static void drawGlassRingSector(GuiGraphicsExtractor context, float centerX, float centerY,
