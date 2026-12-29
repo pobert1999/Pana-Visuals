@@ -9,6 +9,7 @@ import fun.enoughvisuals.systems.modules.api.ModuleManager;
 import fun.enoughvisuals.systems.modules.modules.utils.LockSlot;
 import fun.enoughvisuals.systems.modules.modules.visual.Animations;
 import fun.enoughvisuals.systems.modules.modules.visual.Cooldowns;
+import fun.enoughvisuals.systems.modules.modules.visual.HealthIndicator;
 import fun.enoughvisuals.systems.modules.modules.visual.ColorPlus;
 import fun.enoughvisuals.systems.modules.modules.visual.MotionBlur;
 import fun.enoughvisuals.systems.modules.modules.visual.Crosshair;
@@ -192,6 +193,7 @@ public abstract class InGameHudMixin {
         }
         GpsSystem.getInstance().renderOverlay(ctx, counter.getGameTimeDeltaPartialTick(true));
         Cooldowns.renderHotbarOverlay(ctx, counter.getGameTimeDeltaPartialTick(true));
+        HealthIndicator.renderOverlay(ctx);
         // Vanilla chat preview and scoreboard queue text in DrawContext. Flush it
         // before any later overlay work.
         

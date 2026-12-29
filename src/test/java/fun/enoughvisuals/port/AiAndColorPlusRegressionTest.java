@@ -76,28 +76,21 @@ final class AiAndColorPlusRegressionTest {
     }
 
     @Test
-    void nativeBackdropBlurIsRequestedAfterTheSelectedBackground() throws IOException {
+    void menusUseButtonGlassWithoutRequestingSceneBlur() throws IOException {
         String screen = Files.readString(JAVA.resolve("mixins/minecraft/client/gui/screen/ScreenBackgroundMixin.java"));
         String title = Files.readString(JAVA.resolve("mixins/minecraft/client/gui/screen/TitleScreenMixin.java"));
         String containers = Files.readString(JAVA.resolve("mixins/minecraft/client/gui/screen/ContainerScreenBackgroundMixin.java"));
         String glass = Files.readString(JAVA.resolve("utils/render/blur/GlassUtil.java"));
+        String mainButton = Files.readString(JAVA.resolve("ui/mainmenu/MainMenuButton.java"));
 
-        int screenBackground = screen.indexOf("MenuBackgroundManager.drawSelectedBackground");
-        int screenBlur = screen.indexOf("GlassUtil.requestBackdropBlur", screenBackground);
-        assertTrue(screenBackground >= 0 && screenBlur > screenBackground,
-                "Shared screen background must be queued before the blur split");
-
-        int titleBackground = title.indexOf("MenuBackgroundManager.drawSelectedBackground");
-        int titleBlur = title.indexOf("GlassUtil.requestBackdropBlur", titleBackground);
-        assertTrue(titleBackground >= 0 && titleBlur > titleBackground,
-                "Title background must be queued before the blur split");
-        assertTrue(title.contains("!CustomTheme.glassScreensEnabled()"),
-                "Title screen must respect the shared glass-screen toggle");
-
-        assertTrue(containers.contains("CustomTheme.glassScreensEnabled() && CustomTheme.containerGlassBackgroundEnabled()"));
-        assertTrue(containers.contains("GlassUtil.requestBackdropBlur(context)"));
-        assertTrue(glass.contains("context.blurBeforeThisStratum()"));
-        assertTrue(glass.contains("CustomTheme.blurDisabled()"));
+        assertTrue(screen.contains("MenuBackgroundManager.drawSelectedBackground"));
+        assertTrue(title.contains("MenuBackgroundManager.drawSelectedBackground"));
+        assertTrue(title.contains("!CustomTheme.glassScreensEnabled()"));
+        assertFalse(screen.contains("requestBackdropBlur"));
+        assertFalse(title.contains("requestBackdropBlur"));
+        assertFalse(containers.contains("requestBackdropBlur"));
+        assertTrue(glass.contains("drawLiquidGlassButton"));
+        assertTrue(mainButton.contains("GlassUtil.drawLiquidGlassButton"));
     }
 
     @Test

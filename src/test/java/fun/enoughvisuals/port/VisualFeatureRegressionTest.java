@@ -14,17 +14,14 @@ final class VisualFeatureRegressionTest {
     private static final Path JAVA = Path.of("src/main/java/fun/enoughvisuals");
 
     @Test
-    void atmosphereRaysStayAboveTheReticleAndAvoidTexturedBlackEdges() throws IOException {
+    void atmosphereDisablesUnblendedDebugQuadsUntilTranslucentPipelineExists() throws IOException {
         String source = Files.readString(JAVA.resolve(
                 "systems/modules/modules/visual/AtmoDawnFog.java"));
-        assertTrue(source.contains("forward).mul(58.0f)"),
-                "Atmosphere shafts must be placed well beyond the near reticle area");
-        assertTrue(source.contains("up).mul(43.0f"),
-                "Atmosphere shafts must start high above the crosshair");
-        assertTrue(source.contains("RenderTypes.debugQuads()"),
-                "Atmosphere must use vertex-colored quads instead of the black-edged glow texture");
-        assertFalse(source.contains("RenderTypes.entityTranslucent(RAY_TEXTURE)"),
-                "Old textured shafts caused hard dark bands under the reticle");
+        assertTrue(source.contains("godRays.visibleWhen(() -> false)"));
+        assertTrue(source.contains("public static void renderInWorld(LevelRenderContext context)"));
+        assertFalse(source.contains("RenderTypes.debugQuads()"));
+        assertTrue(source.contains("applyFog(FogData fog, Camera camera)"),
+                "The fog color/distance atmosphere must remain active");
     }
 
     @Test

@@ -21,6 +21,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import net.minecraft.world.entity.player.Player;
 
 @Register(
         name = "Target ESP",
@@ -39,6 +42,7 @@ public class TargetESP extends Module {
     private static final int MAX_PENDING_CUBE_TURNS = 8;
     private static TargetESP INSTANCE;
     private static boolean renderEventRegistered;
+    private static final Logger LOGGER = LoggerFactory.getLogger("EnoughVisuals/TargetESP");
 
     public static LivingEntity globalTarget = null;
 
@@ -137,6 +141,20 @@ public class TargetESP extends Module {
     public void onTick() {
         confirmPendingHit();
 
+        if (mc.level == null || mc.player == null
+                || (logicTarget != null && logicTarget.level() != mc.level)) {
+            clearPendingHit();
+            logicTarget = null;
+            displayTarget = null;
+            prevTarget = null;
+            displayAlpha = 0f;
+            prevAlpha = 0f;
+            globalTarget = null;
+            lastCubeCenter = null;
+            lastCubeEntityId = -1;
+            return;
+        }
+
         if (logicTarget != null && (!logicTarget.isAlive() || logicTarget.isRemoved() || logicTarget.isInvisible()
                 || mc.player == null || (!throughWalls.get() && !mc.player.hasLineOfSight(logicTarget)))) {
             clearPendingHit();
@@ -181,6 +199,10 @@ public class TargetESP extends Module {
     }
 
     public static void onAttackAttempt(Entity target) {
+        if (target instanceof Player player) {
+            HealthIndicator health = HealthIndicator.getInstance();
+            if (health != null && health.isEnabled()) health.recordAttack(player);
+        }
         if (INSTANCE == null || !INSTANCE.isEnabled() || !(target instanceof LivingEntity living)) return;
         INSTANCE.clearPendingHit();
         INSTANCE.markAttackVisual(living);
@@ -251,7 +273,17 @@ public class TargetESP extends Module {
                 || context == null || context.poseStack() == null || context.submitNodeCollector() == null) {
             return;
         }
-        module.submitTarget(context);
+        try {
+            if ((module.logicTarget != null && module.logicTarget.level() != mc.level)
+                    || (module.displayTarget != null && module.displayTarget.level() != mc.level)) {
+                module.onDisable();
+                return;
+            }
+            module.submitTarget(context);
+        } catch (RuntimeException | LinkageError error) {
+            LOGGER.error("Target ESP render failed; disabling this module instead of crashing the frame", error);
+            module.disableSilent();
+        }
     }
 
     private void submitTarget(LevelRenderContext context) {
