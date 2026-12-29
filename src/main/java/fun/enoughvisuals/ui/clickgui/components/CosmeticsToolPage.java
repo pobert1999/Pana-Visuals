@@ -69,6 +69,9 @@ final class CosmeticsToolPage {
 
     void deactivate() {
         rotatingPreview = false;
+        // The 26.3 beta does not package the legacy cosmetic renderer.
+        // Never invoke it while tearing down ClickGUI; the page is inert without it.
+        if (!CosmeticBridge.available()) return;
         CosmeticBridge.setPreviewAlpha(1f);
         CosmeticBridge.setPreviewHideVanillaModel(false);
     }
