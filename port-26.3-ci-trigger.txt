@@ -47,3 +47,5 @@ CI retry: preserve Minecraft 26.3 SDL keyboard event tuple and cast curved panel
 Restore WebPanels shared frame broadcast through 26.3 GPU readback (replace legacy GL11 glGetTexImage) at 38d14b58481705864da2721471bd0f8a8ce027b2
 
 Restore WebPanels navigation chrome, tabs, controls and 3D owner labels at 01991b70ff849c0ee9cadd259dc0fdc524750da5
+
+Add WebPanels Chrome texture, tabs/controls and browser-side spatial audio attenuation at 621d5c11988c3bfd89d727ed699d306f23768429
