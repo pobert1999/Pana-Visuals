@@ -47,20 +47,9 @@ public final class VanillaScreenStyle {
         if (shouldStyle()) return true;
 
         Screen screen = Minecraft.getInstance().gui.screen();
-        if (!(screen instanceof SelectWorldScreen || screen instanceof JoinMultiplayerScreen
-                || screen instanceof CreateWorldScreen)) {
-            return false;
-        }
-        if (widget.getY() < screen.height - 55) return false;
-        if (!(widget.getMessage().getContents() instanceof TranslatableContents content)) return false;
-
-        return switch (content.getKey()) {
-            case "selectWorld.select", "selectWorld.create", "selectWorld.edit", "selectWorld.delete",
-                    "selectWorld.recreate", "selectServer.select", "selectServer.add", "selectServer.direct",
-                    "selectServer.edit", "selectServer.delete", "selectServer.refresh", "addServer.add",
-                    "gui.back", "gui.cancel" -> true;
-            default -> false;
-        };
+        return screen instanceof SelectWorldScreen
+                || screen instanceof JoinMultiplayerScreen
+                || screen instanceof CreateWorldScreen;
     }
 
     public static void drawButton(GuiGraphicsExtractor context, AbstractWidget widget, float alpha, float hover) {
