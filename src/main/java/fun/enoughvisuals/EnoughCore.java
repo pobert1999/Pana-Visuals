@@ -192,6 +192,7 @@ public final class EnoughCore {
             BlockOverlay.renderInWorld(context);
             GraffitiManager.getInstance().renderWorld(context);
             KillEffect.renderInWorld(context);
+            ShaderEspRenderer.renderInWorld(context);
             WebPanels.renderInWorld(context);
         });
 
