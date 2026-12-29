@@ -31,7 +31,7 @@ public final class AiAssistantToolPage {
  private float x,y,w,h,s=1;
  private boolean loaded,busy;
  private int scroll;
- public void activate(){load();if(messages.isEmpty())messages.add("AI: Задай вопрос или попроси подобрать визуальную тему.");}
+ public void activate(){load();if(messages.isEmpty())addMessage("AI: Задай вопрос или попроси подобрать визуальную тему.");}
  public void close(){save();focus=Focus.NONE;}
  public void clearFocus(){focus=Focus.NONE;}
  public void render(GuiGraphicsExtractor g,float x,float y,float w,float h,float s,int mx,int my,float a){
@@ -81,16 +81,18 @@ public final class AiAssistantToolPage {
  private void ask(){
   if(busy||prompt.isBlank()||model.isBlank())return;
   try{LocalAiAssistantClient.normalizeEndpoint(endpoint);}catch(Exception e){status=e.getMessage();return;}
-  save();String q=prompt;prompt="";busy=true;scroll=0;history.add(new LocalAiAssistantClient.Turn("user",q));messages.add("Ты: "+q);
+  save();String q=prompt;prompt="";busy=true;scroll=0;history.add(new LocalAiAssistantClient.Turn("user",q));trimHistory();addMessage("Ты: "+q);
   LocalAiAssistantClient.ask(endpoint,model,history,(answer,error)->{
-   busy=false;if(error!=null){status=error.getMessage();messages.add("AI: Ошибка "+status);return;}
-   history.add(new LocalAiAssistantClient.Turn("assistant",answer));parse(answer);
+   busy=false;if(error!=null){status=error.getMessage();addMessage("AI: Ошибка "+status);return;}
+   history.add(new LocalAiAssistantClient.Turn("assistant",answer));trimHistory();parse(answer);
   });
  }
+ private void addMessage(String value){messages.add(value==null?"":value);while(messages.size()>20)messages.remove(0);}
+ private void trimHistory(){while(history.size()>12)history.remove(0);}
  private void parse(String answer){
   String message=answer;
   try{JsonObject j=JsonParser.parseString(answer).getAsJsonObject();if(j.has("message"))message=j.get("message").getAsString();if("theme".equals(j.has("kind")?j.get("kind").getAsString():"")&&j.has("theme"))theme=j.getAsJsonObject("theme").deepCopy();}catch(Exception ignored){}
-  messages.add("AI: "+message);while(messages.size()>20)messages.remove(0);status=theme==null?"Ответ получен.":"Подготовлен стиль — нажми «Применить тему».";
+  addMessage("AI: "+message);status=theme==null?"Ответ получен.":"Подготовлен стиль — нажми «Применить тему».";
  }
  private void applyTheme(){
   CustomTheme t=ModuleManager.getInstance().get(CustomTheme.class);if(t==null||theme==null)return;
