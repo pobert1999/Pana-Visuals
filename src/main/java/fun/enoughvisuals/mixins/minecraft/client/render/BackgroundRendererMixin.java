@@ -1,6 +1,7 @@
 package fun.enoughvisuals.mixins.minecraft.client.render;
 
 import fun.enoughvisuals.systems.modules.modules.visual.WorldTweaks;
+import fun.enoughvisuals.systems.modules.modules.visual.AtmoDawnFog;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -26,5 +27,6 @@ public abstract class BackgroundRendererMixin {
         if (customWorld != null && customWorld.shouldApplyFog(camera) && fog != null) {
             customWorld.applyFog(fog);
         }
+        AtmoDawnFog.applyFog(fog, camera);
     }
 }
