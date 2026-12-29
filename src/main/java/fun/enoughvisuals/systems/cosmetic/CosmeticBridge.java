@@ -37,10 +37,14 @@ public final class CosmeticBridge {
     }
 
     public static void equipRemote(UUID player, List<Path> avatars) {
+        if (!available()) return;
         invokeVoid("equipRemote", new Class<?>[]{UUID.class, List.class}, player, avatars);
     }
 
     public static void equipPreview(UUID player, List<Path> avatars) {
+        // The 26.3 build intentionally omits the legacy 1.21.4 cosmetic runtime.
+        // Cosmetic previews must degrade gracefully instead of crashing ClickGUI.
+        if (!available()) return;
         if (!invokeOptionalVoid("equipPreview", new Class<?>[]{UUID.class, List.class}, player, avatars)) {
             equipRemote(player, avatars);
         }
@@ -91,14 +95,17 @@ public final class CosmeticBridge {
     }
 
     public static void clearRemote(UUID player) {
+        if (!available()) return;
         invokeVoid("clearRemote", new Class<?>[]{UUID.class}, player);
     }
 
     public static void reload() {
+        if (!available()) return;
         invokeVoid("reload", new Class<?>[0]);
     }
 
     public static void unequip() {
+        if (!available()) return;
         invokeVoid("unequip", new Class<?>[0]);
     }
 
@@ -127,6 +134,8 @@ public final class CosmeticBridge {
             return true;
         } catch (NoSuchMethodException ignored) {
             return false;
+        } catch (ClassNotFoundException ignored) {
+            return false;
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("Embedded cosmetic runtime is unavailable", exception);
         }
@@ -138,6 +147,8 @@ public final class CosmeticBridge {
             Object value = Class.forName(BRIDGE).getMethod(name, parameterTypes).invoke(null, args);
             return java.util.Optional.ofNullable(result.cast(value));
         } catch (NoSuchMethodException ignored) {
+            return java.util.Optional.empty();
+        } catch (ClassNotFoundException ignored) {
             return java.util.Optional.empty();
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("Embedded cosmetic runtime is unavailable", exception);
