@@ -199,9 +199,68 @@ tasks.register("auditMsdfRuntimeAssets") {
     }
 }
 
+tasks.register("auditColorPlusPostEffects") {
+    dependsOn tasks.named("processResources")
+    doLast {
+        def assetRoot = layout.buildDirectory.dir("resources/main/assets/enoughvisuals").get().asFile
+        def postEffectDir = new File(assetRoot, "post_effect")
+        def shaderDir = new File(assetRoot, "shaders/post")
+        def parser = new groovy.json.JsonSlurper()
+        def presets = ["cinematic", "vibrant", "natural", "sunny_field", "urban_rain",
+                       "sunset", "frost", "teal_orange", "vintage", "neon_night"]
+        def tiers = [25, 50, 75, 100]
+        def expected = [] as Set
+
+        presets.each { preset ->
+            tiers.each { tier ->
+                def name = "colorplus_${preset}_${tier}.json"
+                expected.add(name)
+                def effectFile = new File(postEffectDir, name)
+                if (!effectFile.isFile() || effectFile.length() == 0L) {
+                    throw new GradleException("Missing ColorPlus post-effect: ${effectFile}")
+                }
+                def effect = parser.parse(effectFile)
+                if (!(effect.passes instanceof List) || effect.passes.size() != 1) {
+                    throw new GradleException("ColorPlus effect must contain exactly one pass: ${effectFile}")
+                }
+                def pass = effect.passes[0]
+                if (pass.vertex_shader != "enoughvisuals:post/fullscreen"
+                        || pass.fragment_shader != "enoughvisuals:post/colorplus_grade"
+                        || pass.output != "minecraft:main"
+                        || !(pass.inputs instanceof List) || pass.inputs.size() != 1
+                        || pass.inputs[0].sampler_name != "In"
+                        || pass.inputs[0].target != "minecraft:main") {
+                    throw new GradleException("Invalid ColorPlus pass wiring: ${effectFile}")
+                }
+                def values = pass.uniforms?.ColorPlusConfig
+                if (!(values instanceof List) || values.size() != 5
+                        || values.any { it.type != "vec4" || !(it.value instanceof List) || it.value.size() != 4 }) {
+                    throw new GradleException("ColorPlus uniform block must contain five vec4 values: ${effectFile}")
+                }
+            }
+        }
+
+        def actual = postEffectDir.listFiles()
+                .findAll { it.name.startsWith("colorplus_") && it.name.endsWith(".json") }
+                .collect { it.name } as Set
+        if (actual != expected) {
+            throw new GradleException("ColorPlus post-effect set mismatch. Expected ${expected.size()}, found ${actual.size()}")
+        }
+
+        ["fullscreen.vsh", "colorplus_grade.fsh"].each { shader ->
+            def file = new File(shaderDir, shader)
+            if (!file.isFile() || file.length() == 0L) {
+                throw new GradleException("Missing ColorPlus shader source: ${file}")
+            }
+        }
+        println("ColorPlus resource audit passed: ${expected.size()} preset/strength chains and two GLSL shaders")
+    }
+}
+
 tasks.named("check") {
     dependsOn tasks.named("auditFontAssets")
     dependsOn tasks.named("auditMsdfRuntimeAssets")
+    dependsOn tasks.named("auditColorPlusPostEffects")
 }
 
 def targetJavaVersion = 25
