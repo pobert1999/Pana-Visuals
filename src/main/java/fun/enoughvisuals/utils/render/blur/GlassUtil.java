@@ -62,7 +62,7 @@ public final class GlassUtil {
         float effectiveAlpha = Math.max(Math.max(0f, Math.min(1f, tintAlpha)),
                 Math.max(0f, Math.min(1f, blurAlpha)) * 0.32f);
         if (effectiveAlpha <= 0.001f) return;
-        RenderUtil.drawRoundedRect(context, x, y, width, height, radius,
+        RenderUtil.drawRoundedRectAntialiased(context, x, y, width, height, radius,
                 RenderUtil.withAlpha(tintColor | 0xFF000000, effectiveAlpha));
     }
 
