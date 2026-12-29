@@ -72,7 +72,9 @@ public abstract class ContainerScreenBackgroundMixin {
                                                           int mouseX, int mouseY,
                                                           float delta, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
-        ContainerScreenStyle.renderBackgroundOverlay(context, screen);
-        GlassUtil.requestBackdropBlur(context);
+        if (CustomTheme.glassScreensEnabled() && CustomTheme.containerGlassBackgroundEnabled()) {
+            ContainerScreenStyle.renderBackgroundOverlay(context, screen);
+            GlassUtil.requestBackdropBlur(context);
+        }
     }
 }
