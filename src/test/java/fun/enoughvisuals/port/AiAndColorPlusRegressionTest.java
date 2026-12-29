@@ -91,7 +91,10 @@ final class AiAndColorPlusRegressionTest {
         int titleBlur = title.indexOf("GlassUtil.requestBackdropBlur", titleBackground);
         assertTrue(titleBackground >= 0 && titleBlur > titleBackground,
                 "Title background must be queued before the blur split");
+        assertTrue(title.contains("!CustomTheme.glassScreensEnabled()"),
+                "Title screen must respect the shared glass-screen toggle");
 
+        assertTrue(containers.contains("CustomTheme.glassScreensEnabled() && CustomTheme.containerGlassBackgroundEnabled()"));
         assertTrue(containers.contains("GlassUtil.requestBackdropBlur(context)"));
         assertTrue(glass.contains("context.blurBeforeThisStratum()"));
         assertTrue(glass.contains("CustomTheme.blurDisabled()"));
@@ -108,6 +111,8 @@ final class AiAndColorPlusRegressionTest {
         assertTrue(integrated.contains("aiAssistantPage.render"));
         assertTrue(integrated.contains("aiAssistantPage.keyPressed"));
         assertTrue(page.contains("pendingTheme"));
+        assertTrue(page.contains("trimHistory()"));
+        assertTrue(page.contains("addMessage(String value)"));
         assertTrue(page.contains("applyTheme()"));
         assertTrue(page.contains("applySlider(") || page.contains("slider("));
         assertTrue(icons.contains("ROBOT"));
