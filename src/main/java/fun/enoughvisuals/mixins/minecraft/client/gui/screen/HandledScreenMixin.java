@@ -89,7 +89,8 @@ public abstract class HandledScreenMixin {
                 }
             }
         }
-        ContainerScreenStyle.renderSlot(context, slot.x, slot.y, slot == hoveredSlot);
+        ContainerScreenStyle.renderSlot(context, (AbstractContainerScreen<?>) (Object) this,
+                slot.x, slot.y, slot == hoveredSlot);
     }
 
     @Inject(method = "extractTooltip", at = @At("HEAD"), cancellable = true)
