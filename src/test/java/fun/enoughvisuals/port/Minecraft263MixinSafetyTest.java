@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -48,6 +49,16 @@ final class Minecraft263MixinSafetyTest {
                 "EquipmentRendererMixin previously caused a fatal startup Mixin error");
         assertFalse(entries.stream().anyMatch(name -> name.startsWith("compat.Mcef")),
                 "Legacy MCEF mixins must not be applied to the MCEF Modern runtime");
+    }
+
+
+    @Test
+    void configuredMixinNamesAreUnique() throws IOException {
+        JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+        List<String> entries = configuredMixins(config);
+
+        assertEquals((long) entries.size(), entries.stream().distinct().count(),
+                "Duplicate Mixin entries can cause duplicate application during startup");
     }
 
     private static List<String> configuredMixins(JsonObject config) {
