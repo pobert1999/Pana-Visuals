@@ -24,6 +24,7 @@ import fun.enoughvisuals.ui.hud.InventoryHud;
 import fun.enoughvisuals.ui.hud.HotbarHud;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.render.ShaderEspRenderer;
+import fun.enoughvisuals.utils.render.ShaderHandsRenderer;
 import fun.enoughvisuals.utils.sound.CombatSoundService;
 import fun.enoughvisuals.utils.system.FuntimeEventSystem;
 import fun.enoughvisuals.utils.system.NowPlayingService;
@@ -194,6 +195,7 @@ public final class EnoughCore {
             KillEffect.renderInWorld(context);
             AttackEffect.renderInWorld(context);
             ShaderEspRenderer.renderInWorld(context);
+            ShaderHandsRenderer.renderInWorld(context);
             WebPanels.renderInWorld(context);
         });
 
