@@ -125,7 +125,7 @@ public final class CooldownsHud extends HudElement {
                     14f * u, FontWeight.MEDIUM);
             CustomFontRenderer.drawText(ctx, name, x + 44f * u, rowY + 4f * u,
                     14f * u, RenderUtil.withAlpha(HudDesign.TEXT, rowAlpha), FontWeight.MEDIUM);
-            RenderUtil.drawRoundedRect(ctx, timerX, rowY, timerW, 22f * u, 6f * u,
+            RenderUtil.drawRoundedRectAntialiased(ctx, timerX, rowY, timerW, 22f * u, 6f * u,
                     RenderUtil.withAlpha(HudDesign.accent(), rowAlpha * 0.20f));
             if (timer == null) {
                 CustomFontRenderer.drawCenteredText(ctx, time, timerX + timerW * 0.5f,
