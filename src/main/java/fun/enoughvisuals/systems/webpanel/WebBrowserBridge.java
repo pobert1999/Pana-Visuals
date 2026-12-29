@@ -1,122 +1,41 @@
 package fun.enoughvisuals.systems.webpanel;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
-import java.util.Collection;
+import net.dimaskama.mcef.api.MCEFApi;
+import net.dimaskama.mcef.api.MCEFBrowser;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLKeycode;
+import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.sdl.SDLScancode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Reflection bridge to MCEF (Minecraft Chromium Embedded Framework).
- * Allows compiling and running without MCEF on the compile classpath.
- * When MCEF is present, WebPanels will render a live Chromium browser.
+ * Adapter for the Minecraft 26.3 MCEF Modern API.
+ *
+ * <p>Initialization is asynchronous: no render-thread call waits for Chromium
+ * downloads or native setup. Browser surfaces are exposed through a
+ * TextureManager adapter and rendered by the 26.3 deferred world pipeline.</p>
  */
 public final class WebBrowserBridge {
+    private static final Logger LOGGER = LoggerFactory.getLogger("EnoughVisuals/WebPanels");
+    private static final AtomicLong NEXT_TEXTURE_ID = new AtomicLong();
+    private static final Map<Object, Identifier> TEXTURE_IDS =
+            Collections.synchronizedMap(new IdentityHashMap<>());
 
-    private static final String SPATIAL_AUDIO_SCRIPT = """
-            (() => {
-              const gain = __GAIN__;
-              let state = window.__enoughSpatialAudioV1;
-              if (!state) {
-                state = window.__enoughSpatialAudioV1 = { elements: new WeakMap() };
-              }
-              state.spatialGain = gain;
-              if (!state.mediaElements && window.HTMLMediaElement) {
-                state.mediaElements = new Set();
-                state.logicalVolumes = new WeakMap();
-                const descriptor = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume');
-                state.nativeVolume = descriptor;
-                state.applyMedia = media => {
-                  state.mediaElements.add(media);
-                  let pageVolume = state.logicalVolumes.get(media);
-                  if (pageVolume === undefined) {
-                    pageVolume = descriptor && descriptor.get ? descriptor.get.call(media) : media.volume;
-                    state.logicalVolumes.set(media, pageVolume);
-                  }
-                  const physical = Math.max(0, Math.min(1, pageVolume * state.spatialGain));
-                  if (descriptor && descriptor.set) descriptor.set.call(media, physical);
-                  else media.volume = physical;
-                };
-                if (descriptor && descriptor.get && descriptor.set && descriptor.configurable) {
-                  Object.defineProperty(HTMLMediaElement.prototype, 'volume', {
-                    configurable: true,
-                    enumerable: descriptor.enumerable,
-                    get() {
-                      const logical = state.logicalVolumes.get(this);
-                      return logical === undefined ? descriptor.get.call(this) : logical;
-                    },
-                    set(value) {
-                      const logical = Math.max(0, Math.min(1, Number(value)));
-                      state.logicalVolumes.set(this, logical);
-                      descriptor.set.call(this, logical * state.spatialGain);
-                    }
-                  });
-                }
-                state.observedRoots = new WeakSet();
-                state.watchRoot = root => {
-                  if (!root || state.observedRoots.has(root)) return;
-                  state.observedRoots.add(root);
-                  root.querySelectorAll && root.querySelectorAll('audio,video').forEach(state.applyMedia);
-                  root.querySelectorAll && root.querySelectorAll('*').forEach(element => {
-                    if (element.shadowRoot) state.watchRoot(element.shadowRoot);
-                  });
-                  new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
-                    if (node instanceof HTMLMediaElement) state.applyMedia(node);
-                    if (node instanceof Element) {
-                      node.querySelectorAll('audio,video').forEach(state.applyMedia);
-                      if (node.shadowRoot) state.watchRoot(node.shadowRoot);
-                      node.querySelectorAll('*').forEach(element => {
-                        if (element.shadowRoot) state.watchRoot(element.shadowRoot);
-                      });
-                    }
-                  }))).observe(root, { childList: true, subtree: true });
-                };
-                state.watchRoot(document);
-                const nativeAttachShadow = Element.prototype.attachShadow;
-                Element.prototype.attachShadow = function(options) {
-                  const root = nativeAttachShadow.call(this, options);
-                  state.watchRoot(root);
-                  return root;
-                };
-              }
-              if (!state.contextGains && window.AudioNode) {
-                state.contextGains = new WeakMap();
-                state.gainNodes = new Set();
-                state.ownedGainNodes = new WeakSet();
-                const nativeConnect = AudioNode.prototype.connect;
-                state.nativeConnect = nativeConnect;
-                state.gainFor = context => {
-                  let node = state.contextGains.get(context);
-                  if (!node) {
-                    node = context.createGain();
-                    state.contextGains.set(context, node);
-                    state.gainNodes.add(node);
-                    state.ownedGainNodes.add(node);
-                    nativeConnect.call(node, context.destination);
-                  }
-                  return node;
-                };
-                AudioNode.prototype.connect = function(destination, ...args) {
-                  if (destination === this.context.destination && !state.ownedGainNodes.has(this)) {
-                    return nativeConnect.call(this, state.gainFor(this.context), ...args);
-                  }
-                  return nativeConnect.call(this, destination, ...args);
-                };
-              }
-              if (state.mediaElements) {
-                state.mediaElements.forEach(media => {
-                  if (!media.isConnected) state.mediaElements.delete(media);
-                  else state.applyMedia(media);
-                });
-              }
-              if (state.gainNodes) {
-                state.gainNodes.forEach(node => {
-                  const now = node.context.currentTime;
-                  node.gain.cancelScheduledValues(now);
-                  node.gain.setTargetAtTime(gain, now, 0.04);
-                });
-              }
-            })();
-            """;
+    private static volatile CompletableFuture<MCEFApi> API_FUTURE;
 
     private static final String MINECRAFT_CAMERA_BOOTSTRAP = """
             (() => {
@@ -192,237 +111,298 @@ public final class WebBrowserBridge {
             })();
             """;
 
-    private static Boolean present;
-    private static Class<?> mcefClass;
-    private static Method createBrowser;
-    private static Method isInitialized;
-    private static Method initialize;
-
-    private static volatile boolean initStarted = false;
-
     private WebBrowserBridge() {
     }
 
-    private static boolean resolve() {
-        if (present != null) {
-            return present;
-        }
-        try {
-            mcefClass = Class.forName("com.cinemamod.mcef.MCEF");
-            try {
-                isInitialized = mcefClass.getMethod("isInitialized");
-            } catch (NoSuchMethodException ignored) {
-            }
-            try {
-                initialize = mcefClass.getMethod("initialize");
-            } catch (NoSuchMethodException ignored) {
-            }
-            try {
-                createBrowser = mcefClass.getMethod("createBrowser", String.class, boolean.class, int.class, int.class);
-            } catch (NoSuchMethodException e) {
-                createBrowser = mcefClass.getMethod("createBrowser", String.class, boolean.class);
-            }
-            present = true;
-        } catch (Throwable t) {
-            present = false;
-        }
-        return present;
-    }
-
-    /** Trigger CEF initialization once asynchronously if not yet started. */
+    /** Starts MCEF Modern initialization once; the future completes off-thread. */
     public static void requestInit() {
-        if (!resolve() || initStarted) return;
-        initStarted = true;
-        try {
-            if (isInitialized != null) {
-                Object r = isInitialized.invoke(null);
-                if (r instanceof Boolean b && b) {
-                    return;
-                }
-            }
-            if (initialize != null) {
-                new Thread(() -> {
-                    try {
-                        initialize.invoke(null);
-                    } catch (Throwable ignored) {
+        if (API_FUTURE != null) return;
+        synchronized (WebBrowserBridge.class) {
+            if (API_FUTURE != null) return;
+            try {
+                API_FUTURE = MCEFApi.getInstanceFuture();
+                API_FUTURE.whenComplete((api, error) -> {
+                    if (error != null) {
+                        LOGGER.error("MCEF Modern initialization failed; WebPanels will remain unavailable", error);
+                    } else {
+                        LOGGER.info("MCEF Modern is ready for WebPanels");
                     }
-                }, "MCEF-Async-Init").start();
+                });
+            } catch (Throwable error) {
+                LOGGER.error("Could not start MCEF Modern initialization", error);
+                API_FUTURE = CompletableFuture.failedFuture(error);
             }
-        } catch (Throwable ignored) {
         }
     }
 
-    /** Returns true only when Chromium/CEF is fully initialized and ready to create browsers. */
     public static boolean isReady() {
-        if (!resolve()) {
-            return false;
-        }
-        try {
-            if (isInitialized != null) {
-                Object r = isInitialized.invoke(null);
-                if (r instanceof Boolean b) {
-                    if (!b && !initStarted) {
-                        requestInit();
-                    }
-                    return b;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
+        requestInit();
+        CompletableFuture<MCEFApi> future = API_FUTURE;
+        return future != null && future.isDone() && !future.isCompletedExceptionally()
+                && !future.isCancelled();
     }
 
-    /** True only when MCEF is loaded AND initialized (Chromium ready). */
-    public static boolean available() {
-        return isReady();
-    }
-
-    /** Create a browser for the URL, or null if MCEF is unavailable / failed. */
+    /** Creates a browser only after asynchronous MCEF setup has completed. */
     public static Object create(String url, int width, int height) {
-        if (!available()) {
-            return null;
-        }
+        if (!isReady()) return null;
         try {
-            Object browser;
-            if (createBrowser.getParameterCount() == 4) {
-                browser = createBrowser.invoke(null, url, false, width, height);
-            } else {
-                browser = createBrowser.invoke(null, url, false);
-                resize(browser, width, height);
-            }
-            disableCursorListener(browser);
-            if (browser instanceof org.cef.browser.CefBrowser cefBrowser) {
-                CefSpatialAudio.register(cefBrowser);
-            }
+            MCEFApi api = API_FUTURE.getNow(null);
+            if (api == null) return null;
+            MCEFBrowser browser = api.createBrowser(url == null || url.isBlank()
+                    ? "https://www.google.com" : url, false);
+            browser.resize(Math.max(1, width), Math.max(1, height));
+            browser.setFocus(false);
+
+            Identifier textureId = Identifier.fromNamespaceAndPath(
+                    "enough", "webpanels/browser_" + NEXT_TEXTURE_ID.incrementAndGet());
+            Minecraft.getInstance().getTextureManager().register(textureId, new BrowserTexture(browser));
+            TEXTURE_IDS.put(browser, textureId);
             return browser;
-        } catch (Throwable t) {
+        } catch (Throwable error) {
+            LOGGER.error("Could not create an MCEF Modern browser", error);
             return null;
         }
     }
 
-    private static void disableCursorListener(Object browser) {
-        if (browser == null) return;
-        try {
-            Class<?> listenerClass = Class.forName("com.cinemamod.mcef.listeners.MCEFCursorChangeListener");
-            Object noopListener = java.lang.reflect.Proxy.newProxyInstance(
-                    listenerClass.getClassLoader(),
-                    new Class<?>[]{listenerClass},
-                    (proxy, method, args) -> null
-            );
-            Method setListener = browser.getClass().getMethod("setCursorChangeListener", listenerClass);
-            setListener.setAccessible(true);
-            setListener.invoke(browser, noopListener);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /** The OpenGL texture id of the browser's current frame, or 0. */
-    public static int textureId(Object browser) {
-        if (browser == null) {
-            return 0;
-        }
-        try {
-            Object renderer = invoke(browser, "getRenderer");
-            if (renderer == null) {
-                return 0;
-            }
-            Object id = invoke(renderer, "getTextureID");
-            if (id == null) {
-                id = invoke(renderer, "getTextureId");
-            }
-            return id instanceof Integer i ? i : 0;
-        } catch (Throwable t) {
-            return 0;
-        }
-    }
-
-    /** The Minecraft Identifier of the browser's current frame texture, or null. */
+    /** Returns the stable texture-manager identifier for this browser. */
     public static Identifier textureIdentifier(Object browser) {
-        if (browser == null) {
-            return null;
-        }
-        try {
-            Object id = invoke(browser, "getTextureIdentifier");
-            if (id instanceof Identifier ident) {
-                return ident;
-            }
-            Object renderer = invoke(browser, "getRenderer");
-            if (renderer != null) {
-                Object rId = invoke(renderer, "getTextureIdentifier");
-                if (rId instanceof Identifier ident) {
-                    return ident;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
+        if (browser == null) return null;
+        return TEXTURE_IDS.get(browser);
+    }
+
+    /** MCEF Modern owns a GPU texture view, not a legacy OpenGL texture name. */
+    public static int textureId(Object browser) {
+        return 0;
     }
 
     public static boolean isTextureReady(Object browser) {
-        if (browser == null) return false;
+        if (!(browser instanceof MCEFBrowser modern)) return false;
         try {
-            Object ready = invoke(browser, "isTextureReady");
-            if (ready instanceof Boolean b) return b;
-            Object renderer = invoke(browser, "getRenderer");
-            if (renderer != null) {
-                Object rReady = invoke(renderer, "isTextureReady");
-                if (rReady instanceof Boolean b) return b;
-            }
-        } catch (Throwable ignored) {
+            return modern.getTexture() != null && modern.getTextureView() != null;
+        } catch (Throwable error) {
+            return false;
         }
-        return false;
     }
 
-    public static void resize(Object browser, int w, int h) {
-        call(browser, "resize", new Class<?>[]{int.class, int.class}, w, h);
+    public static void resize(Object browser, int width, int height) {
+        if (browser instanceof MCEFBrowser modern) {
+            modern.resize(Math.max(1, width), Math.max(1, height));
+        }
     }
 
-    /** Lets CEF stop painting and throttle page work while its spatial panel is not visible. */
+    /** Unfocuses hidden tabs; a visible tab is focused when the user clicks it. */
     public static void setVisible(Object browser, boolean visible) {
-        call(browser, "setWindowVisibility", new Class<?>[]{boolean.class}, visible);
+        if (!visible && browser instanceof MCEFBrowser modern) {
+            modern.setFocus(false);
+        }
     }
 
     public static void mouseMove(Object browser, int x, int y) {
-        call(browser, "sendMouseMove", new Class<?>[]{int.class, int.class}, x, y);
+        if (browser instanceof MCEFBrowser modern) modern.onMouseMoved(x, y);
     }
 
     public static void mousePress(Object browser, int x, int y, int button) {
-        call(browser, "sendMousePress", new Class<?>[]{int.class, int.class, int.class}, x, y, button);
+        if (!(browser instanceof MCEFBrowser modern)) return;
+        modern.setFocus(true);
+        modern.onMouseClicked(mouseEvent(x, y, button), false);
     }
 
     public static void mouseRelease(Object browser, int x, int y, int button) {
-        call(browser, "sendMouseRelease", new Class<?>[]{int.class, int.class, int.class}, x, y, button);
+        if (browser instanceof MCEFBrowser modern) {
+            modern.onMouseReleased(mouseEvent(x, y, button));
+        }
+    }
+
+    private static MouseButtonEvent mouseEvent(int x, int y, int button) {
+        int sdlButton = switch (button) {
+            case 1 -> SDLMouse.SDL_BUTTON_RIGHT;
+            case 2 -> SDLMouse.SDL_BUTTON_MIDDLE;
+            default -> SDLMouse.SDL_BUTTON_LEFT;
+        };
+        return new MouseButtonEvent(x, y, new MouseButtonInfo(sdlButton, 0));
     }
 
     public static void mouseWheel(Object browser, int x, int y, double delta) {
-        if (!call(browser, "sendMouseWheel", new Class<?>[]{int.class, int.class, double.class, int.class}, x, y, delta, 0)) {
-            call(browser, "sendMouseWheel", new Class<?>[]{int.class, int.class, double.class}, x, y, delta);
+        if (browser instanceof MCEFBrowser modern) {
+            modern.onMouseScrolled(x, y, delta);
         }
     }
 
     public static void keyPress(Object browser, int keyCode, int scanCode, int modifiers) {
-        if (!call(browser, "sendKeyPress", new Class<?>[]{int.class, long.class, int.class}, keyCode, (long) scanCode, modifiers)) {
-            call(browser, "sendKeyPress", new Class<?>[]{int.class, int.class, int.class}, keyCode, scanCode, modifiers);
+        if (browser instanceof MCEFBrowser modern) {
+            modern.onKeyPressed(keyEvent(keyCode, modifiers));
         }
     }
 
     public static void keyRelease(Object browser, int keyCode, int scanCode, int modifiers) {
-        if (!call(browser, "sendKeyRelease", new Class<?>[]{int.class, long.class, int.class}, keyCode, (long) scanCode, modifiers)) {
-            call(browser, "sendKeyRelease", new Class<?>[]{int.class, int.class, int.class}, keyCode, scanCode, modifiers);
+        if (browser instanceof MCEFBrowser modern) {
+            modern.onKeyReleased(keyEvent(keyCode, modifiers));
         }
+    }
+
+    private static KeyEvent keyEvent(int glfwKey, int glfwModifiers) {
+        return new KeyEvent(toSdlScancode(glfwKey), glfwKey, toSdlModifiers(glfwModifiers));
+    }
+
+    private static int toSdlModifiers(int glfwModifiers) {
+        int result = 0;
+        if ((glfwModifiers & GLFW.GLFW_MOD_SHIFT) != 0) result |= SDLKeycode.SDL_KMOD_SHIFT;
+        if ((glfwModifiers & GLFW.GLFW_MOD_CONTROL) != 0) result |= SDLKeycode.SDL_KMOD_CTRL;
+        if ((glfwModifiers & GLFW.GLFW_MOD_ALT) != 0) result |= SDLKeycode.SDL_KMOD_ALT;
+        if ((glfwModifiers & GLFW.GLFW_MOD_SUPER) != 0) result |= SDLKeycode.SDL_KMOD_GUI;
+        return result;
+    }
+
+    /** MCEF Modern's adapter accepts SDL scancodes in KeyEvent.key(). */
+    private static int toSdlScancode(int key) {
+        return switch (key) {
+            case GLFW.GLFW_KEY_SPACE -> SDLScancode.SDL_SCANCODE_SPACE;
+            case GLFW.GLFW_KEY_APOSTROPHE -> SDLScancode.SDL_SCANCODE_APOSTROPHE;
+            case GLFW.GLFW_KEY_COMMA -> SDLScancode.SDL_SCANCODE_COMMA;
+            case GLFW.GLFW_KEY_MINUS -> SDLScancode.SDL_SCANCODE_MINUS;
+            case GLFW.GLFW_KEY_PERIOD -> SDLScancode.SDL_SCANCODE_PERIOD;
+            case GLFW.GLFW_KEY_SLASH -> SDLScancode.SDL_SCANCODE_SLASH;
+            case GLFW.GLFW_KEY_0 -> SDLScancode.SDL_SCANCODE_0;
+            case GLFW.GLFW_KEY_1 -> SDLScancode.SDL_SCANCODE_1;
+            case GLFW.GLFW_KEY_2 -> SDLScancode.SDL_SCANCODE_2;
+            case GLFW.GLFW_KEY_3 -> SDLScancode.SDL_SCANCODE_3;
+            case GLFW.GLFW_KEY_4 -> SDLScancode.SDL_SCANCODE_4;
+            case GLFW.GLFW_KEY_5 -> SDLScancode.SDL_SCANCODE_5;
+            case GLFW.GLFW_KEY_6 -> SDLScancode.SDL_SCANCODE_6;
+            case GLFW.GLFW_KEY_7 -> SDLScancode.SDL_SCANCODE_7;
+            case GLFW.GLFW_KEY_8 -> SDLScancode.SDL_SCANCODE_8;
+            case GLFW.GLFW_KEY_9 -> SDLScancode.SDL_SCANCODE_9;
+            case GLFW.GLFW_KEY_A -> SDLScancode.SDL_SCANCODE_A;
+            case GLFW.GLFW_KEY_B -> SDLScancode.SDL_SCANCODE_B;
+            case GLFW.GLFW_KEY_C -> SDLScancode.SDL_SCANCODE_C;
+            case GLFW.GLFW_KEY_D -> SDLScancode.SDL_SCANCODE_D;
+            case GLFW.GLFW_KEY_E -> SDLScancode.SDL_SCANCODE_E;
+            case GLFW.GLFW_KEY_F -> SDLScancode.SDL_SCANCODE_F;
+            case GLFW.GLFW_KEY_G -> SDLScancode.SDL_SCANCODE_G;
+            case GLFW.GLFW_KEY_H -> SDLScancode.SDL_SCANCODE_H;
+            case GLFW.GLFW_KEY_I -> SDLScancode.SDL_SCANCODE_I;
+            case GLFW.GLFW_KEY_J -> SDLScancode.SDL_SCANCODE_J;
+            case GLFW.GLFW_KEY_K -> SDLScancode.SDL_SCANCODE_K;
+            case GLFW.GLFW_KEY_L -> SDLScancode.SDL_SCANCODE_L;
+            case GLFW.GLFW_KEY_M -> SDLScancode.SDL_SCANCODE_M;
+            case GLFW.GLFW_KEY_N -> SDLScancode.SDL_SCANCODE_N;
+            case GLFW.GLFW_KEY_O -> SDLScancode.SDL_SCANCODE_O;
+            case GLFW.GLFW_KEY_P -> SDLScancode.SDL_SCANCODE_P;
+            case GLFW.GLFW_KEY_Q -> SDLScancode.SDL_SCANCODE_Q;
+            case GLFW.GLFW_KEY_R -> SDLScancode.SDL_SCANCODE_R;
+            case GLFW.GLFW_KEY_S -> SDLScancode.SDL_SCANCODE_S;
+            case GLFW.GLFW_KEY_T -> SDLScancode.SDL_SCANCODE_T;
+            case GLFW.GLFW_KEY_U -> SDLScancode.SDL_SCANCODE_U;
+            case GLFW.GLFW_KEY_V -> SDLScancode.SDL_SCANCODE_V;
+            case GLFW.GLFW_KEY_W -> SDLScancode.SDL_SCANCODE_W;
+            case GLFW.GLFW_KEY_X -> SDLScancode.SDL_SCANCODE_X;
+            case GLFW.GLFW_KEY_Y -> SDLScancode.SDL_SCANCODE_Y;
+            case GLFW.GLFW_KEY_Z -> SDLScancode.SDL_SCANCODE_Z;
+            case GLFW.GLFW_KEY_ESCAPE -> SDLScancode.SDL_SCANCODE_ESCAPE;
+            case GLFW.GLFW_KEY_ENTER -> SDLScancode.SDL_SCANCODE_RETURN;
+            case GLFW.GLFW_KEY_TAB -> SDLScancode.SDL_SCANCODE_TAB;
+            case GLFW.GLFW_KEY_BACKSPACE -> SDLScancode.SDL_SCANCODE_BACKSPACE;
+            case GLFW.GLFW_KEY_INSERT -> SDLScancode.SDL_SCANCODE_INSERT;
+            case GLFW.GLFW_KEY_DELETE -> SDLScancode.SDL_SCANCODE_DELETE;
+            case GLFW.GLFW_KEY_RIGHT -> SDLScancode.SDL_SCANCODE_RIGHT;
+            case GLFW.GLFW_KEY_LEFT -> SDLScancode.SDL_SCANCODE_LEFT;
+            case GLFW.GLFW_KEY_DOWN -> SDLScancode.SDL_SCANCODE_DOWN;
+            case GLFW.GLFW_KEY_UP -> SDLScancode.SDL_SCANCODE_UP;
+            case GLFW.GLFW_KEY_PAGE_UP -> SDLScancode.SDL_SCANCODE_PAGEUP;
+            case GLFW.GLFW_KEY_PAGE_DOWN -> SDLScancode.SDL_SCANCODE_PAGEDOWN;
+            case GLFW.GLFW_KEY_HOME -> SDLScancode.SDL_SCANCODE_HOME;
+            case GLFW.GLFW_KEY_END -> SDLScancode.SDL_SCANCODE_END;
+            case GLFW.GLFW_KEY_CAPS_LOCK -> SDLScancode.SDL_SCANCODE_CAPSLOCK;
+            case GLFW.GLFW_KEY_SCROLL_LOCK -> SDLScancode.SDL_SCANCODE_SCROLLLOCK;
+            case GLFW.GLFW_KEY_NUM_LOCK -> SDLScancode.SDL_SCANCODE_NUMLOCKCLEAR;
+            case GLFW.GLFW_KEY_PRINT_SCREEN -> SDLScancode.SDL_SCANCODE_PRINTSCREEN;
+            case GLFW.GLFW_KEY_PAUSE -> SDLScancode.SDL_SCANCODE_PAUSE;
+            case GLFW.GLFW_KEY_LEFT_SHIFT -> SDLScancode.SDL_SCANCODE_LSHIFT;
+            case GLFW.GLFW_KEY_RIGHT_SHIFT -> SDLScancode.SDL_SCANCODE_RSHIFT;
+            case GLFW.GLFW_KEY_LEFT_CONTROL -> SDLScancode.SDL_SCANCODE_LCTRL;
+            case GLFW.GLFW_KEY_RIGHT_CONTROL -> SDLScancode.SDL_SCANCODE_RCTRL;
+            case GLFW.GLFW_KEY_LEFT_ALT -> SDLScancode.SDL_SCANCODE_LALT;
+            case GLFW.GLFW_KEY_RIGHT_ALT -> SDLScancode.SDL_SCANCODE_RALT;
+            case GLFW.GLFW_KEY_LEFT_SUPER -> SDLScancode.SDL_SCANCODE_LGUI;
+            case GLFW.GLFW_KEY_RIGHT_SUPER -> SDLScancode.SDL_SCANCODE_RGUI;
+            case GLFW.GLFW_KEY_F1 -> SDLScancode.SDL_SCANCODE_F1;
+            case GLFW.GLFW_KEY_F2 -> SDLScancode.SDL_SCANCODE_F2;
+            case GLFW.GLFW_KEY_F3 -> SDLScancode.SDL_SCANCODE_F3;
+            case GLFW.GLFW_KEY_F4 -> SDLScancode.SDL_SCANCODE_F4;
+            case GLFW.GLFW_KEY_F5 -> SDLScancode.SDL_SCANCODE_F5;
+            case GLFW.GLFW_KEY_F6 -> SDLScancode.SDL_SCANCODE_F6;
+            case GLFW.GLFW_KEY_F7 -> SDLScancode.SDL_SCANCODE_F7;
+            case GLFW.GLFW_KEY_F8 -> SDLScancode.SDL_SCANCODE_F8;
+            case GLFW.GLFW_KEY_F9 -> SDLScancode.SDL_SCANCODE_F9;
+            case GLFW.GLFW_KEY_F10 -> SDLScancode.SDL_SCANCODE_F10;
+            case GLFW.GLFW_KEY_F11 -> SDLScancode.SDL_SCANCODE_F11;
+            case GLFW.GLFW_KEY_F12 -> SDLScancode.SDL_SCANCODE_F12;
+            case GLFW.GLFW_KEY_KP_0 -> SDLScancode.SDL_SCANCODE_KP_0;
+            case GLFW.GLFW_KEY_KP_1 -> SDLScancode.SDL_SCANCODE_KP_1;
+            case GLFW.GLFW_KEY_KP_2 -> SDLScancode.SDL_SCANCODE_KP_2;
+            case GLFW.GLFW_KEY_KP_3 -> SDLScancode.SDL_SCANCODE_KP_3;
+            case GLFW.GLFW_KEY_KP_4 -> SDLScancode.SDL_SCANCODE_KP_4;
+            case GLFW.GLFW_KEY_KP_5 -> SDLScancode.SDL_SCANCODE_KP_5;
+            case GLFW.GLFW_KEY_KP_6 -> SDLScancode.SDL_SCANCODE_KP_6;
+            case GLFW.GLFW_KEY_KP_7 -> SDLScancode.SDL_SCANCODE_KP_7;
+            case GLFW.GLFW_KEY_KP_8 -> SDLScancode.SDL_SCANCODE_KP_8;
+            case GLFW.GLFW_KEY_KP_9 -> SDLScancode.SDL_SCANCODE_KP_9;
+            case GLFW.GLFW_KEY_KP_DECIMAL -> SDLScancode.SDL_SCANCODE_KP_PERIOD;
+            case GLFW.GLFW_KEY_KP_DIVIDE -> SDLScancode.SDL_SCANCODE_KP_DIVIDE;
+            case GLFW.GLFW_KEY_KP_MULTIPLY -> SDLScancode.SDL_SCANCODE_KP_MULTIPLY;
+            case GLFW.GLFW_KEY_KP_SUBTRACT -> SDLScancode.SDL_SCANCODE_KP_MINUS;
+            case GLFW.GLFW_KEY_KP_ADD -> SDLScancode.SDL_SCANCODE_KP_PLUS;
+            case GLFW.GLFW_KEY_KP_ENTER -> SDLScancode.SDL_SCANCODE_KP_ENTER;
+            case GLFW.GLFW_KEY_KP_EQUAL -> SDLScancode.SDL_SCANCODE_KP_EQUALS;
+            case GLFW.GLFW_KEY_SEMICOLON -> SDLScancode.SDL_SCANCODE_SEMICOLON;
+            case GLFW.GLFW_KEY_EQUAL -> SDLScancode.SDL_SCANCODE_EQUALS;
+            case GLFW.GLFW_KEY_LEFT_BRACKET -> SDLScancode.SDL_SCANCODE_LEFTBRACKET;
+            case GLFW.GLFW_KEY_RIGHT_BRACKET -> SDLScancode.SDL_SCANCODE_RIGHTBRACKET;
+            case GLFW.GLFW_KEY_BACKSLASH -> SDLScancode.SDL_SCANCODE_BACKSLASH;
+            case GLFW.GLFW_KEY_GRAVE_ACCENT -> SDLScancode.SDL_SCANCODE_GRAVE;
+            default -> SDLScancode.SDL_SCANCODE_UNKNOWN;
+        };
     }
 
     public static void keyTyped(Object browser, char chr, int modifiers) {
-        call(browser, "sendKeyTyped", new Class<?>[]{char.class, int.class}, chr, modifiers);
-    }
-
-    public static void loadUrl(Object browser, String url) {
-        if (!call(browser, "loadURL", new Class<?>[]{String.class}, url)) {
-            call(browser, "loadUrl", new Class<?>[]{String.class}, url);
+        if (browser instanceof MCEFBrowser modern) {
+            modern.onCharTyped(new CharacterEvent(chr));
         }
     }
 
-    /** Installs a browser-local camera that supplies a canvas MediaStream instead of an OS webcam. */
+    public static void loadUrl(Object browser, String url) {
+        if (browser instanceof MCEFBrowser modern) {
+            modern.getCefBrowser().loadURL(url);
+        }
+    }
+
+    public static void goBack(Object browser) {
+        invoke(browser, "goBack");
+    }
+
+    public static void goForward(Object browser) {
+        invoke(browser, "goForward");
+    }
+
+    public static void reload(Object browser) {
+        invoke(browser, "reload");
+    }
+
+    public static String getUrl(Object browser) {
+        if (!(browser instanceof MCEFBrowser modern)) return "";
+        Object value = invoke(modern.getCefBrowser(), "getURL");
+        return value instanceof String url ? url : "";
+    }
+
+    public static void executeJavaScript(Object browser, String script) {
+        if (!(browser instanceof MCEFBrowser modern) || script == null || script.isEmpty()) return;
+        Object cefBrowser = modern.getCefBrowser();
+        String url = getUrl(browser);
+        invoke(cefBrowser, "executeJavaScript", String.class, String.class, int.class,
+                script, url == null ? "" : url, 0);
+    }
+
+    /** Installs a browser-local camera that supplies a canvas MediaStream. */
     public static void installMinecraftCamera(Object browser) {
         executeJavaScript(browser, MINECRAFT_CAMERA_BOOTSTRAP);
     }
@@ -433,134 +413,43 @@ public final class WebBrowserBridge {
                 + dataUrl + "');");
     }
 
-    public static void executeJavaScript(Object browser, String script) {
-        if (browser == null || script == null || script.isEmpty()) return;
-        String url = getUrl(browser);
-        call(browser, "executeJavaScript",
-                new Class<?>[]{String.class, String.class, int.class},
-                script, url == null ? "" : url, 0);
-    }
-
-    /** Applies a per-browser gain without changing the web site's own volume setting. */
-    public static void setSpatialVolume(Object browser, double gain) {
-        if (browser == null) return;
-        double clamped = Math.max(0.0, Math.min(1.0, gain));
-        if (browser instanceof org.cef.browser.CefBrowser cefBrowser
-                && CefSpatialAudio.setGain(cefBrowser, clamped)) {
-            return;
-        }
-        String script = SPATIAL_AUDIO_SCRIPT.replace("__GAIN__", Double.toString(clamped));
-
-        // Run in every frame so embedded players receive the same attenuation.
-        Object identifiers = invoke(browser, "getFrameIdentifiers");
-        if (identifiers instanceof Collection<?> frames) {
-            for (Object identifier : frames) {
-                if (!(identifier instanceof Number number)) continue;
-                Object frame = invoke(browser, "getFrame", new Class<?>[]{long.class}, number.longValue());
-                if (frame == null) continue;
-                String frameUrl = invoke(frame, "getURL") instanceof String value ? value : "";
-                call(frame, "executeJavaScript",
-                        new Class<?>[]{String.class, String.class, int.class}, script, frameUrl, 0);
-            }
-            return;
-        }
-        executeJavaScript(browser, script);
-    }
-
-    public static void goBack(Object browser) {
-        call(browser, "goBack", new Class<?>[]{});
-    }
-
-    public static void goForward(Object browser) {
-        call(browser, "goForward", new Class<?>[]{});
-    }
-
-    public static void reload(Object browser) {
-        if (!call(browser, "reload", new Class<?>[]{boolean.class}, false)) {
-            call(browser, "reload", new Class<?>[]{});
-        }
-    }
-
-    public static String getUrl(Object browser) {
-        if (browser == null) return null;
-        Object url = invoke(browser, "getURL");
-        if (url == null) {
-            url = invoke(browser, "getUrl");
-        }
-        return url instanceof String s ? s : null;
-    }
-
+    /** MCEF Modern runs its own CEF message pump; no legacy MCEF tick call is needed. */
     public static void runMessageLoop() {
-        if (!resolve()) return;
-        try {
-            Object app = invoke(mcefClass, "getApp");
-            if (app != null) {
-                Object handle = invoke(app, "getHandle");
-                if (handle != null) {
-                    Method m = handle.getClass().getMethod("N_DoMessageLoopWork");
-                    m.setAccessible(true);
-                    m.invoke(handle);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
     }
 
     public static void close(Object browser) {
-        if (browser instanceof org.cef.browser.CefBrowser cefBrowser) {
-            CefSpatialAudio.unregister(cefBrowser);
+        if (!(browser instanceof MCEFBrowser modern)) return;
+        Identifier textureId = TEXTURE_IDS.remove(browser);
+        if (textureId != null) {
+            Minecraft.getInstance().getTextureManager().release(textureId);
         }
-        call(browser, "close", new Class<?>[]{});
-        flushPersistentStorage();
-    }
-
-    /** Flushes the global cookie store; LocalStorage/IndexedDB share the same persistent CEF profile. */
-    public static void flushPersistentStorage() {
         try {
-            Class<?> managerClass = Class.forName("org.cef.network.CefCookieManager");
-            Object manager = managerClass.getMethod("getGlobalManager").invoke(null);
-            if (manager == null) return;
-            Class<?> callbackClass = Class.forName("org.cef.callback.CefCompletionCallback");
-            Object callback = Proxy.newProxyInstance(callbackClass.getClassLoader(),
-                    new Class<?>[]{callbackClass}, (proxy, method, args) -> null);
-            Method flush = managerClass.getMethod("flushStore", callbackClass);
-            flush.invoke(manager, callback);
-        } catch (Throwable ignored) {
+            modern.close();
+        } catch (Throwable error) {
+            LOGGER.warn("Could not close MCEF Modern browser cleanly", error);
         }
     }
 
-    private static Object invoke(Object target, String method) {
-        try {
-            Method m = target.getClass().getMethod(method);
-            m.setAccessible(true);
-            return m.invoke(target);
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    private static Object invoke(Object target, String method, Class<?>[] types, Object... args) {
+    private static Object invoke(Object target, String methodName) {
         if (target == null) return null;
         try {
-            Method m = target.getClass().getMethod(method, types);
-            m.setAccessible(true);
-            return m.invoke(target, args);
-        } catch (Throwable t) {
+            Method method = target.getClass().getMethod(methodName);
+            return method.invoke(target);
+        } catch (Throwable ignored) {
             return null;
         }
     }
 
-    private static boolean call(Object target, String method, Class<?>[] types, Object... args) {
-        if (target == null) {
-            return false;
-        }
+    private static Object invoke(Object target, String methodName,
+                                 Class<?> p0, Class<?> p1, Class<?> p2,
+                                 Object a0, Object a1, Object a2) {
+        if (target == null) return null;
         try {
-            Method m = target.getClass().getMethod(method, types);
-            m.setAccessible(true);
-            m.invoke(target, args);
-            return true;
-        } catch (Throwable t) {
-            return false;
+            Method method = target.getClass().getMethod(methodName, p0, p1, p2);
+            return method.invoke(target, a0, a1, a2);
+        } catch (Throwable error) {
+            LOGGER.debug("CEF browser call {} failed", methodName, error);
+            return null;
         }
     }
 }
