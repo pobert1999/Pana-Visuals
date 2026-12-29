@@ -35,3 +35,7 @@ compile checkpoint after removing failing EquipmentRendererMixin on 26.3
 compile checkpoint after adding Loom remapped Mixin refmap and disabling EquipmentRendererMixin
 
 final build checkpoint: remove refmap config field; use Loom 1.20 TinyRemapper default; EquipmentRendererMixin disabled
+
+MSDF texture path + linear sampler fix at source commit 16635e4f9bdbcfc2a05b9f090cb17bb82b56c9a5
+
+Trigger PR-side compile after adding pull_request CI support at 4e474becac9db5b89cc840072195539250f598a6
