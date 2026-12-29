@@ -1,6 +1,7 @@
 package fun.enoughvisuals.mixins.minecraft.client.gui.screen;
 
 import fun.enoughvisuals.ui.mainmenu.MenuBackgroundManager;
+import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -27,6 +28,7 @@ public abstract class TitleScreenMixin {
         MenuBackgroundManager.drawSelectedBackground(graphics,
                 client.getWindow().getGuiScaledWidth(),
                 client.getWindow().getGuiScaledHeight());
+        if (!CustomTheme.blurDisabled()) graphics.blurBeforeThisStratum();
         ci.cancel();
     }
 }
