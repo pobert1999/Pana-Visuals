@@ -13,6 +13,7 @@ import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
 import fun.enoughvisuals.utils.font.SolarIcons;
 import fun.enoughvisuals.utils.render.GuiAlphaLayer;
 import fun.enoughvisuals.utils.render.RenderUtil;
+import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import fun.enoughvisuals.utils.sound.EnoughSoundPlayer;
 import fun.enoughvisuals.utils.system.ClientLanguage;
 
@@ -92,10 +93,10 @@ final class CosmeticsToolPage {
         float catalogX = x - (1f - intro) * 9f * scale;
         float inspectorX = x + catalogW + gap + (1f - intro) * 9f * scale;
 
-        RenderUtil.drawRoundedRect(context, catalogX, y, catalogW, height, 8f * scale,
-                RenderUtil.withAlpha(MenuScreen.CARD_BG, 0.89f * alpha));
-        RenderUtil.drawRoundedRect(context, inspectorX, y, inspectorW, height, 8f * scale,
-                RenderUtil.withAlpha(MenuScreen.CARD_BG, 0.89f * alpha));
+        GlassUtil.drawLiquidGlassPanel(context, catalogX, y, catalogW, height, 8f * scale,
+                MenuScreen.CARD_BG & 0x00FFFFFF, 0.91f * alpha, 0f, 0.38f * alpha);
+        GlassUtil.drawLiquidGlassPanel(context, inspectorX, y, inspectorW, height, 8f * scale,
+                MenuScreen.CARD_BG & 0x00FFFFFF, 0.91f * alpha, 0f, 0.38f * alpha);
 
         CustomFontRenderer.drawText(context, SolarIcons.COSMETICS, catalogX + 10f * scale, y + 9.2f * scale,
                 10.5f * scale, RenderUtil.withAlpha(MenuScreen.ACCENT_LIGHT, alpha), FontWeight.SOLAR_ICONS);
@@ -109,8 +110,8 @@ final class CosmeticsToolPage {
         float tabsW = catalogW - 20f * scale;
         float tabsH = 20f * scale;
         float tabW = tabsW / Kind.values().length;
-        RenderUtil.drawRoundedRect(context, tabsX, tabY, tabsW, tabsH, 6.5f * scale,
-                RenderUtil.withAlpha(MenuScreen.INSET_BG, 0.82f * alpha));
+        GlassUtil.drawLiquidGlassPanel(context, tabsX, tabY, tabsW, tabsH, 6.5f * scale,
+                MenuScreen.INSET_BG & 0x00FFFFFF, 0.88f * alpha, 0f, 0.30f * alpha);
         int tabIndex = 0;
         for (Kind tab : Kind.values()) {
             float tabX = tabsX + tabIndex++ * tabW;
@@ -149,14 +150,10 @@ final class CosmeticsToolPage {
                         && hit(mouseX, mouseY, cardX, cardY, cardW, cardH);
                 float h = animate("card:" + entry.id(), hovered);
                 boolean equipped = CosmeticCatalog.isEquipped(entry);
-                int idle = equipped
-                        ? RenderUtil.withAlpha(MenuScreen.ACCENT, 0.14f * alpha)
-                        : RenderUtil.withAlpha(MenuScreen.INSET_BG, 0.82f * alpha);
-                int over = equipped
-                        ? RenderUtil.withAlpha(MenuScreen.ACCENT, 0.20f * alpha)
-                        : RenderUtil.withAlpha(MenuScreen.CARD_HOVER, 0.89f * alpha);
-                RenderUtil.drawRoundedRect(context, cardX, cardY, cardW, cardH, 7f * scale,
-                        RenderUtil.lerpColor(idle, over, h));
+                GlassUtil.drawLiquidGlassPanel(context, cardX, cardY, cardW, cardH, 7f * scale,
+                        (equipped ? MenuScreen.CARD_HOVER : MenuScreen.INSET_BG) & 0x00FFFFFF,
+                        alpha * (equipped ? 0.88f : 0.82f), 0f,
+                        alpha * (equipped ? 0.54f : 0.22f + h * 0.24f));
                 cards.put(entry, new Bounds(cardX, cardY, cardW, cardH));
             }
             
