@@ -1,0 +1,75 @@
+package fun.enoughvisuals.port;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Regression guards for visual defects reported during the 26.3 port. */
+final class VisualFeatureRegressionTest {
+    private static final Path JAVA = Path.of("src/main/java/fun/enoughvisuals");
+
+    @Test
+    void atmosphereRaysStayAboveTheReticleAndAvoidTexturedBlackEdges() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/AtmoDawnFog.java"));
+        assertTrue(source.contains("forward).mul(58.0f)"),
+                "Atmosphere shafts must be placed well beyond the near reticle area");
+        assertTrue(source.contains("up).mul(43.0f"),
+                "Atmosphere shafts must start high above the crosshair");
+        assertTrue(source.contains("RenderTypes.debugQuads()"),
+                "Atmosphere must use vertex-colored quads instead of the black-edged glow texture");
+        assertFalse(source.contains("RenderTypes.entityTranslucent(RAY_TEXTURE)"),
+                "Old textured shafts caused hard dark bands under the reticle");
+    }
+
+    @Test
+    void blockOverlayOnlyOffersTexturesThatActuallyExist() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/BlockOverlay.java"));
+        int settingStart = source.indexOf("public final ModeSetting texture");
+        int settingEnd = source.indexOf("public final ColorSetting shaderColor", settingStart);
+        assertTrue(settingStart >= 0 && settingEnd > settingStart,
+                "Block Overlay texture setting must exist");
+        String setting = source.substring(settingStart, settingEnd);
+        assertTrue(setting.contains("Cosmos") && setting.contains("Fog Nebula"),
+                "Both shipped Block Overlay textures must remain selectable");
+        for (String missing : new String[]{"Web", "Plasma", "Aurora", "Stars", "Snow", "Glow", "Caustic", "Clouds"}) {
+            assertFalse(setting.contains("\"" + missing + "\""),
+                    () -> "Unimplemented Block Overlay texture must not be advertised: " + missing);
+        }
+        assertTrue(source.contains("SHADER_SCALE = 1.0f"),
+                "Shader mode must sample the full texture instead of a small cropped patch");
+        assertTrue(source.contains("appendShader") || source.contains("pulse"),
+                "Shader mode must retain a visible animated distinction from the normal fill");
+    }
+
+    @Test
+    void attackEffectUsesTheImpactDirectionForBothModes() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/AttackEffect.java"));
+        assertTrue(source.contains("basis(effect.direction())"),
+                "Impact geometry must be oriented by the incoming hit direction");
+        assertTrue(source.contains("appendOrientedRing"),
+                "The torus mode must draw directional impact rings");
+        assertTrue(source.contains("private static void appendPlasma"),
+                "The plasma mode must remain available after the renderer rewrite");
+        assertTrue(source.contains("normal.cross(reference)"),
+                "The impact plane basis must be derived safely from the hit normal");
+    }
+
+    @Test
+    void itemTooltipUsesCompactDarkGrayGlass() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "mixins/minecraft/client/gui/tooltip/TooltipRenderUtilMixin.java"));
+        assertTrue(source.contains("0x252B34"),
+                "Item tooltip plate must use the requested dark-gray glass tint");
+        assertTrue(source.contains("x - 4f, y - 4f")
+                        && source.contains("width + 8f, height + 8f"),
+                "Tooltip glass must stay close to the description instead of oversized padding");
+    }
+}
