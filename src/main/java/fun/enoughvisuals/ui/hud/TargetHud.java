@@ -189,7 +189,7 @@ public final class TargetHud extends HudElement {
     }
 
     private static void drawVerticalDivider(GuiGraphicsExtractor ctx, float x, float y, float height, float alpha) {
-        RenderUtil.drawRoundedRect(ctx, x, y, 1f, height, 0.5f,
+        RenderUtil.drawRoundedRectAntialiased(ctx, x, y, 1f, height, 0.5f,
                 RenderUtil.withAlpha(HudDesign.DIVIDER, alpha));
     }
 

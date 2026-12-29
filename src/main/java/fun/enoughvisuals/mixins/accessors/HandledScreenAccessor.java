@@ -15,4 +15,10 @@ public interface HandledScreenAccessor {
 
     @Accessor("hoveredSlot")
     Slot getFocusedSlot();
+
+    @Accessor("imageWidth")
+    int enough$getImageWidth();
+
+    @Accessor("imageHeight")
+    int enough$getImageHeight();
 }

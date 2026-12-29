@@ -23,7 +23,7 @@ class HudDesignSlotStyleTest {
         assertEquals(0.934f, combinedDarkOpacity, 1.0e-6f);
         assertEquals(0.45f, style.outlineWidth(), 1.0e-6f);
         assertEquals(0.78f, style.outlineAlpha(), 1.0e-6f);
-        assertEquals(0xFF121214, HudDesign.ITEM_SLOT_COLOR);
+        assertEquals(0xFF141D28, HudDesign.ITEM_SLOT_COLOR);
         assertTrue(style.radius() <= style.size() * 0.5f);
         assertTrue(style.insetRadius() <= style.insetSize() * 0.5f);
     }

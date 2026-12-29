@@ -1,6 +1,8 @@
 package fun.enoughvisuals.systems.hud;
 
 import fun.enoughvisuals.utils.render.RenderUtil;
+import fun.enoughvisuals.systems.modules.api.ModuleManager;
+import fun.enoughvisuals.systems.modules.modules.client.HUD;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,6 +24,16 @@ public final class Grid {
 
     public static float[] liveSnapAt(HudElement element, float x, float y) {
         guides.clear();
+        if (!snapEnabled()) {
+            snappedX = false;
+            snappedY = false;
+            snapping = false;
+            return new float[]{
+                    clamp(x, 0f, Math.max(0f, HudElement.hudScreenWidth() - element.getWidth())),
+                    clamp(y, 0f, Math.max(0f, HudElement.hudScreenHeight() - element.getHeight()))
+            };
+        }
+        float threshold = snapThreshold();
         float screenW = HudElement.hudScreenWidth();
         float screenH = HudElement.hudScreenHeight();
         float width = element.getWidth();
@@ -30,9 +42,9 @@ public final class Grid {
         float visualY = y - HudBottomInset.offsetFor(y, height, screenH);
         AxisSnap sx = element.isHorizontalDragLocked()
                 ? AxisSnap.none(x)
-                : snapAxis(element, x, visualY, width, height, screenW, screenH, true);
+                : snapAxis(element, x, visualY, width, height, screenW, screenH, true, threshold);
         AxisSnap visualSy = snapAxis(element, visualY, sx.value, height, width,
-                screenH, screenW, false);
+                screenH, screenW, false, threshold);
         float layoutY = visualSy.snapped
                 ? HudBottomInset.layoutYForVisual(visualSy.value, height, screenH)
                 : y;
@@ -47,7 +59,7 @@ public final class Grid {
 
     private static AxisSnap snapAxis(HudElement self, float position, float crossPosition,
                                      float size, float crossSize, float screenSize,
-                                     float crossScreenSize, boolean horizontal) {
+                                     float crossScreenSize, boolean horizontal, float threshold) {
         float start = position;
         float end = position + size;
         float center = position + size * 0.5f;
@@ -111,7 +123,7 @@ public final class Grid {
         ctx.pose().pushMatrix();
         ctx.pose().scale(hudScale, hudScale);
         int color = RenderUtil.withAlpha(GUIDE_COLOR,
-                RenderUtil.easeOutQuad(guideAlpha) * 0.82f);
+                RenderUtil.easeOutQuad(guideAlpha) * 0.82f * guideOpacity());
         for (Guide guide : guides) {
             if (guide.vertical) {
                 RenderUtil.drawRect(ctx, guide.position - GUIDE_WIDTH * 0.5f,
@@ -137,6 +149,23 @@ public final class Grid {
 
     public static boolean isSnappedY() {
         return snappedY;
+    }
+
+    private static boolean snapEnabled() {
+        HUD hud = ModuleManager.getInstance().get(HUD.class);
+        return hud == null || hud.gridSnap.get();
+    }
+
+    private static float snapThreshold() {
+        HUD hud = ModuleManager.getInstance().get(HUD.class);
+        return hud == null ? SNAP_THRESHOLD : Math.max(2f, Math.min(12f,
+                hud.gridSnapThreshold.get().floatValue()));
+    }
+
+    private static float guideOpacity() {
+        HUD hud = ModuleManager.getInstance().get(HUD.class);
+        return hud == null ? 0.82f : Math.max(0.25f, Math.min(1f,
+                hud.gridGuideOpacity.get().floatValue() / 100f));
     }
 
     private static float clamp(float value, float min, float max) {

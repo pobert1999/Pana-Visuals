@@ -111,15 +111,89 @@ public final class RenderUtil {
     public static void drawRoundedRect(GuiGraphicsExtractor ctx, float x, float y, float width, float height,
                                        float topLeft, float topRight, float bottomRight, float bottomLeft,
                                        int color) {
+        // Route every rounded GUI primitive through the coverage-based path.
+        // The integer-aligned scanline fill made small HUD cards, keycaps and
+        // ClickGUI dropdowns visibly stair-stepped at GUI scale 2.
+        drawRoundedRectAntialiased(ctx, x, y, width, height,
+                topLeft, topRight, bottomRight, bottomLeft, color);
+    }
+
+    /**
+     * Draws a rounded rectangle with sub-pixel coverage on its perimeter.
+     *
+     * <p>The ordinary 26.3 GUI fill API is integer-aligned. HUD widgets are
+     * small, so their one-pixel stair steps are very noticeable at GUI scale 2.
+     * This path estimates four vertical sub-pixel samples and applies coverage
+     * to the boundary pixels while keeping the interior to one fill per row.</p>
+     */
+    public static void drawRoundedRectAntialiased(GuiGraphicsExtractor ctx,
+                                                   float x, float y, float width, float height,
+                                                   float radius, int color) {
+        drawRoundedRectAntialiased(ctx, x, y, width, height,
+                radius, radius, radius, radius, color);
+    }
+
+    public static void drawRoundedRectAntialiased(GuiGraphicsExtractor ctx,
+                                                   float x, float y, float width, float height,
+                                                   float topLeft, float topRight,
+                                                   float bottomRight, float bottomLeft, int color) {
         if (ctx == null || width <= 0f || height <= 0f || (color >>> 24) == 0) return;
         float max = Math.min(width, height) * 0.5f;
-        float tl = clampRadius(topLeft, max), tr = clampRadius(topRight, max);
-        float br = clampRadius(bottomRight, max), bl = clampRadius(bottomLeft, max);
-        int rows = Math.max(1, Math.min(1024, (int) Math.ceil(height)));
-        for (int row = 0; row < rows; row++) {
-            float py = Math.min(height, row + 0.5f);
-            float inset = cornerInset(py, width, height, tl, tr, br, bl);
-            fill(ctx, x + inset, y + row, Math.max(0f, width - inset * 2f), 1.05f, color);
+        float tl = clampRadius(topLeft, max);
+        float tr = clampRadius(topRight, max);
+        float br = clampRadius(bottomRight, max);
+        float bl = clampRadius(bottomLeft, max);
+        int firstRow = (int) Math.floor(y);
+        int lastRow = (int) Math.ceil(y + height);
+        final int samples = 4;
+        float sourceAlpha = getAlpha(color);
+
+        for (int pixelY = firstRow; pixelY < lastRow; pixelY++) {
+            float sampleTop = Math.max(y, pixelY);
+            float sampleBottom = Math.min(y + height, pixelY + 1f);
+            float verticalCoverage = sampleBottom - sampleTop;
+            if (verticalCoverage <= 0f) continue;
+
+            float insetSum = 0f;
+            for (int sample = 0; sample < samples; sample++) {
+                float sampleY = sampleTop + (sample + 0.5f) * verticalCoverage / samples;
+                insetSum += cornerInset(sampleY - y, width, height, tl, tr, br, bl);
+            }
+
+            float inset = insetSum / samples;
+            float left = x + inset;
+            float right = x + width - inset;
+            if (right <= left) continue;
+
+            int leftPixel = (int) Math.floor(left);
+            int rightPixel = (int) Math.floor(right);
+            if (leftPixel == rightPixel) {
+                float coverage = (right - left) * verticalCoverage;
+                fill(ctx, leftPixel, pixelY, 1f, 1f,
+                        withAlpha(color, sourceAlpha * coverage));
+                continue;
+            }
+
+            int fullStart = (int) Math.ceil(left);
+            int fullEnd = (int) Math.floor(right);
+            int rowColor = withAlpha(color, sourceAlpha * verticalCoverage);
+            if (fullEnd > fullStart) {
+                fill(ctx, fullStart, pixelY, fullEnd - fullStart, 1f, rowColor);
+            }
+
+            float leftFraction = left - leftPixel;
+            if (leftFraction > 0.0001f) {
+                float coverage = (1f - leftFraction) * verticalCoverage;
+                fill(ctx, leftPixel, pixelY, 1f, 1f,
+                        withAlpha(color, sourceAlpha * coverage));
+            }
+
+            float rightFraction = right - rightPixel;
+            if (rightFraction > 0.0001f) {
+                float coverage = rightFraction * verticalCoverage;
+                fill(ctx, rightPixel, pixelY, 1f, 1f,
+                        withAlpha(color, sourceAlpha * coverage));
+            }
         }
     }
 

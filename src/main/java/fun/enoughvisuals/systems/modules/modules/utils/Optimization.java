@@ -13,9 +13,9 @@ import net.minecraft.client.OptionInstance;
 import net.minecraft.server.level.ParticleStatus;
 
 @Register(
-        name = "Optimization",
+        name = "Оптимизация",
         id = "optimization",
-        description = "Комплексная оптимизация клиента и плавности кадров",
+        description = "Настройки производительности клиента и графики",
         category = Category.UTILS
 )
 public final class Optimization extends Module {
@@ -27,7 +27,7 @@ public final class Optimization extends Module {
             "Прогрузка чанков", "chunk_distance", "Дальность прорисовки при активной оптимизации",
             8, 2, 32, 1, " чанков"));
     public final BooleanSetting fastGraphics = add(new BooleanSetting(
-            "Быстрая графика", "fast_graphics", "Отключает AO и включает быстрый режим графики", true));
+            "Быстрая графика", "fast_graphics", "Отключает AO и включает быстрый режим графики", false));
     public final BooleanSetting minimalParticles = add(new BooleanSetting(
             "Минимум частиц", "minimal_particles", "Уменьшает количество ванильных частиц", true));
     public final BooleanSetting limitParticles = add(new BooleanSetting(
@@ -39,12 +39,12 @@ public final class Optimization extends Module {
             "Потолок частиц", "particle_cap", "Максимум новых частиц за игровой тик",
             1500, 100, 5000, 100));
     public final BooleanSetting simpleLeaves = add(new BooleanSetting(
-            "Упрощённая листва", "simple_leaves", "Не рисует внутренние грани соседних листьев", true));
+            "Упрощённая листва", "simple_leaves", "Не рисует внутренние грани соседних листьев", false));
     public final SliderSetting entityDistance = add(new SliderSetting(
             "Дистанция сущностей", "entity_distance", "Множитель встроенной дистанции сущностей",
             50, 50, 100, 5, "%"));
     public final BooleanSetting threadBoost = add(new BooleanSetting(
-            "Приоритет потоков", "thread_boost", "Повышает приоритет render и chunk-worker потоков", true));
+            "Приоритет потоков", "thread_boost", "Необязательная настройка приоритета потоков рендеринга и чанков", false));
 
     private Integer originalViewDistance;
     private Boolean originalAo;
@@ -68,6 +68,44 @@ public final class Optimization extends Module {
         entityDistance.visibleWhen(minecraftSettings::get);
         particleDistance.visibleWhen(limitParticles::get);
         particleCap.visibleWhen(limitParticles::get);
+
+        // Apply settings as soon as the user changes them in ClickGUI rather
+        // than leaving the previous state active until the next periodic tick.
+        minecraftSettings.onChange((oldValue, newValue) -> {
+            if (!isEnabled()) return;
+            if (newValue) {
+                captureOriginalOptions();
+                applyMinecraftSettings();
+                if (threadBoost.get()) tuneWorkerThreads();
+            } else {
+                restoreOptions();
+            }
+        });
+        fastGraphics.onChange((oldValue, newValue) -> {
+            if (!isEnabled() || !minecraftSettings.get()) return;
+            if (!newValue) restoreFastGraphicsSettings();
+            else captureOriginalOptions();
+            applyMinecraftSettings();
+        });
+        minimalParticles.onChange((oldValue, newValue) -> {
+            if (!isEnabled() || !minecraftSettings.get()) return;
+            if (!newValue && originalParticlesMode != null && mc.options != null) {
+                mc.options.particles().set(originalParticlesMode);
+            } else if (newValue) {
+                applyMinecraftSettings();
+            }
+        });
+        chunkDistance.onChange((oldValue, newValue) -> {
+            if (isEnabled() && minecraftSettings.get()) applyMinecraftSettings();
+        });
+        entityDistance.onChange((oldValue, newValue) -> {
+            if (isEnabled() && minecraftSettings.get()) applyMinecraftSettings();
+        });
+        threadBoost.onChange((oldValue, newValue) -> {
+            if (!isEnabled()) return;
+            if (newValue) tuneWorkerThreads();
+            else restoreThreadPriorities();
+        });
     }
 
     @Override
@@ -152,6 +190,17 @@ public final class Optimization extends Module {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static void restorePresetOption(OptionInstance option, Object value) {
         option.set(value);
+    }
+
+    private void restoreFastGraphicsSettings() {
+        if (mc.options == null) return;
+        if (originalGraphicsPreset != null) {
+            mc.options.graphicsPreset().set(originalGraphicsPreset);
+        }
+        for (Map.Entry<OptionInstance<?>, Object> entry : originalPresetOptions.entrySet()) {
+            restorePresetOption(entry.getKey(), entry.getValue());
+        }
+        if (originalAo != null) mc.options.ambientOcclusion().set(originalAo);
     }
 
     private void applyMinecraftSettings() {

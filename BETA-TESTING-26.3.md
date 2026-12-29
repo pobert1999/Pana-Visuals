@@ -1,0 +1,62 @@
+# EnoughVisuals 2.6 — Minecraft 26.3 beta
+
+This branch builds a **test beta**, not a stable release. It targets Minecraft 26.3, Fabric Loader 0.20.1+, Fabric API 0.170.0+26.3 and Java 25.
+
+## Install safely
+
+1. Create a separate Prism Launcher instance for Minecraft 26.3.
+2. Use Fabric Loader 0.20.1 or newer and Fabric API 0.170.0+26.3 or newer.
+3. Use Java 25. Do not copy this beta over the old 1.21.4 installation and do not keep two EnoughVisuals JARs in the same mods folder.
+4. Put the beta JAR in the new instance's `mods` folder. MCEF Modern is embedded in the JAR; do not install the legacy MCEF mod alongside it.
+5. Keep the old instance and its JAR unchanged so you can switch back immediately.
+
+## First test sequence
+
+Please test in this order and enable one visual module at a time:
+
+1. Launch to the title screen. Confirm that the ClickGUI opens and closes.
+2. Create a new single-player test world; walk around for a minute and open inventory, chat and pause menu.
+3. Open ClickGUI and test ordinary HUD/UI functions.
+4. In ClickGUI, open the HUD module. Toggle **Vitals**, **Hotbar Animations**, **Inventory Animations**, **Notification Animations** and the HUD grid snap controls. Check the vitals element with HP, hunger, XP and armor rows individually enabled/disabled.
+5. Open HUD element editing and inspect the custom hotbar settings: slot size, spacing, glass opacity, animation speed, item scale, rounding, selection pulse, item pop, offhand, attack indicator and slot numbers. Drag the hotbar, use the new **Center** button, adjust snap threshold/guide opacity, and change GUI scale.
+6. Enable Inventory HUD. Test empty-slot visibility, optional fourth hotbar row, selected-slot highlight, slot size/spacing, opacity and item reveal animation. Turn its global animation switch off and on from ClickGUI.
+7. Trigger notifications by enabling/disabling modules and saving/loading a config. Test opacity, speed, visible count, icons, module-state toggles and marquee text; turn global notification animation off/on.
+8. Open player inventory, chest, shulker, dispenser, hopper, crafting table, furnace and anvil. Check custom graphite slot tiles and silver hover outlines. Confirm item icons, stack counts, tooltips, special screens (player preview, furnace progress, anvil rename field) remain readable. Test normal click, shift-click, split stacks, drag-to-distribute and quick-move.
+9. Hover items and controls to verify the glass tooltip plate preserves the full tooltip text and item image. Toggle Glass Tooltips and adjust opacity in Theme.
+10. Open Pause, Options, Title, Select World and Multiplayer screens. Check glass buttons, slider handles, hover response and screen entrance animation. Toggle Glass Screens and Screen Animations in Theme to verify fallbacks.
+11. Test ClickGUI search from the middle of a scrolled module list. Search Russian names, English names and IDs (for example `custom_hitbox`); results should jump to the top and remain selectable.
+12. Enable **Custom Hitbox**, then **ShaderPlayer** with contour, then **Trails**, separately. Check for render crashes and missing effects after each toggle.
+13. Test grass, flowers and leaves in a local world with the default resource pack. In Optimization, keep **Упрощённая листва** and **Быстрая графика** off for the first comparison. Repeat on the NVIDIA GPU; record whether the shaking disappears.
+14. Enable and disable Atmosphere, ShaderHands, Attack Effect and MotionBlur one by one. Watch for black frames, missing textures, freezes and FPS drops.
+15. Enable WebPanels, create one panel, wait for Chromium to initialize, navigate to a simple HTTPS page, switch tabs, resize/close it, then test browser audio.
+16. Only after local checks, test screen sharing with another client. Do not use shared-frame transport as the first browser test.
+
+## Known beta limitations
+
+- The old `EquipmentRendererMixin` remains disabled because it previously caused a fatal Mixin startup failure. Armor hit-color support through that hook is therefore not restored yet.
+- ShaderPlayer currently uses glow/smoke particles and a bounding-box contour, not an exact pixel silhouette.
+- ShaderHands uses camera-relative accents, not exact hand/item masking or framebuffer blur.
+- MotionBlur is a low-resolution temporal ghost, not full-resolution motion-vector blur.
+- Atmosphere has palette fog and soft light rays, not shadowed volumetric scattering.
+- AttackEffect has Torus and Plasma geometry; the old framebuffer refraction pass is not restored.
+- WebPanels chrome is a generated raster atlas, not the original curved MSDF chrome.
+- AI Helper was not present in the source files/history reviewed for this port, so it is not included in this beta.
+- The custom hotbar is an in-game replacement and now has its own slot-size, spacing, opacity, item-scale, animation and visibility options.
+- Inventory HUD is a movable preview grid, separate from the interactive player inventory screen.
+- Plain texture-only container screens (generic chest, shulker, dispenser, hopper and crafting table) get a full graphite-glass background replacement. More complex screens (player/creative inventory, furnace, anvil, smithing, beacon and similar) keep special vanilla background elements such as the player preview, tabs, progress indicators and rename fields, with a transparent glass glaze over them.
+- Container slot positions, recipes, tooltip contents, click/shift-click, carried stacks and drag-and-drop remain vanilla. The visuals replace the slot surface and hover frame, not the underlying menu geometry or server behavior.
+- Vitals HUD is a movable display only; it does not change player health, hunger, XP or armor.
+- HUD editor keeps the existing drag-and-drop and saved coordinates. The new Center command and snap controls are convenience tools, not a new layout editor with arbitrary slot reflow.
+- Glass styling for pause/options/title and world/server selection is applied to supported vanilla widgets. It does not replace each screen's underlying content or layout.
+- True refractive backdrop blur for every game screen is still dependent on a dedicated, verified render-graph pass.
+- ColorPlus post-processing remains disabled on Minecraft 26.3 until its old OpenGL texture-id pass is migrated to GPU texture views. The module currently logs this limitation instead of applying the effect.
+
+## If it crashes
+
+Do not repeatedly relaunch with the same failing configuration. Keep the instance folder and send:
+
+- `logs/latest.log`
+- the newest file from `crash-reports/`, if one was created
+- the exact action immediately before the crash (launch, joining a world, opening ClickGUI, enabling a named module, opening WebPanels, etc.)
+
+The first useful failure is generally the most informative. Redact account tokens or other private data before sharing logs.

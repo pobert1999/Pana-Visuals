@@ -249,7 +249,7 @@ public final class CosmeticCatalog {
 
     public static boolean unequip() {
         try {
-            CosmeticBridge.unequip();
+            if (CosmeticBridge.available()) CosmeticBridge.unequip();
             Files.deleteIfExists(STATE);
             Files.deleteIfExists(LEGACY_STATE);
             EQUIPPED.clear();
@@ -555,6 +555,9 @@ public final class CosmeticCatalog {
     }
 
     private static void applyLocalSelection() {
+        // The legacy model renderer is not bundled into the Minecraft 26.3 build.
+        // Keep catalog/config state, but don't call an unavailable 1.21.4 runtime.
+        if (!CosmeticBridge.available()) return;
         List<Path> paths = equippedEntries().stream().filter(entry -> !entry.isPulse())
                 .map(Entry::directory).toList();
         if (paths.isEmpty()) CosmeticBridge.unequip();

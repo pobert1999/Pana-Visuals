@@ -8,7 +8,24 @@ import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.ColorSetting;
 import fun.enoughvisuals.systems.modules.settings.ModeSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.util.Mth;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.world.level.material.FogType;
 import org.joml.Matrix4f;
 
 @Register(name = "Atmosphere", id = "atmo_dawn_fog", description = "Кинематографичная атмосфера", category = Category.VISUAL)
@@ -17,6 +34,8 @@ public final class AtmoDawnFog extends Module {
     private static final Matrix4f WORLD_POSITION = new Matrix4f();
     private static final Matrix4f WORLD_PROJECTION = new Matrix4f();
     private static boolean matricesReady;
+    private static final Identifier RAY_TEXTURE =
+            Identifier.fromNamespaceAndPath("enough", "textures/particles/glow.png");
 
     public final ModeSetting mode = add(new ModeSetting("Режим", "mode", "", "Рассвет", "Рассвет", "Сумерки", "Тема"));
     public final SliderSetting density = add(new SliderSetting("Плотность", "density", "", 0.35, 0.05, 0.8, 0.01));
@@ -57,8 +76,141 @@ public final class AtmoDawnFog extends Module {
         matricesReady = true;
     }
 
+    /**
+     * Applies the atmospheric palette at Minecraft's FogRenderer setup stage.
+     * This is a safe deferred-render compatible fallback: no framebuffer or GL state
+     * is touched, and vanilla fluid/blindness fog remains owned by the game.
+     */
+    public static void applyFog(FogData fog, Camera camera) {
+        AtmoDawnFog module = active();
+        if (module == null || fog == null || camera == null
+                || camera.getFluidInCamera() != FogType.NONE) return;
+
+        float[] colors = module.palette();
+        float cameraHeight = (float) camera.position().y;
+        float scatter = Mth.clamp((module.scatterHeight() - cameraHeight + 48.0f) / 96.0f, 0.0f, 1.0f);
+        float softness = module.softness();
+        float density = module.density();
+
+        float lowR = colors[0], lowG = colors[1], lowB = colors[2];
+        float midR = colors[9], midG = colors[10], midB = colors[11];
+        float highR = colors[15], highG = colors[16], highB = colors[17];
+        float blend = Mth.clamp(scatter * (0.65f + softness * 0.35f), 0.0f, 1.0f);
+
+        float red = Mth.lerp(blend, lowR, midR);
+        float green = Mth.lerp(blend, lowG, midG);
+        float blue = Mth.lerp(blend, lowB, midB);
+        red = Mth.lerp(softness * 0.42f, red, highR);
+        green = Mth.lerp(softness * 0.42f, green, highG);
+        blue = Mth.lerp(softness * 0.42f, blue, highB);
+
+        float rainbowAmount = module.rainbowBrightness() * 0.14f;
+        if (rainbowAmount > 0.001f) {
+            float phase = (System.nanoTime() / 1_000_000_000.0f) * 0.07f;
+            float hue = phase + (cameraHeight / Math.max(1.0f, module.rainbowSize())) * 0.18f;
+            float rr = 0.5f + 0.5f * (float) Math.sin(hue * 6.2831853f);
+            float gg = 0.5f + 0.5f * (float) Math.sin((hue + 0.3333333f) * 6.2831853f);
+            float bb = 0.5f + 0.5f * (float) Math.sin((hue + 0.6666667f) * 6.2831853f);
+            red = Mth.lerp(rainbowAmount, red, rr);
+            green = Mth.lerp(rainbowAmount, green, gg);
+            blue = Mth.lerp(rainbowAmount, blue, bb);
+        }
+
+        // Blend over the scene's original fog so dimension-specific color and weather
+        // continue to contribute instead of being replaced by a flat overlay.
+        float atmosphereMix = Mth.clamp(0.38f + density * 0.48f, 0.0f, 0.82f);
+        fog.color.set(
+                Mth.lerp(atmosphereMix, fog.color.x, Mth.clamp(red, 0.0f, 1.0f)),
+                Mth.lerp(atmosphereMix, fog.color.y, Mth.clamp(green, 0.0f, 1.0f)),
+                Mth.lerp(atmosphereMix, fog.color.z, Mth.clamp(blue, 0.0f, 1.0f)),
+                fog.color.w
+        );
+
+        float end = 150.0f - density * 70.0f;
+        float start = end * (0.48f + softness * 0.34f);
+        fog.renderDistanceStart = Math.max(0.0f, start);
+        fog.renderDistanceEnd = Math.max(fog.renderDistanceStart + 1.0f, end);
+        fog.skyEnd = Math.min(fog.skyEnd, fog.renderDistanceEnd + 24.0f);
+        fog.cloudEnd = Math.min(fog.cloudEnd, fog.renderDistanceEnd + 32.0f);
+    }
+
+    /** Retained as a compatibility hook for older call sites. */
     public static void renderInWorld() {
-        // Volumetric atmospheric post-processing awaits a registered 26.3 render-graph node.
+    }
+
+    /**
+     * Screen-facing soft light shafts. They are intentionally low-opacity and
+     * depth-tested; this is a lightweight 26.3 approximation, not volumetric
+     * shadowed scattering.
+     */
+    public static void renderInWorld(LevelRenderContext context) {
+        AtmoDawnFog module = active();
+        Minecraft client = Minecraft.getInstance();
+        if (module == null || client == null || client.level == null || client.player == null
+                || context == null || context.poseStack() == null || context.submitNodeCollector() == null) return;
+
+        float intensity = module.godRays();
+        if (intensity <= 0.005f) return;
+        Camera camera = client.gameRenderer.mainCamera();
+        Vec3 cameraPosition = camera.position();
+        Quaternionf rotation = new Quaternionf(camera.rotation());
+        Vector3f right = new Vector3f(1, 0, 0).rotate(rotation);
+        Vector3f up = new Vector3f(0, 1, 0).rotate(rotation);
+        Vector3f forward = new Vector3f(0, 0, -1).rotate(rotation);
+        float[] colors = module.palette();
+        long now = System.nanoTime();
+        List<RayVertex> rays = new ArrayList<>(7 * 4);
+
+        for (int i = 0; i < 7; i++) {
+            float t = (i - 3) / 3.0f;
+            float drift = (float) Math.sin(now / 5_000_000_000.0 + i * 0.7) * 0.06f;
+            Vector3f center = new Vector3f((float) cameraPosition.x, (float) cameraPosition.y,
+                    (float) cameraPosition.z)
+                    .add(new Vector3f(forward).mul(16.0f))
+                    .add(new Vector3f(up).mul(5.5f + Math.abs(t) * 1.4f))
+                    .add(new Vector3f(right).mul(t * 3.5f + drift));
+            Vector3f direction = new Vector3f(up).mul(-1.0f)
+                    .add(new Vector3f(right).mul(t * 0.18f)).normalize();
+            Vector3f side = new Vector3f(direction).cross(forward).normalize()
+                    .mul(0.20f + (1.0f - Math.abs(t)) * 0.24f);
+
+            Vector3f p0 = new Vector3f(center).sub(side);
+            Vector3f p1 = new Vector3f(center).add(side);
+            Vector3f p2 = new Vector3f(center).add(new Vector3f(direction).mul(17.0f)).add(side);
+            Vector3f p3 = new Vector3f(center).add(new Vector3f(direction).mul(17.0f)).sub(side);
+
+            int paletteIndex = (i % 2 == 0) ? 3 : 9;
+            int red = Math.round(Mth.clamp(colors[paletteIndex], 0.0f, 1.0f) * 255.0f);
+            int green = Math.round(Mth.clamp(colors[paletteIndex + 1], 0.0f, 1.0f) * 255.0f);
+            int blue = Math.round(Mth.clamp(colors[paletteIndex + 2], 0.0f, 1.0f) * 255.0f);
+            int alpha = Math.round(72.0f * intensity * (0.55f + module.softness() * 0.45f));
+            alpha = Mth.clamp(alpha, 0, 72);
+            rays.add(new RayVertex((float)(p0.x-cameraPosition.x),(float)(p0.y-cameraPosition.y),(float)(p0.z-cameraPosition.z),0,1,red,green,blue,alpha));
+            rays.add(new RayVertex((float)(p1.x-cameraPosition.x),(float)(p1.y-cameraPosition.y),(float)(p1.z-cameraPosition.z),1,1,red,green,blue,alpha));
+            rays.add(new RayVertex((float)(p2.x-cameraPosition.x),(float)(p2.y-cameraPosition.y),(float)(p2.z-cameraPosition.z),1,0,red,green,blue,alpha));
+            rays.add(new RayVertex((float)(p3.x-cameraPosition.x),(float)(p3.y-cameraPosition.y),(float)(p3.z-cameraPosition.z),0,0,red,green,blue,alpha));
+        }
+
+        List<RayVertex> submitted = List.copyOf(rays);
+        PoseStack poseStack = context.poseStack();
+        SubmitNodeCollector collector = context.submitNodeCollector();
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(RAY_TEXTURE),
+                (pose, buffer) -> emitRays(pose.pose(), buffer, submitted));
+    }
+
+    private static void emitRays(Matrix4f matrix, VertexConsumer buffer, List<RayVertex> vertices) {
+        for (RayVertex vertex : vertices) {
+            buffer.addVertex(matrix, vertex.x, vertex.y, vertex.z)
+                    .setUv(vertex.u, vertex.v)
+                    .setColor(vertex.red, vertex.green, vertex.blue, vertex.alpha)
+                    .setUv1(0, 0)
+                    .setUv2(0xF000, 0xF000)
+                    .setNormal(0.0f, 1.0f, 0.0f);
+        }
+    }
+
+    private record RayVertex(float x, float y, float z, float u, float v,
+                             int red, int green, int blue, int alpha) {
     }
 
         public float density() { return Mth.clamp(density.get().floatValue(), 0.05F, 0.8F); }

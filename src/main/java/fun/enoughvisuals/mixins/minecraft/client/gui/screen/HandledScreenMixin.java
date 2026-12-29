@@ -1,6 +1,7 @@
 package fun.enoughvisuals.mixins.minecraft.client.gui.screen;
 
 import fun.enoughvisuals.systems.modules.modules.utils.LockSlot;
+import fun.enoughvisuals.ui.screen.ContainerScreenStyle;
 import fun.enoughvisuals.systems.modules.modules.visual.Cooldowns;
 import fun.enoughvisuals.systems.modules.modules.visual.MouseParticles;
 import net.minecraft.client.Minecraft;
@@ -9,6 +10,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
 import com.mojang.blaze3d.platform.InputConstants;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,9 +24,17 @@ public abstract class HandledScreenMixin {
     @Shadow
     protected Slot hoveredSlot;
 
+    @Shadow protected int titleLabelX;
+    @Shadow protected int titleLabelY;
+    @Shadow protected int inventoryLabelX;
+    @Shadow protected int inventoryLabelY;
+    @Shadow @Final protected net.minecraft.network.chat.Component playerInventoryTitle;
+
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void enough$renderCooldowns(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        Cooldowns.renderInventoryOverlay(context, delta, (AbstractContainerScreen<?>) (Object) this);
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
+        ContainerScreenStyle.renderFrame(context, screen);
+        Cooldowns.renderInventoryOverlay(context, delta, screen);
         MouseParticles.renderScreen(context, mouseX, mouseY, delta);
     }
 
@@ -42,6 +52,30 @@ public abstract class HandledScreenMixin {
                 cir.setReturnValue(true); // Отменяем ванильный клик
             }
         }
+    }
+
+    @Inject(method = "extractLabels", at = @At("HEAD"), cancellable = true, require = 0)
+    private void enough$drawSilverContainerLabels(GuiGraphicsExtractor context, int mouseX,
+                                                   int mouseY, CallbackInfo ci) {
+        if (!fun.enoughvisuals.systems.modules.modules.client.CustomTheme.glassScreensEnabled()
+                || (!fun.enoughvisuals.systems.modules.modules.client.CustomTheme.containerGlassBackgroundEnabled()
+                && !fun.enoughvisuals.systems.modules.modules.client.CustomTheme.containerSlotFramesEnabled())) {
+            return;
+        }
+        Minecraft client = Minecraft.getInstance();
+        context.text(client.font, ((AbstractContainerScreen<?>) (Object) this).getTitle(),
+                titleLabelX, titleLabelY, 0xFFE7EDF4, true);
+        context.text(client.font, playerInventoryTitle,
+                inventoryLabelX, inventoryLabelY, 0xFFAEB9C7, true);
+        ci.cancel();
+    }
+
+    @Inject(method = "extractSlot", at = @At("HEAD"))
+    private void enough$drawGlassSlotBackground(GuiGraphicsExtractor context, Slot slot,
+                                                 int mouseX, int mouseY, CallbackInfo ci) {
+        ContainerScreenStyle.renderSlotBackground(context,
+                (AbstractContainerScreen<?>) (Object) this,
+                slot.x, slot.y, slot == hoveredSlot);
     }
 
     // Рисуем красный оверлей на заблокированных слотах
@@ -85,6 +119,22 @@ public abstract class HandledScreenMixin {
                     }
                 }
             }
+        }
+        ContainerScreenStyle.renderSlot(context, (AbstractContainerScreen<?>) (Object) this,
+                slot.x, slot.y, slot == hoveredSlot);
+    }
+
+    @Inject(method = "extractSlotHighlightBack", at = @At("HEAD"), cancellable = true, require = 0)
+    private void enough$replaceVanillaSlotHighlightBack(GuiGraphicsExtractor context, CallbackInfo ci) {
+        if (ContainerScreenStyle.replaceVanillaSlotHighlight()) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "extractSlotHighlightFront", at = @At("HEAD"), cancellable = true, require = 0)
+    private void enough$replaceVanillaSlotHighlightFront(GuiGraphicsExtractor context, CallbackInfo ci) {
+        if (ContainerScreenStyle.replaceVanillaSlotHighlight()) {
+            ci.cancel();
         }
     }
 

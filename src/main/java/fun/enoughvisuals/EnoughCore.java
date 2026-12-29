@@ -22,8 +22,10 @@ import fun.enoughvisuals.ui.hud.NotificationHud;
 import fun.enoughvisuals.ui.hud.ArmorHud;
 import fun.enoughvisuals.ui.hud.InventoryHud;
 import fun.enoughvisuals.ui.hud.HotbarHud;
+import fun.enoughvisuals.ui.hud.VitalsHud;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.render.ShaderEspRenderer;
+import fun.enoughvisuals.utils.render.ShaderHandsRenderer;
 import fun.enoughvisuals.utils.sound.CombatSoundService;
 import fun.enoughvisuals.utils.system.FuntimeEventSystem;
 import fun.enoughvisuals.utils.system.NowPlayingService;
@@ -95,6 +97,7 @@ public final class EnoughCore {
                 new Cooldowns(),
                 new Crosshair(),
                 new Animations(),
+                new Ambience(),
                 new WorldTweaks(),
                 new SkyBox(),
                 new BlockOverlay(),
@@ -108,6 +111,7 @@ public final class EnoughCore {
                 new HUD(),
                 new HitParticles(),
                 new JumpCircle(),
+                new JumpEffect(),
                 new ChinaHat(),
                 new KillEffect(),
                 new Particles(),
@@ -192,6 +196,10 @@ public final class EnoughCore {
             BlockOverlay.renderInWorld(context);
             GraffitiManager.getInstance().renderWorld(context);
             KillEffect.renderInWorld(context);
+            AttackEffect.renderInWorld(context);
+            ShaderEspRenderer.renderInWorld(context);
+            ShaderHandsRenderer.renderInWorld(context);
+            AtmoDawnFog.renderInWorld(context);
             WebPanels.renderInWorld(context);
         });
 
@@ -200,6 +208,10 @@ public final class EnoughCore {
         // RenderPearl graph and can leave the entire world framebuffer black.
         // AtmoDawnFog and AttackEffect remain visible in ClickGUI but their
         // post-processing is intentionally dormant until migrated.
+
+        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("enoughvisuals", "motion_blur"), (drawContext, tickCounter) -> {
+            MotionBlur.renderHud(drawContext);
+        });
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("enoughvisuals", "main_overlay"), (drawContext, tickCounter) -> {
             Prediction.renderOverlay2D(drawContext, tickCounter.getGameTimeDeltaPartialTick(true));
@@ -277,6 +289,7 @@ public final class EnoughCore {
         dad.register("armor", "Броня", null, ArmorHud::new);
         dad.register("inventory", "Инвентарь", null, InventoryHud::new);
         dad.register("custom_hotbar", "Кастомный хотбар", null, HotbarHud::new);
+        dad.register("vitals", "Показатели игрока", null, VitalsHud::new);
 
         ConfigSystem configSystem = ConfigSystem.getInstance();
 

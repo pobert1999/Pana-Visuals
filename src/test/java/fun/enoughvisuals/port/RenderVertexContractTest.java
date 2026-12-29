@@ -1,0 +1,59 @@
+package fun.enoughvisuals.port;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Source-level regression guards for custom render types whose vertex formats
+ * require attributes beyond position and color.
+ */
+final class RenderVertexContractTest {
+    private static final Path ROOT = Path.of("src/main/java");
+
+    @Test
+    void customLineRenderersPopulateNormalAndLineWidth() throws IOException {
+        assertContains(
+                "fun/enoughvisuals/systems/modules/modules/visual/CustomHitbox.java",
+                ".setNormal(0.0f, 1.0f, 0.0f)",
+                ".setLineWidth(lineWidth)");
+        assertContains(
+                "fun/enoughvisuals/utils/render/ShaderEspRenderer.java",
+                ".setNormal(0.0f, 1.0f, 0.0f)",
+                ".setLineWidth(1.0f)");
+    }
+
+    @Test
+    void trailsPopulateEntityTranslucentVertexAttributes() throws IOException {
+        String source = Files.readString(ROOT.resolve(
+                "fun/enoughvisuals/systems/modules/modules/visual/Trails.java"));
+        assertTrue(count(source, ".setUv1(0, 0)") >= 8,
+                "Every Trail quad vertex must provide overlay coordinates");
+        assertTrue(count(source, ".setUv2(0xF000, 0xF000)") >= 8,
+                "Every Trail quad vertex must provide full-bright light coordinates");
+        assertTrue(count(source, ".setNormal(0.0f, 0.0f, 1.0f)") >= 8,
+                "Every Trail quad vertex must provide a normal");
+    }
+
+    private static void assertContains(String relativePath, String... required) throws IOException {
+        String source = Files.readString(ROOT.resolve(relativePath));
+        for (String token : required) {
+            assertTrue(source.contains(token),
+                    () -> relativePath + " is missing required vertex attribute: " + token);
+        }
+    }
+
+    private static int count(String source, String token) {
+        int count = 0;
+        int offset = 0;
+        while ((offset = source.indexOf(token, offset)) >= 0) {
+            count++;
+            offset += token.length();
+        }
+        return count;
+    }
+}

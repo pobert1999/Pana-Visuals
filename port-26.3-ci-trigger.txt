@@ -39,3 +39,15 @@ final build checkpoint: remove refmap config field; use Loom 1.20 TinyRemapper d
 MSDF runtime texture path + linear sampling fix; glyph quad culling disabled at ac40b47096da11e41755a29b7aad26201584cf87
 
 CI checkpoint: align legacy Pulse/HUD test expectations and fix inclusive graffiti overlap boundary.
+
+MCEF Modern browser adapter + deferred 3D panel surface migration at branch port/26.3-webpanels-mcef-modern
+
+CI retry: preserve Minecraft 26.3 SDL keyboard event tuple and cast curved panel vertices at 49c3b3951a993db1732542cb404a94db1f67f2b9
+
+Restore WebPanels shared frame broadcast through 26.3 GPU readback (replace legacy GL11 glGetTexImage) at 38d14b58481705864da2721471bd0f8a8ce027b2
+
+Restore WebPanels navigation chrome, tabs, controls and 3D owner labels at 01991b70ff849c0ee9cadd259dc0fdc524750da5
+
+Add WebPanels Chrome texture, tabs/controls and browser-side spatial audio attenuation at 621d5c11988c3bfd89d727ed699d306f23768429
+
+Fix tabWidth helper signature for restored browser chrome at 93c9706d34af5760af61a9c1d95c8b967c7ab97f

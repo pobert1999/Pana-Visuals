@@ -1,0 +1,73 @@
+package fun.enoughvisuals.port;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Startup-crash regression guard for the Minecraft 26.3 mixin set.
+ *
+ * Mixins are required at runtime, so one stale target can prevent the client
+ * from launching even when Java compilation succeeds.
+ */
+final class Minecraft263MixinSafetyTest {
+    private static final Path CONFIG = Path.of("src/main/resources/enoughvisuals.mixins.json");
+    private static final Path JAVA_ROOT = Path.of("src/main/java");
+
+    @Test
+    void everyConfiguredMixinHasACompiledSourceClass() throws IOException {
+        JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+        String packageName = config.get("package").getAsString();
+        String packagePath = packageName.replace('.', '/');
+        List<String> entries = configuredMixins(config);
+
+        assertFalse(entries.isEmpty(), "Mixin config unexpectedly contains no active mixins");
+        for (String entry : entries) {
+            Path source = JAVA_ROOT.resolve(packagePath).resolve(entry.replace('.', '/') + ".java");
+            assertTrue(Files.isRegularFile(source),
+                    () -> "Configured mixin has no source class: " + entry + " (" + source + ")");
+        }
+    }
+
+    @Test
+    void knownCrashAndLegacyMcefMixinsStayDisabled() throws IOException {
+        JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+        List<String> entries = configuredMixins(config);
+
+        assertFalse(entries.stream().anyMatch(name -> name.endsWith("EquipmentRendererMixin")),
+                "EquipmentRendererMixin previously caused a fatal startup Mixin error");
+        assertFalse(entries.stream().anyMatch(name -> name.startsWith("compat.Mcef")),
+                "Legacy MCEF mixins must not be applied to the MCEF Modern runtime");
+    }
+
+
+    @Test
+    void configuredMixinNamesAreUnique() throws IOException {
+        JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+        List<String> entries = configuredMixins(config);
+
+        assertEquals((long) entries.size(), entries.stream().distinct().count(),
+                "Duplicate Mixin entries can cause duplicate application during startup");
+    }
+
+    private static List<String> configuredMixins(JsonObject config) {
+        List<String> entries = new ArrayList<>();
+        for (String section : List.of("mixins", "client", "server")) {
+            if (!config.has(section) || !config.get(section).isJsonArray()) continue;
+            JsonArray array = config.getAsJsonArray(section);
+            array.forEach(element -> entries.add(element.getAsString()));
+        }
+        return entries;
+    }
+}

@@ -58,6 +58,46 @@ public class CustomTheme extends Module {
             false
     ));
 
+    public final BooleanSetting glassScreens = add(new BooleanSetting(
+            "Стеклянные игровые меню", "glass_screens",
+            "Оформляет меню паузы, настройки, выбор мира и списки серверов в графитовом стекле", true
+    ));
+
+    public final BooleanSetting screenAnimations = add(new BooleanSetting(
+            "Анимации игровых меню", "screen_animations",
+            "Плавное появление экранов, кнопок и ползунков", true
+    ));
+
+    public final SliderSetting screenAnimationSpeed = add(new SliderSetting(
+            "Скорость анимаций меню", "screen_animation_speed",
+            "Скорость плавных переходов в игровых меню", 100, 50, 180, 10, "%"
+    ));
+
+    public final BooleanSetting containerSlotFrames = add(new BooleanSetting(
+            "Стеклянные рамки слотов", "container_slot_frames",
+            "Добавляет тонкие серебристые рамки слотам сундуков, инвентаря и верстака", true
+    ));
+
+    public final SliderSetting containerOpacity = add(new SliderSetting(
+            "Прозрачность рамок слотов", "container_opacity",
+            "Интенсивность графитовых рамок контейнеров", 90, 45, 100, 5, "%"
+    ));
+
+    public final BooleanSetting containerGlassBackground = add(new BooleanSetting(
+            "Стеклянный фон контейнеров", "container_glass_background",
+            "Заменяет ванильную текстуру сундуков, инвентаря и верстака графитовой стеклянной панелью", true
+    ));
+
+    public final BooleanSetting glassTooltips = add(new BooleanSetting(
+            "Стеклянные подсказки", "glass_tooltips",
+            "Оформляет фон подсказок предметов и виджетов в серебристом Liquid Glass", true
+    ));
+
+    public final SliderSetting tooltipOpacity = add(new SliderSetting(
+            "Прозрачность подсказок", "tooltip_opacity",
+            "Прозрачность стеклянных карточек подсказок", 94, 55, 100, 5, "%"
+    ));
+
     public CustomTheme() {
         menu.visibleWhen(() -> false);
         enableSilent();
@@ -77,7 +117,8 @@ public class CustomTheme extends Module {
     public void onTick() {
         if (!isEnabled()) enableSilent();
         if (!menu.get()) menu.set(true);
-        if (accent.get() == LEGACY_PURPLE_ACCENT || accent.get() == PREVIOUS_DEFAULT_ACCENT) {
+        if (accent.get() == LEGACY_PURPLE_ACCENT || accent.get() == PREVIOUS_DEFAULT_ACCENT
+                || accent.get() == 0xFF7F94DD) {
             accent.set(MenuScreen.DEFAULT_ACCENT);
         }
         MenuScreen.syncTheme();
@@ -140,6 +181,49 @@ public class CustomTheme extends Module {
     public static boolean clickGuiBlurEnabled() {
         CustomTheme theme = activeTheme();
         return theme != null && !theme.disableBlur.get() && DEFAULT_CLICK_GUI_BLUR > 0.01f;
+    }
+
+    public static boolean glassScreensEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.glassScreens.get();
+    }
+
+    public static boolean screenAnimationsEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.screenAnimations.get();
+    }
+
+    public static float screenAnimationSpeed() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 1f : Math.max(0.5f, Math.min(1.8f,
+                theme.screenAnimationSpeed.get().floatValue() / 100f));
+    }
+
+    public static boolean containerSlotFramesEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.containerSlotFrames.get();
+    }
+
+    public static boolean containerGlassBackgroundEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.containerGlassBackground.get();
+    }
+
+    public static boolean glassTooltipsEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.glassTooltips.get();
+    }
+
+    public static float tooltipOpacity() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.94f : Math.max(0.55f, Math.min(1f,
+                theme.tooltipOpacity.get().floatValue() / 100f));
+    }
+
+    public static float containerOpacity() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.90f : Math.max(0.45f, Math.min(1f,
+                theme.containerOpacity.get().floatValue() / 100f));
     }
 
     public static int hudSliderBg() {

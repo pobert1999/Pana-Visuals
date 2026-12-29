@@ -6,6 +6,7 @@ import fun.enoughvisuals.ui.clickgui.MenuScreen;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
 import fun.enoughvisuals.utils.render.RenderUtil;
+import fun.enoughvisuals.utils.render.blur.GlassUtil;
 
 import java.awt.Color;
 import java.util.Locale;
@@ -158,9 +159,9 @@ public final class ColorPickerPopup {
         float radius = RADIUS * scale;
 
         RenderUtil.drawShadow(ctx, panelX, panelY, panelW, panelH, radius, 15f * scale,
-                RenderUtil.withAlpha(0x000000, 0.54f * alpha));
-        RenderUtil.drawRoundedRect(ctx, panelX, panelY, panelW, panelH, radius,
-                RenderUtil.withAlpha(MenuScreen.WINDOW_BG, 0.985f * alpha));
+                RenderUtil.withAlpha(0x000000, 0.46f * alpha));
+        GlassUtil.drawLiquidGlassPanel(ctx, panelX, panelY, panelW, panelH, radius,
+                MenuScreen.WINDOW_BG & 0x00FFFFFF, 0.975f * alpha, 0f, 0.58f * alpha);
         float headerRadius = Math.max(0f, radius - 0.5f * scale);
         RenderUtil.drawRoundedGradient(ctx, panelX + 0.5f * scale, panelY + 0.5f * scale,
                 panelW - scale, 28f * scale, headerRadius, headerRadius, 0f, 0f,
@@ -284,8 +285,8 @@ public final class ColorPickerPopup {
         float boxW = panelW - PAD * 2f * scale;
         float boxH = 25f * scale;
 
-        RenderUtil.drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 5f * scale,
-                RenderUtil.withAlpha(MenuScreen.INSET_BG, 0.76f * alpha));
+        GlassUtil.drawLiquidGlassPanel(ctx, boxX, boxY, boxW, boxH, 5f * scale,
+                MenuScreen.INSET_BG & 0x00FFFFFF, 0.82f * alpha, 0f, 0.26f * alpha);
 
         String argb = String.format(Locale.ROOT, "#%08X", setting.get());
         String rgba = setting.getRed() + ", " + setting.getGreen() + ", "
