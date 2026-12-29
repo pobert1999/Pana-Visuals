@@ -52,7 +52,7 @@ public final class LocalAiAssistantClient {
     public record Turn(String role, String content) {
     }
 
-    static URI normalizeEndpoint(String raw) {
+    public static URI normalizeEndpoint(String raw) {
         if (raw == null || raw.isBlank()) {
             throw new IllegalArgumentException("Укажи адрес Ollama или LM Studio.");
         }
