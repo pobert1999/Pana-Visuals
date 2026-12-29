@@ -51,6 +51,25 @@ Please test in this order and enable one visual module at a time:
 - True refractive backdrop blur for every game screen is still dependent on a dedicated, verified render-graph pass.
 - ColorPlus post-processing remains disabled on Minecraft 26.3 until its old OpenGL texture-id pass is migrated to GPU texture views. The module currently logs this limitation instead of applying the effect.
 
+## Local AI assistant
+
+The beta now includes an **ИИ-помощник** page in the existing ClickGUI tool navigation.
+
+1. Start a local model server before opening Minecraft. The assistant does not download models.
+2. With Ollama, use the local base URL `http://127.0.0.1:11434`. The client appends `/v1/chat/completions`.
+3. With LM Studio, start its local server and enter its base URL, typically `http://127.0.0.1:1234/v1` (use the actual port shown by LM Studio).
+4. Enter the exact installed model name in the Model field.
+5. Open ClickGUI → ИИ-помощник, enter a question and press Enter or Send.
+6. Ask for a visual preset, for example: `Сделай сдержанный графитовый Liquid Glass с серебряными бликами`. The assistant prepares a preset; you must press **Применить тему** before settings are changed.
+
+The client only accepts HTTP loopback hosts (`localhost`, `127.0.0.1`, `::1`), does not follow redirects, and does not send the conversation to a cloud API. It does not expose file access, shell commands or game-mechanic toggles. The game itself does not provide the assistant with the world, inventory or server state. Endpoint and model name are stored locally in `config/enoughvisuals/ai-assistant.json` under the game directory; chat history is not persisted.
+
+## Additional beta notes
+
+- Supported menu, title and container backgrounds now request Minecraft 26.3's native GUI stratum blur. It is screen-background blur, not independent per-panel refraction or a fully refractive Liquid Glass shader.
+- MSDF validation now checks each atlas independently and verifies its packaged PNG dimensions against its JSON descriptor during `check`. One missing/corrupt atlas should fall back without disabling unrelated font atlases.
+- Local AI UI and transport are compile/CI guarded; successful compilation does not prove a running Ollama/LM Studio connection on every machine.
+
 ## If it crashes
 
 Do not repeatedly relaunch with the same failing configuration. Keep the instance folder and send:
