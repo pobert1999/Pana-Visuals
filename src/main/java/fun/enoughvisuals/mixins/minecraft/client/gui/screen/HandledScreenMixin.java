@@ -23,6 +23,15 @@ public abstract class HandledScreenMixin {
     @Shadow
     protected Slot hoveredSlot;
 
+    @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true, require = 0)
+    private void enough$replaceContainerBackground(GuiGraphicsExtractor context, int mouseX,
+                                                     int mouseY, float delta, CallbackInfo ci) {
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
+        if (ContainerScreenStyle.replaceBackground(context, screen)) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void enough$renderCooldowns(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
