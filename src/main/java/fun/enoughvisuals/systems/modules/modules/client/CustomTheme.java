@@ -58,6 +58,31 @@ public class CustomTheme extends Module {
             false
     ));
 
+    public final BooleanSetting glassScreens = add(new BooleanSetting(
+            "Стеклянные игровые меню", "glass_screens",
+            "Оформляет меню паузы, настройки, выбор мира и списки серверов в графитовом стекле", true
+    ));
+
+    public final BooleanSetting screenAnimations = add(new BooleanSetting(
+            "Анимации игровых меню", "screen_animations",
+            "Плавное появление экранов, кнопок и ползунков", true
+    ));
+
+    public final SliderSetting screenAnimationSpeed = add(new SliderSetting(
+            "Скорость анимаций меню", "screen_animation_speed",
+            "Скорость плавных переходов в игровых меню", 100, 50, 180, 10, "%"
+    ));
+
+    public final BooleanSetting containerSlotFrames = add(new BooleanSetting(
+            "Стеклянные рамки слотов", "container_slot_frames",
+            "Добавляет тонкие серебристые рамки слотам сундуков, инвентаря и верстака", true
+    ));
+
+    public final SliderSetting containerOpacity = add(new SliderSetting(
+            "Прозрачность рамок слотов", "container_opacity",
+            "Интенсивность графитовых рамок контейнеров", 90, 45, 100, 5, "%"
+    ));
+
     public CustomTheme() {
         menu.visibleWhen(() -> false);
         enableSilent();
@@ -141,6 +166,33 @@ public class CustomTheme extends Module {
     public static boolean clickGuiBlurEnabled() {
         CustomTheme theme = activeTheme();
         return theme != null && !theme.disableBlur.get() && DEFAULT_CLICK_GUI_BLUR > 0.01f;
+    }
+
+    public static boolean glassScreensEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.glassScreens.get();
+    }
+
+    public static boolean screenAnimationsEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.screenAnimations.get();
+    }
+
+    public static float screenAnimationSpeed() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 1f : Math.max(0.5f, Math.min(1.8f,
+                theme.screenAnimationSpeed.get().floatValue() / 100f));
+    }
+
+    public static boolean containerSlotFramesEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.containerSlotFrames.get();
+    }
+
+    public static float containerOpacity() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.90f : Math.max(0.45f, Math.min(1f,
+                theme.containerOpacity.get().floatValue() / 100f));
     }
 
     public static int hudSliderBg() {
