@@ -83,6 +83,21 @@ public class CustomTheme extends Module {
             "Интенсивность графитовых рамок контейнеров", 90, 45, 100, 5, "%"
     ));
 
+    public final BooleanSetting containerGlassBackground = add(new BooleanSetting(
+            "Стеклянный фон контейнеров", "container_glass_background",
+            "Заменяет ванильную текстуру сундуков, инвентаря и верстака графитовой стеклянной панелью", true
+    ));
+
+    public final BooleanSetting glassTooltips = add(new BooleanSetting(
+            "Стеклянные подсказки", "glass_tooltips",
+            "Оформляет фон подсказок предметов и виджетов в серебристом Liquid Glass", true
+    ));
+
+    public final SliderSetting tooltipOpacity = add(new SliderSetting(
+            "Прозрачность подсказок", "tooltip_opacity",
+            "Прозрачность стеклянных карточек подсказок", 94, 55, 100, 5, "%"
+    ));
+
     public CustomTheme() {
         menu.visibleWhen(() -> false);
         enableSilent();
@@ -187,6 +202,22 @@ public class CustomTheme extends Module {
     public static boolean containerSlotFramesEnabled() {
         CustomTheme theme = activeTheme();
         return theme == null || theme.containerSlotFrames.get();
+    }
+
+    public static boolean containerGlassBackgroundEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.containerGlassBackground.get();
+    }
+
+    public static boolean glassTooltipsEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.glassTooltips.get();
+    }
+
+    public static float tooltipOpacity() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.94f : Math.max(0.55f, Math.min(1f,
+                theme.tooltipOpacity.get().floatValue() / 100f));
     }
 
     public static float containerOpacity() {
