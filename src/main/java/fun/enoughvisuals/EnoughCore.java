@@ -22,6 +22,7 @@ import fun.enoughvisuals.ui.hud.NotificationHud;
 import fun.enoughvisuals.ui.hud.ArmorHud;
 import fun.enoughvisuals.ui.hud.InventoryHud;
 import fun.enoughvisuals.ui.hud.HotbarHud;
+import fun.enoughvisuals.ui.hud.VitalsHud;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.render.ShaderEspRenderer;
 import fun.enoughvisuals.utils.render.ShaderHandsRenderer;
@@ -286,6 +287,7 @@ public final class EnoughCore {
         dad.register("armor", "Броня", null, ArmorHud::new);
         dad.register("inventory", "Инвентарь", null, InventoryHud::new);
         dad.register("custom_hotbar", "Кастомный хотбар", null, HotbarHud::new);
+        dad.register("vitals", "Показатели игрока", null, VitalsHud::new);
 
         ConfigSystem configSystem = ConfigSystem.getInstance();
 
