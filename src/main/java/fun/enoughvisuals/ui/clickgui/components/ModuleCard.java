@@ -469,26 +469,30 @@ public final class ModuleCard {
         float switchProgress = changedAt == 0L ? 1f : clamp((System.currentTimeMillis() - changedAt) / 310f);
         float pulse = changedAt == 0L ? 0f
                 : (float) Math.sin(switchProgress * Math.PI) * (1f - switchProgress);
-        float motion = clamp(Math.abs((enabled ? 1f : 0f) - animation) * 4.2f);
-        float trackX = x - pulse * 0.22f * scale;
-        float trackW = width + pulse * 0.44f * scale;
-        int track = RenderUtil.lerpColor(
-                RenderUtil.withAlpha(MenuScreen.TOGGLE_OFF, alpha),
-                RenderUtil.withAlpha(MenuScreen.TOGGLE_ON, alpha), progress);
+        float trackX = x - pulse * 0.18f * scale;
+        float trackW = width + pulse * 0.36f * scale;
+        int offTrack = RenderUtil.withAlpha(MenuScreen.TOGGLE_OFF, 0.94f * alpha);
+        int onTrack = RenderUtil.withAlpha(0xFF8997A8, 0.84f * alpha);
+        int track = RenderUtil.lerpColor(offTrack, onTrack, progress);
         drawCapsule(context, trackX, y, trackW, height, track);
+        drawCapsuleOutline(context, trackX, y, trackW, height, 0.55f * scale,
+                RenderUtil.withAlpha(0xFFE6ECF3, alpha * (0.10f + progress * 0.12f)));
 
-        // iOS-style switch: a near full-height white capsule with a compact inset.
-        float inset = height * 0.085f;
-        float knobH = height - inset * 2f;
-        float knobW = Math.min(trackW - inset * 2f, knobH * (1.36f + motion * 0.10f));
-        float left = trackX + inset;
-        float right = trackX + trackW - inset - knobW;
-        float knobX = left + (right - left) * progress;
-        float knobY = y + inset;
-        drawCapsule(context, knobX, knobY + 0.35f * scale, knobW, knobH,
-                RenderUtil.withAlpha(0x000000, 0.13f * alpha));
-        drawCapsule(context, knobX, knobY, knobW, knobH,
-                RenderUtil.withAlpha(0xFFFFFF, alpha));
+        // Compact pearl knob with a restrained shadow and metallic edge.
+        float inset = Math.max(0.65f * scale, height * 0.12f);
+        float knobRadius = Math.max(1f, (height - inset * 2f) * 0.5f);
+        float leftCenter = trackX + inset + knobRadius;
+        float rightCenter = trackX + trackW - inset - knobRadius;
+        float knobCenterX = leftCenter + (rightCenter - leftCenter) * progress;
+        float knobCenterY = y + height * 0.5f;
+        RenderUtil.drawCircle(context, knobCenterX + 0.24f * scale,
+                knobCenterY + 0.36f * scale, knobRadius + 0.15f * scale,
+                RenderUtil.withAlpha(0xFF000000, 0.24f * alpha));
+        RenderUtil.drawCircle(context, knobCenterX, knobCenterY,
+                knobRadius, RenderUtil.withAlpha(0xFFE2E7EE, alpha));
+        RenderUtil.drawCircle(context, knobCenterX - 0.24f * scale,
+                knobCenterY - 0.28f * scale, knobRadius * 0.58f,
+                RenderUtil.withAlpha(0xFFFFFFFF, alpha * 0.72f));
     }
 
     private void renderSlider(GuiGraphicsExtractor context, SliderSetting setting, float x, float y, float w, float s,
@@ -518,10 +522,19 @@ public final class ModuleCard {
                 RenderUtil.withAlpha(RenderUtil.lighten(MenuScreen.SLIDER_BG, 0.10f), alpha), hover);
         drawCapsule(context, sx, sy, sw, trackH, track);
         if (progress > 0.001f) {
-            int fill = RenderUtil.lerpColor(RenderUtil.withAlpha(MenuScreen.ACCENT, 0.88f * alpha),
-                    RenderUtil.withAlpha(MenuScreen.ACCENT_LIGHT, alpha), hover * 0.28f);
+            int fillStart = RenderUtil.withAlpha(0xFF8A96A4, 0.92f * alpha);
+            int fillEnd = RenderUtil.withAlpha(MenuScreen.ACCENT_LIGHT, alpha);
+            int fill = RenderUtil.lerpColor(fillStart, fillEnd, hover * 0.28f);
             drawCapsule(context, sx, sy, Math.max(trackH, sw * progress), trackH, fill);
         }
+        float handleX = sx + sw * clamp(progress);
+        float handleRadius = Math.max(2.6f * s, trackH * 1.15f);
+        RenderUtil.drawCircle(context, handleX + 0.18f * s, sy + trackH * 0.5f + 0.28f * s,
+                handleRadius + 0.55f * s, RenderUtil.withAlpha(0xFF000000, 0.24f * alpha));
+        RenderUtil.drawCircle(context, handleX, sy + trackH * 0.5f,
+                handleRadius, RenderUtil.withAlpha(0xFFDDE3EA, alpha));
+        RenderUtil.drawCircle(context, handleX - 0.20f * s, sy + trackH * 0.5f - 0.28f * s,
+                handleRadius * 0.55f, RenderUtil.withAlpha(0xFFFFFFFF, 0.82f * alpha));
     }
 
     private void renderRange(GuiGraphicsExtractor context, RangeSetting setting, float x, float y, float w, float s,
@@ -538,15 +551,21 @@ public final class ModuleCard {
         valueAnimations.put(setting, low);
         secondaryAnimations.put(setting, high);
         RenderUtil.drawRoundedRect(context, sx, sy, sw, 3f * s, 1.5f * s,
-                RenderUtil.withAlpha(MenuScreen.SLIDER_BG, 0.92f * alpha));
+                RenderUtil.withAlpha(MenuScreen.SLIDER_BG, 0.94f * alpha));
         RenderUtil.drawRoundedRect(context, sx + sw * low, sy, Math.max(1f, sw * (high - low)), 3f * s, 1.5f * s,
-                RenderUtil.withAlpha(MenuScreen.ACCENT, alpha));
+                RenderUtil.withAlpha(0xFF9AA6B4, alpha));
         float lowActive = activeDrag == setting && rangeHandle == 0 ? 1f : 0f;
         float highActive = activeDrag == setting && rangeHandle == 1 ? 1f : 0f;
-        RenderUtil.drawCircle(context, sx + sw * low, sy + 1.5f * s, (3.5f + hover * 0.25f + lowActive * 0.8f) * s,
-                RenderUtil.withAlpha(MenuScreen.TEXT_WHITE, alpha));
-        RenderUtil.drawCircle(context, sx + sw * high, sy + 1.5f * s, (3.5f + hover * 0.25f + highActive * 0.8f) * s,
-                RenderUtil.withAlpha(MenuScreen.TEXT_WHITE, alpha));
+        float lowRadius = (3.3f + hover * 0.20f + lowActive * 0.65f) * s;
+        float highRadius = (3.3f + hover * 0.20f + highActive * 0.65f) * s;
+        RenderUtil.drawCircle(context, sx + sw * low + 0.16f * s, sy + 1.8f * s,
+                lowRadius + 0.45f * s, RenderUtil.withAlpha(0xFF000000, 0.22f * alpha));
+        RenderUtil.drawCircle(context, sx + sw * high + 0.16f * s, sy + 1.8f * s,
+                highRadius + 0.45f * s, RenderUtil.withAlpha(0xFF000000, 0.22f * alpha));
+        RenderUtil.drawCircle(context, sx + sw * low, sy + 1.5f * s, lowRadius,
+                RenderUtil.withAlpha(0xFFE3E8EF, alpha));
+        RenderUtil.drawCircle(context, sx + sw * high, sy + 1.5f * s, highRadius,
+                RenderUtil.withAlpha(0xFFE3E8EF, alpha));
     }
 
     private void renderMode(GuiGraphicsExtractor context, ModeSetting setting, float x, float y, float w, float s,
@@ -581,12 +600,9 @@ public final class ModuleCard {
         float panelH = (DROPDOWN_HEADER_H + dropdownExtraHeight(optionCount) * progress) * s;
         boolean headerHovered = hit(mouseX, mouseY, panelX, panelY, panelW, DROPDOWN_HEADER_H * s);
         float hover = control(setting, "dropdown", "header-hover", headerHovered ? 1f : 0f, 0.28f);
-        int background = RenderUtil.lerpColor(
-                RenderUtil.withAlpha(MenuScreen.INSET_BG, 0.93f * alpha),
-                RenderUtil.withAlpha(RenderUtil.lighten(MenuScreen.INSET_BG, 0.025f), 0.96f * alpha), hover);
-        background = RenderUtil.lerpColor(background,
-                RenderUtil.withAlpha(RenderUtil.lighten(MenuScreen.INSET_BG, 0.05f), 0.97f * alpha), progress * 0.28f);
-        RenderUtil.drawRoundedRect(context, panelX, panelY, panelW, panelH, 6.8f * s, background);
+        float panelGlass = 0.20f + hover * 0.12f + progress * 0.10f;
+        GlassUtil.drawLiquidGlassPanel(context, panelX, panelY, panelW, panelH, 6.8f * s,
+                MenuScreen.INSET_BG & 0x00FFFFFF, 0.94f * alpha, 0f, panelGlass * alpha);
 
         String display = CustomFontRenderer.trimToWidth(summary, panelW - 29f * s,
                 6.1f * s, FontWeight.SEMIBOLD);
@@ -814,9 +830,9 @@ public final class ModuleCard {
         float fy = y + 14f * s;
         boolean editing = editingString == setting;
         float focus = control(setting, "text", "focus", editing ? 1f : 0f, 0.24f);
-        RenderUtil.drawRoundedRect(context, x + 4f * s, fy, w - 8f * s, 16f * s, 4.5f * s,
-                RenderUtil.lerpColor(RenderUtil.withAlpha(MenuScreen.SETTING_INPUT_BG, alpha * 0.82f),
-                        RenderUtil.withAlpha(MenuScreen.ACCENT, alpha * 0.14f), focus));
+        GlassUtil.drawLiquidGlassPanel(context, x + 4f * s, fy, w - 8f * s, 16f * s, 4.5f * s,
+                MenuScreen.SETTING_INPUT_BG & 0x00FFFFFF, alpha * 0.88f,
+                0f, alpha * (0.16f + focus * 0.20f));
         String value = setting.get().isEmpty() ? setting.getPlaceholder() : setting.get();
         value = CustomFontRenderer.trimToWidth(value, w - 18f * s, 5.6f * s, FontWeight.SEMIBOLD);
         if (setting.get().isEmpty()) {
@@ -840,9 +856,9 @@ public final class ModuleCard {
         float bindingAnim = control(setting, "bind", "active", binding ? 1f : 0f, 0.23f);
         String value = binding ? "..." : setting.getKeyName();
         float bw = Math.max(31f * s, CustomFontRenderer.getTextWidth(value, 5.6f * s, FontWeight.SEMIBOLD) + 15f * s);
-        RenderUtil.drawRoundedRect(context, x + w - bw - 4f * s, y + 4f * s, bw, 16f * s, 5f * s,
-                RenderUtil.lerpColor(RenderUtil.withAlpha(MenuScreen.CHIP_BG, alpha * 0.88f),
-                        RenderUtil.withAlpha(MenuScreen.ACCENT, alpha * 0.30f), bindingAnim));
+        GlassUtil.drawLiquidGlassPanel(context, x + w - bw - 4f * s, y + 4f * s, bw, 16f * s, 5f * s,
+                MenuScreen.CHIP_BG & 0x00FFFFFF, alpha * 0.90f, 0f,
+                alpha * (0.18f + bindingAnim * 0.26f));
         CustomFontRenderer.drawCenteredText(context, value, x + w - bw * 0.5f - 4f * s, y + 9f * s,
                 (5.6f + bindingAnim * 0.3f) * s,
                 RenderUtil.lerpColor(RenderUtil.withAlpha(MenuScreen.TEXT_GRAY, alpha),
