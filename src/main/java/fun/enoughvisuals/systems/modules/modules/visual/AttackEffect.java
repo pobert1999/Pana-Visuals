@@ -160,7 +160,7 @@ public final class AttackEffect extends Module {
             float iz1 = (float) (z + Math.sin(a1) * (radius - thickness));
             float ox1 = (float) (x + Math.cos(a1) * (radius + thickness));
             float oz1 = (float) (z + Math.sin(a1) * (radius + thickness));
-            quad(out, ix0,y,iz0, ox0,y,oz0, ox1,y,oz1, ix1,y,iz1, argb);
+            quad(out, ix0,(float)y,iz0, ox0,(float)y,oz0, ox1,(float)y,oz1, ix1,(float)y,iz1, argb);
         }
         // A second, thinner echo ring gives the wave a spectral edge.
         double echoRadius = radius * 0.72;
@@ -175,7 +175,7 @@ public final class AttackEffect extends Module {
             float ox0=(float)(x+Math.cos(a0)*(echoRadius+echoThickness)), oz0=(float)(z+Math.sin(a0)*(echoRadius+echoThickness));
             float ix1=(float)(x+Math.cos(a1)*(echoRadius-echoThickness)), iz1=(float)(z+Math.sin(a1)*(echoRadius-echoThickness));
             float ox1=(float)(x+Math.cos(a1)*(echoRadius+echoThickness)), oz1=(float)(z+Math.sin(a1)*(echoRadius+echoThickness));
-            quad(out,ix0,y+.012f,iz0,ox0,y+.012f,oz0,ox1,y+.012f,oz1,ix1,y+.012f,iz1,argb);
+            quad(out,ix0,(float)(y+.012),iz0,ox0,(float)(y+.012),oz0,ox1,(float)(y+.012),oz1,ix1,(float)(y+.012),iz1,argb);
         }
     }
 
