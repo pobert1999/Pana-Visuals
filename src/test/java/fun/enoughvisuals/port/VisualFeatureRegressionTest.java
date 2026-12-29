@@ -107,6 +107,17 @@ final class VisualFeatureRegressionTest {
     }
 
     @Test
+    void jumpEffectWritesArgbColorsDirectlyWithoutPerBlockRgbaArrays() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/JumpEffect.java"));
+        assertTrue(source.contains("private void colorBox(VertexBuffer buffer"));
+        assertTrue(source.contains("buffer.addArgb(ax, ay, az, color)"));
+        assertTrue(source.contains("private static float channel(int color, int shift)"));
+        assertFalse(source.contains("private float[] rgba(int color)"));
+        assertFalse(source.contains("float[] fill = rgba(fillColor)"));
+    }
+
+    @Test
     void jumpEffectReusesPrimitiveVertexBuffersInsteadOfAllocatingVertexRecords() throws IOException {
         String source = Files.readString(JAVA.resolve(
                 "systems/modules/modules/visual/JumpEffect.java"));

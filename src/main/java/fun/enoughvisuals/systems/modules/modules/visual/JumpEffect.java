@@ -152,6 +152,11 @@ public class JumpEffect extends Module {
             data[size++] = alpha;
         }
 
+        private void addArgb(float x, float y, float z, int argb) {
+            add(x, y, z,
+                    channel(argb, 16), channel(argb, 8), channel(argb, 0), channel(argb, 24));
+        }
+
         private void ensureCapacity(int required) {
             if (required <= data.length) return;
             data = java.util.Arrays.copyOf(data, Math.max(required, data.length + (data.length >> 1)));
@@ -266,10 +271,8 @@ public class JumpEffect extends Module {
     }
 
     private void drawWaveShape(Vec3 camera, BlockPos pos, VoxelShape shape,
-                               VertexBuffer fillVertices, VertexBuffer lineVertices,
-                               int fillColor, int outlineColor) {
-        float[] fill = rgba(fillColor);
-        float[] line = rgba(outlineColor);
+                                VertexBuffer fillVertices, VertexBuffer lineVertices,
+                                int fillColor, int outlineColor) {
         double dx = pos.getX() - camera.x;
         double dy = pos.getY() - camera.y;
         double dz = pos.getZ() - camera.z;
@@ -281,14 +284,14 @@ public class JumpEffect extends Module {
             float x2 = (float) (dx + maxX) + SHAPE_OFFSET;
             float y2 = (float) (dy + maxY) + SHAPE_OFFSET;
             float z2 = (float) (dz + maxZ) + SHAPE_OFFSET;
-            colorBox(fillVertices, x1, y1, z1, x2, y2, z2, fill);
+            colorBox(fillVertices, x1, y1, z1, x2, y2, z2, fillColor);
         });
         shape.forAllEdges((x1, y1, z1, x2, y2, z2) ->
-                line(lineVertices, dx, dy, dz, x1, y1, z1, x2, y2, z2, line));
+                line(lineVertices, dx, dy, dz, x1, y1, z1, x2, y2, z2, outlineColor));
     }
 
     private void colorBox(VertexBuffer buffer, float x1, float y1, float z1,
-                          float x2, float y2, float z2, float[] color) {
+                          float x2, float y2, float z2, int color) {
         colorQuad(buffer, x1, y2, z1, x1, y2, z2, x2, y2, z2, x2, y2, z1, color);
         colorQuad(buffer, x1, y1, z1, x2, y1, z1, x2, y1, z2, x1, y1, z2, color);
         colorQuad(buffer, x1, y1, z1, x1, y2, z1, x2, y2, z1, x2, y1, z1, color);
@@ -300,28 +303,22 @@ public class JumpEffect extends Module {
     private void colorQuad(VertexBuffer buffer,
                            float ax, float ay, float az, float bx, float by, float bz,
                            float cx, float cy, float cz, float dx, float dy, float dz,
-                           float[] color) {
-        buffer.add(ax, ay, az, color[0], color[1], color[2], color[3]);
-        buffer.add(bx, by, bz, color[0], color[1], color[2], color[3]);
-        buffer.add(cx, cy, cz, color[0], color[1], color[2], color[3]);
-        buffer.add(dx, dy, dz, color[0], color[1], color[2], color[3]);
+                           int color) {
+        buffer.addArgb(ax, ay, az, color);
+        buffer.addArgb(bx, by, bz, color);
+        buffer.addArgb(cx, cy, cz, color);
+        buffer.addArgb(dx, dy, dz, color);
     }
 
     private void line(VertexBuffer buffer, double dx, double dy, double dz,
                       double x1, double y1, double z1, double x2, double y2, double z2,
-                      float[] color) {
-        buffer.add((float) (dx + x1), (float) (dy + y1), (float) (dz + z1),
-                color[0], color[1], color[2], color[3]);
-        buffer.add((float) (dx + x2), (float) (dy + y2), (float) (dz + z2),
-                color[0], color[1], color[2], color[3]);
+                      int color) {
+        buffer.addArgb((float) (dx + x1), (float) (dy + y1), (float) (dz + z1), color);
+        buffer.addArgb((float) (dx + x2), (float) (dy + y2), (float) (dz + z2), color);
     }
 
-    private float[] rgba(int color) {
-        return new float[]{
-                ((color >> 16) & 0xFF) / 255f,
-                ((color >> 8) & 0xFF) / 255f,
-                (color & 0xFF) / 255f,
-                ((color >> 24) & 0xFF) / 255f
-        };
+    private static float channel(int color, int shift) {
+        return ((color >>> shift) & 0xFF) / 255.0f;
     }
+
 }
