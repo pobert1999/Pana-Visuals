@@ -8,19 +8,19 @@ class LocalAiAssistantClientTest {
     @Test
     void appendsOpenAiChatPathToOllamaBaseUrl() {
         assertEquals("http://127.0.0.1:11434/v1/chat/completions",
-                LocalAiAssistantClient.normalizeEndpoint("http://127.0.0.1:11434"));
+                LocalAiAssistantClient.normalizeEndpoint("http://127.0.0.1:11434").toString());
     }
 
     @Test
     void preservesExplicitChatCompletionsPath() {
         assertEquals("http://localhost:1234/v1/chat/completions",
-                LocalAiAssistantClient.normalizeEndpoint("http://localhost:1234/v1/chat/completions"));
+                LocalAiAssistantClient.normalizeEndpoint("http://localhost:1234/v1/chat/completions").toString());
     }
 
     @Test
     void acceptsIpv6Loopback() {
         assertEquals("http://[::1]:11434/v1/chat/completions",
-                LocalAiAssistantClient.normalizeEndpoint("http://[::1]:11434"));
+                LocalAiAssistantClient.normalizeEndpoint("http://[::1]:11434").toString());
     }
 
     @Test
