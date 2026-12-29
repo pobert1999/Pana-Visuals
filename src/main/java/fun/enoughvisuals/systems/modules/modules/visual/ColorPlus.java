@@ -27,6 +27,13 @@ public final class ColorPlus extends Module {
     public final SliderSetting sharpness = add(new SliderSetting("Сила резкости", "sharpness", "", 0.0, -0.3, 0.3, 0.01));
     public final SliderSetting vignette = add(new SliderSetting("Виньетка", "vignette", "", 0.0, -0.3, 0.3, 0.01));
 
+    @Override
+    protected boolean canEnable() {
+        // The 26.3 color-grading render-graph pass is not migrated yet.
+        // Keep the module unavailable rather than letting it toggle with no visible effect.
+        return false;
+    }
+
     public ColorPlus() {
         INSTANCE = this;
         preset.visibleWhen(() -> false);
