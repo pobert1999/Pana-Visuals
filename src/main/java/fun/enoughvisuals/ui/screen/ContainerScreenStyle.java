@@ -164,12 +164,15 @@ public final class ContainerScreenStyle {
         if (alpha <= 0.002f) return;
 
         int base = hovered ? 0xFF293747 : 0xFF111A24;
-        float fillAlpha = hovered ? 0.78f : 0.66f;
-        RenderUtil.drawRoundedRectAntialiased(context, x, y, 16f, 16f, 2.35f,
-                RenderUtil.withAlpha(base, alpha * fillAlpha));
-        RenderUtil.drawRoundedRect(context, x + 2f, y + 0.60f,
-                12f, 0.42f, 0.21f,
-                RenderUtil.withAlpha(0xFFE6EDF5, alpha * (hovered ? 0.18f : 0.075f)));
+        float tintAlpha = alpha * (hovered ? 0.46f : 0.33f);
+        float rimAlpha = alpha * (hovered ? 0.84f : 0.40f);
+        GlassUtil.drawLiquidGlassPanel(context, x, y, 16f, 16f, 2.45f,
+                base & 0x00FFFFFF, tintAlpha, 0f, rimAlpha);
+        if (hovered) {
+            RenderUtil.drawRoundedRect(context, x + 2f, y + 0.60f,
+                    12f, 0.42f, 0.21f,
+                    RenderUtil.withAlpha(0xFFF4F8FC, alpha * 0.22f));
+        }
     }
 
     public static void renderSlot(GuiGraphicsExtractor context, AbstractContainerScreen<?> screen,
