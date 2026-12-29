@@ -119,7 +119,7 @@ public final class BindsHud extends HudElement {
             CustomFontRenderer.drawText(ctx, name, x + 20f * u, rowY,
                     14f * u, RenderUtil.withAlpha(HudDesign.TEXT, rowAlpha), FontWeight.MEDIUM);
 
-            RenderUtil.drawRoundedRect(ctx, capX, rowY, capW, capH,
+            RenderUtil.drawRoundedRectAntialiased(ctx, capX, rowY, capW, capH,
                     6f * u, RenderUtil.withAlpha(HudDesign.accent(), rowAlpha * 0.20f));
             CustomFontRenderer.drawCenteredText(ctx, line.key(), capX + capW * 0.5f,
                     rowY + 2f * u, 14f * u,
