@@ -39,6 +39,18 @@ final class RenderVertexContractTest {
                 "Every Trail quad vertex must provide a normal");
     }
 
+    @Test
+    void chinaHatTranslucentVerticesPopulateEntityAttributes() throws IOException {
+        String source = Files.readString(ROOT.resolve(
+                "fun/enoughvisuals/port/ChinaHat.java"));
+        assertTrue(source.contains(".setUv1(0, 0)"),
+                "China Hat vertices must provide overlay coordinates");
+        assertTrue(source.contains(".setUv2(0xF000, 0xF000)"),
+                "China Hat vertices must provide full-bright light coordinates");
+        assertTrue(source.contains(".setNormal("),
+                "China Hat vertices must provide normals");
+    }
+
     private static void assertContains(String relativePath, String... required) throws IOException {
         String source = Files.readString(ROOT.resolve(relativePath));
         for (String token : required) {
