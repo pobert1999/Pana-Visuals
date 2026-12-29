@@ -45,6 +45,13 @@ import net.minecraft.world.phys.Vec3;
 
 import java.net.URLEncoder;
 import java.net.URI;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.io.ByteArrayInputStream;
@@ -90,6 +97,10 @@ public class WebPanels extends Module {
     private static final double BAR_GAP = 0.055;
     private static final double NAV_GAP = 0.115;
     private static final int PANEL_SEGMENTS = 256;
+    private static final int CHROME_WIDTH = 1024;
+    private static final int CHROME_HEIGHT = 256;
+    private static final long CHROME_REFRESH_MS = 140L;
+    private static final AtomicLong CHROME_TEXTURE_SEQUENCE = new AtomicLong();
     // Keep the complete /v1/sync JSON body below the launcher's 2 MiB bridge limit.
     private static final int MAX_SHARED_FRAME_BYTES = 1_150_000;
 
@@ -531,6 +542,9 @@ public class WebPanels extends Module {
         if (panel != null && panel.remoteTexture != null) {
             Minecraft.getInstance().getTextureManager().release(panel.remoteTexture);
         }
+        if (panel != null && panel.chromeTexture != null) {
+            Minecraft.getInstance().getTextureManager().release(panel.chromeTexture);
+        }
         knownRemoteFrames.remove(key);
         loadingRemoteFrames.remove(key);
     }
@@ -971,25 +985,290 @@ public class WebPanels extends Module {
         for (Panel panel : panels) {
             if (!panel.geometryVisible || !panel.renderVisible || panel.closing || panel.anim <= 0.01f) continue;
             Identifier texture = panelTexture(panel);
-            if (texture == null || (panel.browser != null && !WebBrowserBridge.isTextureReady(panel.browser))) continue;
-            List<PanelVertex> vertices = buildPanelSurface(panel, cameraPosition);
-            if (!vertices.isEmpty()) {
-                collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(texture),
-                        (pose, buffer) -> emitPanelSurface(pose, buffer, vertices));
+            if (texture != null && (panel.browser == null || WebBrowserBridge.isTextureReady(panel.browser))) {
+                List<PanelVertex> vertices = buildPanelSurface(panel, cameraPosition);
+                if (!vertices.isEmpty()) collector.submitCustomGeometry(poseStack,
+                        RenderTypes.entityTranslucent(texture), (pose, buffer) -> emitPanelSurface(pose, buffer, vertices));
             }
+            submitPanelChrome(collector, poseStack, panel, cameraPosition);
         }
 
         if (showOtherScreens.get()) {
             for (Panel panel : remotePanels.values()) {
-                if (!panel.geometryVisible || !panel.renderVisible || panel.closing
-                        || panel.anim <= 0.01f || panel.remoteTexture == null) continue;
-                List<PanelVertex> vertices = buildPanelSurface(panel, cameraPosition);
-                if (!vertices.isEmpty()) {
-                    collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(panel.remoteTexture),
+                if (!panel.geometryVisible || !panel.renderVisible || panel.closing || panel.anim <= 0.01f) continue;
+                if (panel.remoteTexture != null) {
+                    List<PanelVertex> vertices = buildPanelSurface(panel, cameraPosition);
+                    if (!vertices.isEmpty()) collector.submitCustomGeometry(poseStack,
+                            RenderTypes.entityTranslucent(panel.remoteTexture),
                             (pose, buffer) -> emitPanelSurface(pose, buffer, vertices));
                 }
+                submitPanelChrome(collector, poseStack, panel, cameraPosition);
             }
         }
+    }
+
+    private void submitPanelChrome(SubmitNodeCollector collector, PoseStack poseStack,
+                                   Panel panel, Vec3 cameraPosition) {
+        if (!showTopPanel.get()) return;
+        refreshChromeTexture(panel);
+        if (panel.chromeTexture == null) return;
+        List<PanelVertex> top = buildChromeTopSurface(panel, cameraPosition);
+        if (!top.isEmpty()) collector.submitCustomGeometry(poseStack,
+                RenderTypes.entityTranslucent(panel.chromeTexture),
+                (pose, buffer) -> emitPanelSurface(pose, buffer, top));
+        if (panel.barReveal > 0.02f) {
+            List<PanelVertex> bottom = buildChromeBottomSurface(panel, cameraPosition);
+            if (!bottom.isEmpty()) collector.submitCustomGeometry(poseStack,
+                    RenderTypes.entityTranslucent(panel.chromeTexture),
+                    (pose, buffer) -> emitPanelSurface(pose, buffer, bottom));
+        }
+    }
+
+    private List<PanelVertex> buildChromeTopSurface(Panel panel, Vec3 cameraPosition) {
+        float alpha = Mth.clamp(panel.anim, 0.0f, 1.0f);
+        double scale = 0.88 + 0.12 * ease(panel.anim);
+        double control = controlScale(panel) * scale;
+        double halfWidth = panel.halfW * scale;
+        double halfHeight = panel.halfH * scale;
+        double navHalfW = Math.min(halfWidth * 0.62, 0.86 * control);
+        double navHalfH = 0.053 * control;
+        double navY = halfHeight + NAV_GAP * control;
+        double tabsY = navY + 0.092 * control;
+        double tabsHalfH = 0.043 * control;
+        return buildPanelRegion(panel, cameraPosition,
+                -navHalfW, navHalfW, navY - navHalfH, tabsY + tabsHalfH,
+                0.020, 0.0f, 0.0f, 1.0f, 0.75f, alpha);
+    }
+
+    private List<PanelVertex> buildChromeBottomSurface(Panel panel, Vec3 cameraPosition) {
+        float alpha = Mth.clamp(panel.anim * panel.barReveal, 0.0f, 1.0f);
+        double scale = 0.88 + 0.12 * ease(panel.anim);
+        double control = controlScale(panel) * scale;
+        double centerU = 0.165 * control * panel.barReveal;
+        double halfWidth = 0.19 * control;
+        double centerV = -panel.halfH * scale - BAR_GAP * control;
+        double halfHeight = 0.045 * control;
+        return buildPanelRegion(panel, cameraPosition,
+                centerU - halfWidth, centerU + halfWidth, centerV - halfHeight, centerV + halfHeight,
+                0.020, 0.0f, 0.75f, 1.0f, 1.0f, alpha);
+    }
+
+    private List<PanelVertex> buildPanelRegion(Panel panel, Vec3 cameraPosition,
+                                                double minU, double maxU, double minV, double maxV,
+                                                double depth, float minTexU, float minTexV,
+                                                float maxTexU, float maxTexV, float alpha) {
+        List<PanelVertex> vertices = new ArrayList<>();
+        Vec3 center = panel.center.subtract(cameraPosition);
+        Vec3 normal = panel.right.cross(panel.up).normalize();
+        int segments = Math.min(PANEL_SEGMENTS, 128);
+        double angle = curveAngle(panel);
+        for (int i = 0; i < segments; i++) {
+            double u0 = minU + (maxU - minU) * i / segments;
+            double u1 = minU + (maxU - minU) * (i + 1) / segments;
+            float tu0 = minTexU + (maxTexU - minTexU) * i / segments;
+            float tu1 = minTexU + (maxTexU - minTexU) * (i + 1) / segments;
+            double[] p0 = panelPoint(center, panel, normal, u0, minV, depth, angle);
+            double[] p1 = panelPoint(center, panel, normal, u1, minV, depth, angle);
+            double[] p2 = panelPoint(center, panel, normal, u1, maxV, depth, angle);
+            double[] p3 = panelPoint(center, panel, normal, u0, maxV, depth, angle);
+            vertices.add(new PanelVertex((float)p0[0], (float)p0[1], (float)p0[2], tu0, maxTexV, alpha,
+                    (float)normal.x, (float)normal.y, (float)normal.z));
+            vertices.add(new PanelVertex((float)p1[0], (float)p1[1], (float)p1[2], tu1, maxTexV, alpha,
+                    (float)normal.x, (float)normal.y, (float)normal.z));
+            vertices.add(new PanelVertex((float)p2[0], (float)p2[1], (float)p2[2], tu1, minTexV, alpha,
+                    (float)normal.x, (float)normal.y, (float)normal.z));
+            vertices.add(new PanelVertex((float)p3[0], (float)p3[1], (float)p3[2], tu0, minTexV, alpha,
+                    (float)normal.x, (float)normal.y, (float)normal.z));
+        }
+        return vertices;
+    }
+
+    private void refreshChromeTexture(Panel panel) {
+        long now = System.currentTimeMillis();
+        if (panel.chromeTexture != null && now - panel.chromeLastUpdateMs < CHROME_REFRESH_MS) return;
+        try {
+            BufferedImage image = renderChromeAtlas(panel);
+            ByteArrayOutputStream png = new ByteArrayOutputStream(24 * 1024);
+            ImageIO.write(image, "png", png);
+            NativeImage nativeImage = NativeImage.read(new ByteArrayInputStream(png.toByteArray()));
+            if (panel.chromeTexture == null) {
+                panel.chromeTexture = Identifier.fromNamespaceAndPath("enough",
+                        "webpanels/chrome_" + CHROME_TEXTURE_SEQUENCE.incrementAndGet());
+            } else {
+                Minecraft.getInstance().getTextureManager().release(panel.chromeTexture);
+            }
+            Identifier textureId = panel.chromeTexture;
+            Minecraft.getInstance().getTextureManager().register(textureId,
+                    new DynamicTexture(() -> textureId.toString(), nativeImage));
+            panel.chromeLastUpdateMs = now;
+        } catch (Throwable error) {
+            org.slf4j.LoggerFactory.getLogger("EnoughVisuals/WebPanels")
+                    .warn("Could not update WebPanels chrome texture", error);
+            panel.chromeLastUpdateMs = now + 1_000L;
+        }
+    }
+
+    private BufferedImage renderChromeAtlas(Panel panel) {
+        BufferedImage image = new BufferedImage(CHROME_WIDTH, CHROME_HEIGHT, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            float alpha = Mth.clamp(ease(panel.anim), 0.0f, 1.0f);
+            int hovered = panel.hoveredRegion;
+            g.setColor(new Color(17, 21, 29, Math.round(224 * alpha)));
+            g.fill(new RoundRectangle2D.Float(7, 5, CHROME_WIDTH - 14, 86, 34, 34));
+            g.setColor(new Color(255, 255, 255, Math.round(32 * alpha)));
+            g.setStroke(new BasicStroke(2.0f));
+            g.draw(new RoundRectangle2D.Float(8, 6, CHROME_WIDTH - 16, 84, 32, 32));
+
+            double control = controlScale(panel) * (0.88 + 0.12 * alpha);
+            double hw = panel.halfW * (0.88 + 0.12 * alpha);
+            double navHalfW = Math.min(hw * 0.62, 0.86 * control);
+            double backU = -navHalfW + 0.075 * control;
+            double forwardU = backU + 0.105 * control;
+            double reloadU = forwardU + 0.105 * control;
+            double pillLeftU = reloadU + 0.060 * control;
+            double pillRightU = navHalfW - 0.028 * control;
+            int backX = chromeX(backU, navHalfW);
+            int forwardX = chromeX(forwardU, navHalfW);
+            int reloadX = chromeX(reloadU, navHalfW);
+            int pillLeft = chromeX(pillLeftU, navHalfW);
+            int pillRight = chromeX(pillRightU, navHalfW);
+            int centerY = 48;
+
+            drawChromeButton(g, backX, centerY, hovered == 6, alpha);
+            drawChromeButton(g, forwardX, centerY, hovered == 7, alpha);
+            drawChromeButton(g, reloadX, centerY, hovered == 8, alpha);
+            drawChromeArrow(g, backX, centerY, false, 0.72f * alpha);
+            drawChromeArrow(g, forwardX, centerY, true, 0.72f * alpha);
+            drawChromeRefresh(g, reloadX, centerY, 0.78f * alpha);
+
+            int pillWidth = Math.max(100, pillRight - pillLeft);
+            g.setColor(new Color(3, 5, 9, Math.round(132 * alpha)));
+            g.fill(new RoundRectangle2D.Float(pillLeft, 18, pillWidth, 59, 24, 24));
+            g.setColor(new Color(255, 255, 255, Math.round((hovered == 5 || panel.addressEditing ? 84 : 30) * alpha)));
+            g.draw(new RoundRectangle2D.Float(pillLeft, 18, pillWidth, 59, 24, 24));
+            drawChromeGlobe(g, pillLeft + 27, centerY, 0.68f * alpha);
+
+            String address = panel.addressEditing ? panel.addressDraft : panel.url;
+            if (address == null || address.isBlank()) address = "Открываем страницу…";
+            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 25));
+            g.setColor(new Color(238, 241, 247, Math.round(230 * alpha)));
+            FontMetrics fm = g.getFontMetrics();
+            int addressX = pillLeft + 54;
+            int maxAddressWidth = Math.max(12, pillRight - addressX - 18);
+            while (!address.isEmpty() && fm.stringWidth(address) > maxAddressWidth) {
+                address = address.substring(1);
+            }
+            g.drawString(address, addressX, centerY + 9);
+            if (panel.addressEditing && (System.currentTimeMillis() / 450L) % 2L == 0L) {
+                int caretX = Math.min(pillRight - 12, addressX + fm.stringWidth(address));
+                g.setColor(new Color(255, 255, 255, Math.round(235 * alpha)));
+                g.setStroke(new BasicStroke(2.5f));
+                g.drawLine(caretX, 26, caretX, 69);
+            }
+
+            g.setColor(new Color(12, 16, 23, Math.round(186 * alpha)));
+            g.fill(new RoundRectangle2D.Float(7, 98, CHROME_WIDTH - 14, 84, 30, 30));
+            g.setColor(new Color(255, 255, 255, Math.round(24 * alpha)));
+            g.draw(new RoundRectangle2D.Float(8, 99, CHROME_WIDTH - 16, 82, 28, 28));
+
+            double tabsHalfWidth = navHalfW;
+            int addX = chromeX(navHalfW - 0.050 * control, tabsHalfWidth);
+            for (int i = 0; i < panel.tabs.size(); i++) {
+                Tab tab = panel.tabs.get(i);
+                float reveal = ease(tab.reveal);
+                double centerU = Double.isFinite(tab.visualCenter) ? tab.visualCenter : tabCenterU(panel, i);
+                double width = tab.visualWidth > 0.015 * control ? tab.visualWidth : tabWidth(panel, i);
+                int cx = chromeX(centerU, tabsHalfWidth);
+                int halfPixels = Math.max(26, Math.round((float)(width / (2.0 * tabsHalfWidth) * CHROME_WIDTH)));
+                int left = Mth.clamp(cx - halfPixels, 14, CHROME_WIDTH - 14);
+                int right = Mth.clamp(cx + halfPixels, 14, CHROME_WIDTH - 14);
+                if (right <= left) continue;
+                boolean active = i == panel.activeTab;
+                boolean hover = hovered == 20 + i || hovered == 30 + i;
+                if (active || hover) {
+                    g.setColor(new Color(255, 255, 255, Math.round((active ? 28 : 18) * alpha * reveal)));
+                    g.fill(new RoundRectangle2D.Float(left, 108, right - left, 62, 20, 20));
+                }
+                g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 22));
+                g.setColor(new Color(232, 236, 244,
+                        Math.round((active ? 236 : hover ? 205 : 145) * alpha * reveal)));
+                FontMetrics tfm = g.getFontMetrics();
+                String title = tabTitle(tab.url);
+                while (title.length() > 1 && tfm.stringWidth(title) > Math.max(22, right - left - 56)) {
+                    title = title.substring(0, title.length() - 1);
+                }
+                g.drawString(title, left + 18, 147);
+                g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 25));
+                g.setColor(new Color(238, 240, 246, Math.round((hover ? 248 : active ? 186 : 118) * alpha * reveal)));
+                g.drawString("×", Math.max(left + 8, right - 29), 148);
+                if (active) {
+                    g.setColor(new Color(223, 229, 241, Math.round(206 * alpha * reveal)));
+                    g.fillRoundRect(left + 18, 166, Math.max(12, right - left - 50), 3, 3, 3);
+                }
+            }
+            if (panel.tabs.size() < MAX_TABS) {
+                g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 30));
+                g.setColor(new Color(232, 235, 243, Math.round((hovered == 40 ? 255 : 180) * alpha)));
+                g.drawString("+", addX - 8, 151);
+            }
+            if (panel.remote && !panel.ownerName.isBlank()) {
+                g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
+                g.setColor(new Color(220, 226, 238, Math.round(150 * alpha)));
+                g.drawString(panel.ownerName, 18, 204);
+            }
+            g.setColor(new Color(17, 21, 29, Math.round(218 * alpha)));
+            g.fill(new RoundRectangle2D.Float(352, 201, 320, 48, 24, 24));
+            g.setColor(new Color(255, 255, 255, Math.round(40 * alpha)));
+            g.draw(new RoundRectangle2D.Float(353, 202, 318, 46, 23, 23));
+            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 22));
+            g.setColor(new Color(246, 248, 252, Math.round((220 * panel.barReveal) * alpha)));
+            g.drawString("×   Закрыть окно", 438, 232);
+        } finally {
+            g.dispose();
+        }
+        return image;
+    }
+
+    private static int chromeX(double u, double halfWidth) {
+        if (halfWidth <= 0.0001) return CHROME_WIDTH / 2;
+        return Mth.clamp((int)Math.round((u + halfWidth) / (2.0 * halfWidth) * CHROME_WIDTH),
+                0, CHROME_WIDTH);
+    }
+
+    private static void drawChromeButton(Graphics2D g, int x, int y, boolean hovered, float alpha) {
+        if (hovered) {
+            g.setColor(new Color(255, 255, 255, Math.round(38 * alpha)));
+            g.fillOval(x - 24, y - 24, 48, 48);
+        }
+    }
+
+    private static void drawChromeArrow(Graphics2D g, int x, int y, boolean right, float alpha) {
+        g.setColor(new Color(226, 232, 242, Math.round(255 * alpha)));
+        g.setStroke(new BasicStroke(4.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        int d = right ? 1 : -1;
+        g.drawLine(x - d * 7, y, x + d * 7, y);
+        g.drawLine(x + d * 7, y, x + d, y - 7);
+        g.drawLine(x + d * 7, y, x + d, y + 7);
+    }
+
+    private static void drawChromeRefresh(Graphics2D g, int x, int y, float alpha) {
+        g.setColor(new Color(226, 232, 242, Math.round(255 * alpha)));
+        g.setStroke(new BasicStroke(3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawArc(x - 10, y - 10, 20, 20, 38, 282);
+        g.drawLine(x + 8, y - 9, x + 10, y - 1);
+        g.drawLine(x + 8, y - 9, x + 1, y - 7);
+    }
+
+    private static void drawChromeGlobe(Graphics2D g, int x, int y, float alpha) {
+        g.setColor(new Color(220, 229, 241, Math.round(255 * alpha)));
+        g.setStroke(new BasicStroke(2.6f));
+        g.drawOval(x - 10, y - 10, 20, 20);
+        g.drawOval(x - 4, y - 10, 8, 20);
+        g.drawLine(x - 9, y, x + 9, y);
     }
 
     private Identifier panelTexture(Panel panel) {
@@ -1460,6 +1739,10 @@ public class WebPanels extends Module {
             tab.browser = null;
         }
         p.browser = null;
+        if (p.chromeTexture != null) {
+            Minecraft.getInstance().getTextureManager().release(p.chromeTexture);
+            p.chromeTexture = null;
+        }
     }
 
     private void handleInput(Vec3 eye, Vec3 look) {
@@ -1876,6 +2159,8 @@ public class WebPanels extends Module {
         Identifier remoteTexture;
         long remoteFrameRevision;
         long lastRemoteSeenMs;
+        Identifier chromeTexture;
+        long chromeLastUpdateMs;
         double remoteCurve;
         boolean renderVisible;
         boolean geometryVisible;
