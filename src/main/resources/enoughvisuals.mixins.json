@@ -57,6 +57,7 @@
         "minecraft.client.sound.MixinSoundSystem",
         "minecraft.client.world.MixinClientWorld",
         "minecraft.world.WorldCustomWeatherMixin",
+        "minecraft.world.WorldAmbienceMixin",
         "minecraft.world.LeavesBlockOptimizationMixin",
         "minecraft.client.gui.hud.MixinBossBarHud",
         "minecraft.entity.LivingEntitySwingMixin",
