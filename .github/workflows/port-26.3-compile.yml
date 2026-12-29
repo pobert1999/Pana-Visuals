@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - port/mc-26.3
+      - fix/26.3-unified-liquid-glass-audit
     paths:
       - ".github/workflows/port-26.3-compile.yml"
       - "port-26.3-ci-trigger.txt"
@@ -18,6 +19,7 @@ on:
   pull_request:
     branches:
       - port/mc-26.3
+      - fix/26.3-unified-liquid-glass-audit
     paths:
       - ".github/workflows/port-26.3-compile.yml"
       - "port-26.3-ci-trigger.txt"
