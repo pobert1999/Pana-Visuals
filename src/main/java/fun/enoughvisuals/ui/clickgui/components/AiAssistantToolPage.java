@@ -40,7 +40,7 @@ public final class AiAssistantToolPage {
   draw(g,"ЛОКАЛЬНЫЙ ИИ · OLLAMA / LM STUDIO",x+10*s,y+8*s,7*s,MenuScreen.TEXT_WHITE,a);
   float fy=y+28*s,fh=18*s,gap=5*s,ew=(w-3*gap)*.6f;
   ep=new Hit(x+7*s,fy,ew,fh);mo=new Hit(x+7*s+ew+gap,fy,w-ew-3*gap,fh);
-  field(g,ep,endpoint,focus==Focus.ENDPOINT,a);field(g,mo,model,focus==Focus.MODEL,a);
+  field(g,ep,"http://127.0.0.1:11434",endpoint,focus==Focus.ENDPOINT,a);field(g,mo,"Модель (например qwen2.5:7b)",model,focus==Focus.MODEL,a);
   float cy=fy+fh+6*s,py=y+h-31*s;
   GlassUtil.drawLiquidGlassPanel(g,x+7*s,cy,w-14*s,py-cy-5*s,6*s,MenuScreen.INSET_BG&0xFFFFFF,.84f*a,0,.2f*a);
   int end=Math.max(0,messages.size()-scroll),from=Math.max(0,end-5);
@@ -48,14 +48,14 @@ public final class AiAssistantToolPage {
   if(theme!=null){apply=new Hit(x+w-87*s,cy+3*s,76*s,16*s);button(g,apply,"Применить тему",a);}
   else apply=null;
   pr=new Hit(x+7*s,py,w-88*s,25*s);send=new Hit(x+w-76*s,py,69*s,25*s);
-  field(g,pr,prompt,focus==Focus.PROMPT,a);button(g,send,busy?"Жду…":"Отправить",a);
+  field(g,pr,"Вопрос или стиль…",prompt,focus==Focus.PROMPT,a);button(g,send,busy?"Жду…":"Отправить",a);
   draw(g,status,x+9*s,y+h-5*s,4.8f*s,MenuScreen.TEXT_DIM,a);
  }
  private void draw(GuiGraphicsExtractor g,String v,float x,float y,float z,int c,float a){v=CustomFontRenderer.trimToWidth(v,w,z,CustomFontRenderer.FontWeight.REGULAR);CustomFontRenderer.drawText(g,v,x,y,z,RenderUtil.withAlpha(c,a));}
- private void field(GuiGraphicsExtractor g,Hit r,String value,boolean active,float a){
+ private void field(GuiGraphicsExtractor g,Hit r,String placeholder,String value,boolean active,float a){
   RenderUtil.drawRoundedRect(g,r.x,r.y,r.w,r.h,4*s,RenderUtil.withAlpha(active?0xFF202A36:0xFF0D131B,a));
   RenderUtil.drawRectOutline(g,r.x,r.y,r.w,r.h,.5f*s,RenderUtil.withAlpha(active?MenuScreen.ACCENT:MenuScreen.STROKE,a));
-  draw(g,value.isEmpty()?"Нажми и введи…":value,r.x+5*s,r.y+6*s,5.2f*s,value.isEmpty()?MenuScreen.TEXT_DIM:MenuScreen.TEXT_GRAY,a);
+  draw(g,value.isEmpty()?placeholder:value,r.x+5*s,r.y+6*s,5.2f*s,value.isEmpty()?MenuScreen.TEXT_DIM:MenuScreen.TEXT_GRAY,a);
  }
  private void button(GuiGraphicsExtractor g,Hit r,String label,float a){
   RenderUtil.drawRoundedRect(g,r.x,r.y,r.w,r.h,4*s,RenderUtil.withAlpha(MenuScreen.CARD_HOVER,a));
