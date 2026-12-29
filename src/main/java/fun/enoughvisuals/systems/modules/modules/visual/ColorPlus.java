@@ -29,19 +29,19 @@ public final class ColorPlus extends Module {
 
     public ColorPlus() {
         INSTANCE = this;
-        preset.setVisible(false);
-        strength.setVisible(false);
-        cas.setVisible(false);
-        exposure.setVisible(false);
-        contrast.setVisible(false);
-        saturation.setVisible(false);
-        vibrance.setVisible(false);
-        gamma.setVisible(false);
-        temperature.setVisible(false);
-        tint.setVisible(false);
-        bloom.setVisible(false);
-        sharpness.setVisible(false);
-        vignette.setVisible(false);
+        preset.visibleWhen(() -> false);
+        strength.visibleWhen(() -> false);
+        cas.visibleWhen(() -> false);
+        exposure.visibleWhen(() -> false);
+        contrast.visibleWhen(() -> false);
+        saturation.visibleWhen(() -> false);
+        vibrance.visibleWhen(() -> false);
+        gamma.visibleWhen(() -> false);
+        temperature.visibleWhen(() -> false);
+        tint.visibleWhen(() -> false);
+        bloom.visibleWhen(() -> false);
+        sharpness.visibleWhen(() -> false);
+        vignette.visibleWhen(() -> false);
     }
     public static ColorPlus active() { return INSTANCE != null && INSTANCE.isEnabled() ? INSTANCE : null; }
     public float strength() { return strength.get().floatValue(); }
