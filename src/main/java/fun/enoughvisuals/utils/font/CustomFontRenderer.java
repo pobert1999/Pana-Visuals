@@ -216,6 +216,11 @@ public final class CustomFontRenderer {
 
             if (glyphs.isEmpty()) return null;
 
+            String texturePath = "/assets/enough/textures/fonts/msdf/" + weight.atlasName + ".png";
+            if (!hasValidPngSignature(texturePath)) {
+                LOGGER.warn("MSDF texture is missing or invalid; only atlas {} will use fallback", weight.atlasName);
+                return null;
+            }
             Identifier textureId = Identifier.fromNamespaceAndPath("enough", "fonts/msdf/" + weight.atlasName + ".png");
             RenderPipeline pipeline = createPipeline(weight, distanceRange, isMtsdf, iconAtlas);
             return new MsdfAtlas(textureId, pipeline, distanceRange, ascender, lineHeight,
@@ -223,6 +228,22 @@ public final class CustomFontRenderer {
         } catch (Exception exception) {
             LOGGER.error("Could not load MSDF atlas '{}'", weight.atlasName, exception);
             return null;
+        }
+    }
+
+    /** Validates the PNG signature without keeping the atlas image in heap memory. */
+    private static boolean hasValidPngSignature(String path) {
+        try (InputStream texture = CustomFontRenderer.class.getResourceAsStream(path)) {
+            if (texture == null) return false;
+            byte[] signature = texture.readNBytes(8);
+            return signature.length == 8
+                    && signature[0] == (byte) 0x89
+                    && signature[1] == 0x50 && signature[2] == 0x4E && signature[3] == 0x47
+                    && signature[4] == 0x0D && signature[5] == 0x0A
+                    && signature[6] == 0x1A && signature[7] == 0x0A;
+        } catch (Exception exception) {
+            LOGGER.warn("Could not read MSDF texture {}", path, exception);
+            return false;
         }
     }
 
