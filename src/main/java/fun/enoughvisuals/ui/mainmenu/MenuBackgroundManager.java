@@ -229,25 +229,10 @@ public final class MenuBackgroundManager {
             sourceX = (imageWidth - sourceWidth) * 0.5f;
         }
 
+        // Keep the title background to one texture submission per frame.
+        // The old nine-pass softening was costly and only produced a weak ghost.
         drawBackgroundPass(context, background, width, height, sourceX, sourceY, sourceWidth, sourceHeight,
                 imageWidth, imageHeight, 0f, 0f, 1f);
-        drawBackgroundPass(context, background, width, height, sourceX, sourceY, sourceWidth, sourceHeight,
-                imageWidth, imageHeight, 0.45f, 0f, 0.055f);
-        drawBackgroundPass(context, background, width, height, sourceX, sourceY, sourceWidth, sourceHeight,
-                imageWidth, imageHeight, -0.45f, 0f, 0.055f);
-        drawBackgroundPass(context, background, width, height, sourceX, sourceY, sourceWidth, sourceHeight,
-                imageWidth, imageHeight, 0f, 0.45f, 0.055f);
-        drawBackgroundPass(context, background, width, height, sourceX, sourceY, sourceWidth, sourceHeight,
-                imageWidth, imageHeight, 0f, -0.45f, 0.055f);
-        drawBackgroundPass(context, background, width, height, sourceX, sourceY, sourceWidth, sourceHeight,
-                imageWidth, imageHeight, 0.35f, 0.35f, 0.035f);
-        drawBackgroundPass(context, background, width, height, sourceX, sourceY, sourceWidth, sourceHeight,
-                imageWidth, imageHeight, -0.35f, 0.35f, 0.035f);
-        drawBackgroundPass(context, background, width, height, sourceX, sourceY, sourceWidth, sourceHeight,
-                imageWidth, imageHeight, 0.35f, -0.35f, 0.035f);
-        drawBackgroundPass(context, background, width, height, sourceX, sourceY, sourceWidth, sourceHeight,
-                imageWidth, imageHeight, -0.35f, -0.35f, 0.035f);
-
         drawBackgroundDim(context, width, height);
     }
 
