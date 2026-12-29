@@ -1009,13 +1009,13 @@ public class WebPanels extends Module {
             double[] p3 = panelPoint(center, panel, normal, u0, halfHeight, depth, angle);
 
             // Counter-clockwise from the visible front face (right x up = normal).
-            vertices.add(new PanelVertex(p0[0], p0[1], p0[2], (float) i / segments, 1.0f, alpha,
+            vertices.add(new PanelVertex((float) p0[0], (float) p0[1], (float) p0[2], (float) i / segments, 1.0f, alpha,
                     (float) normal.x, (float) normal.y, (float) normal.z));
-            vertices.add(new PanelVertex(p1[0], p1[1], p1[2], (float) (i + 1) / segments, 1.0f, alpha,
+            vertices.add(new PanelVertex((float) p1[0], (float) p1[1], (float) p1[2], (float) (i + 1) / segments, 1.0f, alpha,
                     (float) normal.x, (float) normal.y, (float) normal.z));
-            vertices.add(new PanelVertex(p2[0], p2[1], p2[2], (float) (i + 1) / segments, 0.0f, alpha,
+            vertices.add(new PanelVertex((float) p2[0], (float) p2[1], (float) p2[2], (float) (i + 1) / segments, 0.0f, alpha,
                     (float) normal.x, (float) normal.y, (float) normal.z));
-            vertices.add(new PanelVertex(p3[0], p3[1], p3[2], (float) i / segments, 0.0f, alpha,
+            vertices.add(new PanelVertex((float) p3[0], (float) p3[1], (float) p3[2], (float) i / segments, 0.0f, alpha,
                     (float) normal.x, (float) normal.y, (float) normal.z));
         }
         return vertices;
