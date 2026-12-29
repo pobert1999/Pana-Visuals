@@ -101,6 +101,20 @@ public abstract class HandledScreenMixin {
                 slot.x, slot.y, slot == hoveredSlot);
     }
 
+    @Inject(method = "extractSlotHighlightBack", at = @At("HEAD"), cancellable = true, require = 0)
+    private void enough$replaceVanillaSlotHighlightBack(GuiGraphicsExtractor context, CallbackInfo ci) {
+        if (ContainerScreenStyle.replaceVanillaSlotHighlight()) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "extractSlotHighlightFront", at = @At("HEAD"), cancellable = true, require = 0)
+    private void enough$replaceVanillaSlotHighlightFront(GuiGraphicsExtractor context, CallbackInfo ci) {
+        if (ContainerScreenStyle.replaceVanillaSlotHighlight()) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "extractTooltip", at = @At("HEAD"), cancellable = true)
     private void enough$suppressShulkerVanillaTooltip(GuiGraphicsExtractor context, int mouseX, int mouseY, CallbackInfo ci) {
         fun.enoughvisuals.systems.modules.modules.visual.ShulkerPreview module = fun.enoughvisuals.systems.modules.modules.visual.ShulkerPreview.getInstance();
