@@ -7,6 +7,7 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import fun.enoughvisuals.systems.modules.modules.visual.WebPanels;
+import fun.enoughvisuals.systems.modules.modules.visual.MotionBlur;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.stb.STBIWriteCallback;
 import org.lwjgl.stb.STBImageWrite;
@@ -62,9 +63,12 @@ public final class MinecraftVirtualCamera {
     public static void captureFrame(boolean guiStage) {
         Minecraft client = Minecraft.getInstance();
         WebPanels webPanels = WebPanels.getInstance();
+        boolean streamNeeded = webPanels != null && webPanels.needsVirtualCameraFrames();
+        boolean blurNeeded = MotionBlur.active() != null && !guiStage;
         if (client == null || client.level == null || client.player == null
-                || webPanels == null || !webPanels.needsVirtualCameraFrames()) return;
-        if (webPanels.streamVirtualCameraGui() != guiStage) return;
+                || (!streamNeeded && !blurNeeded)) return;
+        if (streamNeeded && webPanels.streamVirtualCameraGui() != guiStage && !blurNeeded) return;
+        if (blurNeeded) MotionBlur.updateCameraMotion();
         if (!RenderSystem.isOnRenderThread() || !ENCODING.compareAndSet(false, true)) return;
 
         long now = System.nanoTime();
@@ -182,9 +186,11 @@ public final class MinecraftVirtualCamera {
             int written = STBImageWrite.stbi_write_jpg_to_func(
                     callback, 0L, WIDTH, HEIGHT, 3, topDown, 72);
             if (written != 0 && jpeg.size() > 0) {
+                byte[] encoded = jpeg.toByteArray();
                 latestFrameDataUrl = "data:image/jpeg;base64,"
-                        + Base64.getEncoder().encodeToString(jpeg.toByteArray());
+                        + Base64.getEncoder().encodeToString(encoded);
                 latestFrameSequence++;
+                MotionBlur.acceptFrame(encoded);
             }
         } catch (Throwable ignored) {
         } finally {
