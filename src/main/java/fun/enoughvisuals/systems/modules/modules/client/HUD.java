@@ -25,6 +25,20 @@ public final class HUD extends Module {
     public final BooleanSetting inventory = addElementSetting("Инвентарь", "inventory", false);
     public final BooleanSetting customHotbar = addElementSetting(
             "Кастомный хотбар", "custom_hotbar", true);
+    public final BooleanSetting vitals = addElementSetting(
+            "Показатели игрока", "vitals", false);
+
+    // Master animation switches are deliberately exposed in ClickGUI so users
+    // can disable motion globally without losing the individual HUD layout.
+    public final BooleanSetting hotbarAnimations = add(new BooleanSetting(
+            "Анимации хотбара", "hotbar_animations",
+            "Плавное выделение слотов и появление предметов", true));
+    public final BooleanSetting inventoryAnimations = add(new BooleanSetting(
+            "Анимации инвентаря", "inventory_animations",
+            "Плавное появление предметов в Inventory HUD", true));
+    public final BooleanSetting notificationAnimations = add(new BooleanSetting(
+            "Анимации уведомлений", "notification_animations",
+            "Плавное появление, исчезновение и перестановка уведомлений", true));
 
     private BooleanSetting addElementSetting(String name, String id, boolean defaultValue) {
         BooleanSetting setting = add(new BooleanSetting(name, id, "Показывает элемент HUD", defaultValue));
@@ -57,6 +71,7 @@ public final class HUD extends Module {
             removeIfActive("armor");
             removeIfActive("inventory");
             removeIfActive("custom_hotbar");
+            removeIfActive("vitals");
             setElementEnabled("watermark", watermark.get());
         } finally {
             syncing = false;
@@ -81,6 +96,7 @@ public final class HUD extends Module {
         syncManualDeletion(armor, "armor");
         syncManualDeletion(inventory, "inventory");
         syncManualDeletion(customHotbar, "custom_hotbar");
+        syncManualDeletion(vitals, "vitals");
     }
 
     private void syncConfiguredElements() {
@@ -94,6 +110,7 @@ public final class HUD extends Module {
         setElementEnabled("armor", armor.get());
         setElementEnabled("inventory", inventory.get());
         setElementEnabled("custom_hotbar", customHotbar.get());
+        setElementEnabled("vitals", vitals.get());
         hotbarLayoutReady = hud.getRegistry().stream().anyMatch(entry -> "custom_hotbar".equals(entry.id));
     }
 
@@ -129,6 +146,7 @@ public final class HUD extends Module {
             case "targethud", "cooldowns" -> screenW * 0.5f - 74f;
             case "custom_hotbar" -> screenW * 0.5f - HotbarHud.BASE_WIDTH * 0.5f;
             case "notifications", "inventory" -> screenW - 190f;
+            case "vitals" -> 8f;
             default -> 8f;
         };
         float y = switch (id) {
@@ -141,6 +159,7 @@ public final class HUD extends Module {
             case "armor" -> screenH - 88f;
             case "inventory" -> screenH - 86f;
             case "custom_hotbar" -> screenH - HotbarHud.BASE_HEIGHT - 2f;
+            case "vitals" -> screenH * 0.5f - 38f;
             default -> 8f;
         };
         hud.addElement(id, x, y);
