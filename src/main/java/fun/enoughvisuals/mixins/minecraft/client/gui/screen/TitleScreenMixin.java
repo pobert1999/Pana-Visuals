@@ -25,10 +25,10 @@ public abstract class TitleScreenMixin {
         if (client == null || client.getWindow() == null) return;
 
         MenuBackgroundManager.initialize(client);
+        if (!CustomTheme.blurDisabled()) graphics.blurBeforeThisStratum();
         MenuBackgroundManager.drawSelectedBackground(graphics,
                 client.getWindow().getGuiScaledWidth(),
                 client.getWindow().getGuiScaledHeight());
-        if (!CustomTheme.blurDisabled()) graphics.blurBeforeThisStratum();
         ci.cancel();
     }
 }
