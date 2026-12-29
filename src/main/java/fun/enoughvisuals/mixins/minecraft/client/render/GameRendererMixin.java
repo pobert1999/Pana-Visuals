@@ -1,7 +1,9 @@
 package fun.enoughvisuals.mixins.minecraft.client.render;
 
 import fun.enoughvisuals.systems.webpanel.MinecraftVirtualCamera;
+import fun.enoughvisuals.systems.modules.modules.visual.ColorPlus;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -25,5 +27,14 @@ public abstract class GameRendererMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private void enough$captureMinecraftGui(CallbackInfo ci) {
         MinecraftVirtualCamera.captureFrame(true);
+    }
+
+    @Inject(method = "extract", at = @At("TAIL"))
+    private void enough$appendColorPlusPostEffect(CallbackInfo ci) {
+        ColorPlus colorPlus = ColorPlus.active();
+        if (colorPlus == null) return;
+        Identifier effect = colorPlus.postEffectId();
+        if (effect == null) return;
+        ((GameRenderer) (Object) this).gameRenderState().requestedPostEffects.add(effect);
     }
 }
