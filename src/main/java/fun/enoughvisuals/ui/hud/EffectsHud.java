@@ -149,7 +149,7 @@ public final class EffectsHud extends HudElement {
             int nameColor = line.harmful() ? HudDesign.DANGER : HudDesign.TEXT;
             CustomFontRenderer.drawText(ctx, name, x + 44f * u, rowY + 4f * u,
                     14f * u, RenderUtil.withAlpha(nameColor, rowAlpha), FontWeight.MEDIUM);
-            RenderUtil.drawRoundedRect(ctx, timerX, rowY, timerW, 22f * u, 6f * u,
+            RenderUtil.drawRoundedRectAntialiased(ctx, timerX, rowY, timerW, 22f * u, 6f * u,
                     RenderUtil.withAlpha(semanticColor, rowAlpha * 0.20f));
             if (timer == null) {
                 CustomFontRenderer.drawCenteredText(ctx, line.time(), timerX + timerW * 0.5f,
