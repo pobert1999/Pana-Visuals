@@ -25,6 +25,29 @@ final class VisualFeatureRegressionTest {
     }
 
     @Test
+    void hitRangeSubmitsCirclesForOtherPlayersAndRespectsDistanceAndNearestFilters() throws IOException {
+        String hook = Files.readString(JAVA.resolve("mixins/minecraft/client/render/WorldRendererMixin.java"));
+        String renderer = Files.readString(JAVA.resolve("utils/render/HitRangeCircleRenderer.java"));
+        assertTrue(hook.contains("config.nearestOnly.get()"));
+        assertTrue(hook.contains("config.maxDistance.get()"));
+        assertTrue(hook.contains("client.level.getEntity(avatarState.id)"));
+        assertTrue(hook.contains("HitRangeCircleRenderer.drawCircle"));
+        assertTrue(renderer.contains("ensureAnglesCurrent()"),
+                "Loaded circle radius/segments must refresh after config load");
+    }
+
+    @Test
+    void hitColorReplacesVanillaHurtOverlayAndSupportsArmorLayerTinting() throws IOException {
+        String body = Files.readString(JAVA.resolve("mixins/minecraft/client/render/LivingEntityRendererHitColorMixin.java"));
+        String armor = Files.readString(JAVA.resolve("mixins/minecraft/client/render/LivingEntityEquipmentHitColorMixin.java"));
+        String config = Files.readString(Path.of("src/main/resources/enoughvisuals.mixins.json"));
+        assertTrue(body.contains("OverlayTexture.pack(overlayCoords & 0xFFFF, OverlayTexture.WHITE_OVERLAY_V)"));
+        assertTrue(body.contains("module.shouldColorBody()"));
+        assertTrue(armor.contains("module.shouldColorArmor()"));
+        assertTrue(config.contains("minecraft.client.render.LivingEntityEquipmentHitColorMixin"));
+    }
+
+    @Test
     void crosshairCirclesUseSubpixelCoverageInsteadOfIntegerSteppedSegments() throws IOException {
         String source = Files.readString(JAVA.resolve("utils/render/RenderUtil.java"));
         assertTrue(source.contains("private static void drawSupersampledRing"));

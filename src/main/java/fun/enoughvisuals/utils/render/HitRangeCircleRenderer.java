@@ -27,6 +27,10 @@ public final class HitRangeCircleRenderer {
     );
 
     private static final List<Angle> angles = new ArrayList<>();
+    private static int cachedSegments = -1;
+    private static float cachedRadius = Float.NaN;
+    private static float cachedThickness = Float.NaN;
+    private static HitRange.Mode cachedMode;
 
     static {
         computeAngles();
@@ -40,6 +44,7 @@ public final class HitRangeCircleRenderer {
         if (config == null || !config.isEnabled() || state == null) {
             return;
         }
+        ensureAnglesCurrent();
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             return;
@@ -122,6 +127,19 @@ public final class HitRangeCircleRenderer {
         vertices.addVertex(matrix, x, y, z).setColor(argb);
     }
 
+    private static void ensureAnglesCurrent() {
+        HitRange config = HitRange.getInstance();
+        if (config == null) return;
+        int segments = Math.max(3, config.circleSegments.get().intValue());
+        float radius = config.radius.get().floatValue();
+        float thickness = config.thickness.get().floatValue();
+        HitRange.Mode mode = config.mode();
+        if (segments != cachedSegments || Float.compare(radius, cachedRadius) != 0
+                || Float.compare(thickness, cachedThickness) != 0 || mode != cachedMode) {
+            computeAngles();
+        }
+    }
+
     public static void computeAngles() {
         angles.clear();
         HitRange config = HitRange.getInstance();
@@ -130,6 +148,10 @@ public final class HitRangeCircleRenderer {
         int segments = Math.max(3, config.circleSegments.get().intValue());
         float radius = config.radius.get().floatValue();
         HitRange.Mode mode = config.mode();
+        cachedSegments = segments;
+        cachedRadius = radius;
+        cachedThickness = config.thickness.get().floatValue();
+        cachedMode = mode;
 
         if (mode == HitRange.Mode.THICK) {
             float thickness = Math.max(0.001f, config.thickness.get().floatValue());
