@@ -23,7 +23,8 @@ public abstract class TitleScreenMixin {
                                              int mouseX, int mouseY, float delta,
                                              CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
-        if (client == null || client.getWindow() == null) return;
+        if (client == null || client.getWindow() == null
+                || !CustomTheme.glassScreensEnabled()) return;
 
         MenuBackgroundManager.initialize(client);
         MenuBackgroundManager.drawSelectedBackground(graphics,
