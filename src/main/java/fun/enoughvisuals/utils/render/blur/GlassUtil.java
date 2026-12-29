@@ -19,6 +19,16 @@ public final class GlassUtil {
     private GlassUtil() {
     }
 
+    /** Requests the one native backdrop-blur stage allowed for this GUI frame. */
+    public static void requestBackdropBlur(GuiGraphicsExtractor context) {
+        if (context == null || CustomTheme.blurDisabled()) return;
+        try {
+            context.blurBeforeThisStratum();
+        } catch (IllegalStateException alreadyRequested) {
+            // Another screen/mod already requested the single blur stage this frame.
+        }
+    }
+
     public static boolean isReady() {
         return false;
     }
@@ -45,9 +55,7 @@ public final class GlassUtil {
 
     public static void drawScreenBackgroundBlur(GuiGraphicsExtractor context, float width, float height) {
         if (context == null || width <= 0f || height <= 0f) return;
-        if (!CustomTheme.blurDisabled()) {
-            context.blurBeforeThisStratum();
-        }
+        requestBackdropBlur(context);
         RenderUtil.drawRect(context, 0f, 0f, width, height, 0x58050A12);
         RenderUtil.drawGradientRect(context, 0f, 0f, width, height * 0.38f,
                 0x55050911, 0x08070A12);
