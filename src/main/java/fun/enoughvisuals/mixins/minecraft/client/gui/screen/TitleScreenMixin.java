@@ -26,10 +26,10 @@ public abstract class TitleScreenMixin {
         if (client == null || client.getWindow() == null) return;
 
         MenuBackgroundManager.initialize(client);
-        GlassUtil.requestBackdropBlur(graphics);
         MenuBackgroundManager.drawSelectedBackground(graphics,
                 client.getWindow().getGuiScaledWidth(),
                 client.getWindow().getGuiScaledHeight());
+        GlassUtil.requestBackdropBlur(graphics);
         ci.cancel();
     }
 }
