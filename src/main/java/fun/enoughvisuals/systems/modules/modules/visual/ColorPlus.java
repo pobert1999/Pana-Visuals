@@ -14,7 +14,7 @@ public final class ColorPlus extends Module {
 
     public final ModeSetting preset = add(new ModeSetting("Цветовой пресет", "preset", "Выбирает профиль цветокоррекции мира", "Cinematic",
             "Cinematic", "Vibrant", "Natural", "Sunny Field", "Urban Rain", "Sunset", "Frost", "Teal-Orange", "Vintage", "Neon Night"));
-    public final SliderSetting strength = add(new SliderSetting("Сила эффекта", "strength", "Сила GPU-пресета: 0%, 25%, 50%, 75% или 100%", 0.75, 0.0, 1.0, 0.25, "%"));
+    public final SliderSetting strength = add(new SliderSetting("Сила эффекта", "strength", "Сила GPU-пресета: 0%, 25%, 50%, 75% или 100%", 75.0, 0.0, 100.0, 25.0, "%"));
     public final BooleanSetting cas = add(new BooleanSetting("Резкость (CAS)", "cas", "", true));
     public final SliderSetting exposure = add(new SliderSetting("Экспозиция", "exposure", "", 0.0, -0.5, 0.5, 0.01));
     public final SliderSetting contrast = add(new SliderSetting("Контраст", "contrast", "", 0.0, -0.5, 0.5, 0.01));
@@ -44,7 +44,11 @@ public final class ColorPlus extends Module {
         vignette.visibleWhen(() -> false);
     }
     public static ColorPlus active() { return INSTANCE != null && INSTANCE.isEnabled() ? INSTANCE : null; }
-    public float strength() { return strength.get().floatValue(); }
+    public float strength() {
+        double value = strength.get();
+        // Values between 0 and 1 are from older 26.3 beta configs.
+        return (float) (value <= 1.0 ? value : value / 100.0);
+    }
 
     /** Identifier of the packaged 26.3 post-effect selected by the preset and strength tier. */
     public net.minecraft.resources.Identifier postEffectId() {
