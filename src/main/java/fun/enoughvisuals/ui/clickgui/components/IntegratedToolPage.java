@@ -40,7 +40,8 @@ public final class IntegratedToolPage {
         MACROS(SolarIcons.MACROS, "ui.macros.title", "Макросы"),
         INVENTORIES(SolarIcons.INVENTORY, "ui.inventory_manager.title", "Инвентари"),
         COSMETICS(SolarIcons.COSMETICS, "ui.client_tools.cosmetics.title", "Косметика"),
-        EVENTS(SolarIcons.EVENTS, "ui.client_tools.events.title", "Ивенты");
+        EVENTS(SolarIcons.EVENTS, "ui.client_tools.events.title", "Ивенты"),
+        AI_ASSISTANT(SolarIcons.ROBOT, "ui.client_tools.ai.title", "ИИ-помощник");
 
         private final String icon;
         private final String languageKey;
@@ -66,6 +67,7 @@ public final class IntegratedToolPage {
                 case INVENTORIES -> "tool:inventory_manager";
                 case COSMETICS -> "tool:cosmetics";
                 case EVENTS -> "tool:events";
+                case AI_ASSISTANT -> "tool:ai_assistant";
             };
         }
     }
@@ -73,6 +75,7 @@ public final class IntegratedToolPage {
     private final EnumMap<Type, PageState> states = new EnumMap<>(Type.class);
     private final CosmeticsToolPage cosmeticsPage = new CosmeticsToolPage();
     private final EventsToolPage eventsPage = new EventsToolPage();
+    private final AiAssistantToolPage aiAssistantPage = new AiAssistantToolPage();
     private Type type = Type.CONFIGS;
     private float x;
     private float y;
@@ -139,10 +142,12 @@ public final class IntegratedToolPage {
         if (type == Type.INVENTORIES) InventoryLayoutManager.getInstance().initialize();
         if (type == Type.COSMETICS) cosmeticsPage.activate();
         if (type == Type.EVENTS) eventsPage.activate();
+        if (type == Type.AI_ASSISTANT) aiAssistantPage.activate();
     }
 
     public void close() {
         cosmeticsPage.deactivate();
+        aiAssistantPage.close();
         focusedInput = null;
         macroBinding = false;
     }
@@ -191,6 +196,10 @@ public final class IntegratedToolPage {
         }
         if (type == Type.EVENTS) {
             eventsPage.render(context, x, y, width, height, scale, mouseX, mouseY, pageAlpha);
+            return;
+        }
+        if (type == Type.AI_ASSISTANT) {
+            aiAssistantPage.render(context, x, y, width, height, scale, mouseX, mouseY, pageAlpha);
             return;
         }
 
@@ -696,7 +705,8 @@ public final class IntegratedToolPage {
 
     public boolean mouseClicked(float mouseX, float mouseY, int button) {
         if (!hit(mouseX, mouseY, x, y, width, height)) return false;
-        if (type == Type.COSMETICS) return cosmeticsPage.mouseClicked(mouseX, mouseY, button);
+        if (type == Type.AI_ASSISTANT) return aiAssistantPage.mouseClicked(mouseX, mouseY, button);
+        if (type == Type.COSMETICS return cosmeticsPage.mouseClicked(mouseX, mouseY, button);
         if (type == Type.EVENTS) return eventsPage.mouseClicked(mouseX, mouseY, button);
         if (type == Type.MACROS && macroBinding) {
             state().macroKey = BindKeyUtil.mouseButtonToCode(button);
@@ -791,7 +801,8 @@ public final class IntegratedToolPage {
     }
 
     public boolean mouseScrolled(float mouseX, float mouseY, double amount) {
-        if (type == Type.COSMETICS) return cosmeticsPage.mouseScrolled(mouseX, mouseY, amount);
+        if (type == Type.AI_ASSISTANT) return aiAssistantPage.mouseScrolled(mouseX, mouseY, amount);
+        if (type == Type.COSMETICS return cosmeticsPage.mouseScrolled(mouseX, mouseY, amount);
         if (type == Type.EVENTS) return eventsPage.mouseScrolled(mouseX, mouseY, amount);
         if (!hit(mouseX, mouseY, listX, listY, listW, listH) || listMaxScroll <= 0f) return false;
         listScrollTarget += (float) amount * 20f * scale;
@@ -808,6 +819,7 @@ public final class IntegratedToolPage {
     }
 
     public boolean keyPressed(int key) {
+        if (type == Type.AI_ASSISTANT) return aiAssistantPage.keyPressed(key);
         if (type == Type.MACROS && macroBinding) {
             state().macroKey = key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_DELETE
                     || key == InputConstants.KEY_BACKSPACE ? BindKeyUtil.NONE : key;
@@ -831,7 +843,8 @@ public final class IntegratedToolPage {
     }
 
     public boolean charTyped(char chr) {
-        if (focusedInput == null) return false;
+        if (type == Type.AI_ASSISTANT) return aiAssistantPage.charTyped(chr);
+        if (focusedInput == null return false;
         if (!Character.isISOControl(chr) && focusedInput.value.length() < focusedInput.maxLength) {
             focusedInput.value += chr;
             focusedInput.typedIndex = focusedInput.value.length() - 1;
@@ -841,6 +854,7 @@ public final class IntegratedToolPage {
     }
 
     public void clearFocus() {
+        aiAssistantPage.clearFocus();
         focusedInput = null;
         macroBinding = false;
     }
