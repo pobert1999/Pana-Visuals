@@ -58,6 +58,11 @@ public class ItemLight extends Module {
         Vec3 camPos = camera.position();
 
         List<ItemEntity> validItems = new ArrayList<>();
+        // Old configs can still contain showAll=false with an empty saved
+        // selection. Treat that state as "all" instead of silently hiding every
+        // dropped item until the user discovers the picker.
+        java.util.Set<String> selected = INSTANCE.selectedItems.get();
+        boolean filterSelection = !INSTANCE.showAll.get() && !selected.isEmpty();
 
         AABB searchBox = mc.player.getBoundingBox().inflate(30.0);
         for (Entity entity : mc.level.getEntities(mc.player, searchBox, candidate -> candidate instanceof ItemEntity)) {
@@ -67,9 +72,9 @@ public class ItemLight extends Module {
 
             if (camPos.distanceToSqr(itemEntity.position()) > 30 * 30) continue;
 
-            if (!INSTANCE.showAll.get()) {
+            if (filterSelection) {
                 String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-                if (!INSTANCE.selectedItems.isSelected(itemId)) continue;
+                if (!selected.contains(itemId)) continue;
             }
 
             double x = Mth.lerp(tickDelta, itemEntity.xo, itemEntity.getX());
