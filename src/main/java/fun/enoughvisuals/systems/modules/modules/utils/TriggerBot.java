@@ -11,18 +11,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 
 /**
- * Attacks only the living entity already selected by the normal crosshair.
- * Does not move the camera or change the client's reach.
+ * Crosshair-only critical trigger for local practice and permitted servers.
+ * It waits until the player is airborne and descending before using the
+ * ordinary attack method; it does not alter rotations, reach or packets.
  */
 @Register(
         name = "TriggerBot",
         id = "trigger_bot",
-        description = "Атакует только живую цель, уже выбранную обычным прицелом",
+        description = "Атакует выбранную прицелом цель только критическим ударом в прыжке",
         category = Category.UTILS
 )
 public final class TriggerBot extends Module {
     private final SliderSetting range = add(new SliderSetting(
-            "Дальность", "range", "Ограничена обычной дальностью взаимодействия",
+            "Дальность", "range", "Не превышает обычную дальность взаимодействия",
             3.0, 2.0, 4.5, 0.1, "b"
     ));
     private final BooleanSetting playersOnly = add(new BooleanSetting(
@@ -34,13 +35,26 @@ public final class TriggerBot extends Module {
     ));
     private final BooleanSetting allowMultiplayer = add(new BooleanSetting(
             "Разрешить мультиплеер", "allow_multiplayer",
-            "Разрешать этот модуль в сетевой игре только там, где он согласован с администрацией сервера", false
+            "Разрешать автоматизацию только на серверах, где она согласована с администрацией", false
     ));
 
     @Override
     public void onTick() {
         if (!CombatAutomationGuard.canRun(allowMultiplayer)) return;
         if (pauseWhileUsingItem.get() && mc.player.isUsingItem()) return;
+
+        // Only jump-critical windows: never attack while grounded, climbing,
+        // swimming, riding, flying, in lava/water, or while moving upward.
+        if (mc.player.onGround()
+                || mc.player.isPassenger()
+                || mc.player.onClimbable()
+                || mc.player.isInWater()
+                || mc.player.isInLava()
+                || mc.player.getAbilities().flying
+                || mc.player.getDeltaMovement().y >= -0.003) {
+            return;
+        }
+
         if (!(mc.hitResult instanceof EntityHitResult hit)
                 || !(hit.getEntity() instanceof LivingEntity target)) {
             return;
