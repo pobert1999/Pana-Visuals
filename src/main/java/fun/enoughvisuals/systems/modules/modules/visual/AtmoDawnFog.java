@@ -8,22 +8,17 @@ import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.ColorSetting;
 import fun.enoughvisuals.systems.modules.settings.ModeSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.Mth;
-import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.world.level.material.FogType;
 import org.joml.Matrix4f;
@@ -34,8 +29,6 @@ public final class AtmoDawnFog extends Module {
     private static final Matrix4f WORLD_POSITION = new Matrix4f();
     private static final Matrix4f WORLD_PROJECTION = new Matrix4f();
     private static boolean matricesReady;
-    private static final Identifier RAY_TEXTURE =
-            Identifier.fromNamespaceAndPath("enough", "textures/particles/glow.png");
 
     public final ModeSetting mode = add(new ModeSetting("Режим", "mode", "", "Рассвет", "Рассвет", "Сумерки", "Тема"));
     public final SliderSetting density = add(new SliderSetting("Плотность", "density", "", 0.35, 0.05, 0.8, 0.01));
