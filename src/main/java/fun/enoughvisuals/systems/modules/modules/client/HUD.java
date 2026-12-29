@@ -6,6 +6,7 @@ import fun.enoughvisuals.systems.modules.Module;
 import fun.enoughvisuals.systems.modules.api.Category;
 import fun.enoughvisuals.systems.modules.api.Register;
 import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
+import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import fun.enoughvisuals.ui.hud.HotbarHud;
 
 @Register(name = "HUD", id = "hud", description = "Управляет элементами нового HUD", category = Category.CLIENT)
@@ -39,6 +40,15 @@ public final class HUD extends Module {
     public final BooleanSetting notificationAnimations = add(new BooleanSetting(
             "Анимации уведомлений", "notification_animations",
             "Плавное появление, исчезновение и перестановка уведомлений", true));
+    public final BooleanSetting gridSnap = add(new BooleanSetting(
+            "Привязка к сетке", "hud_grid_snap",
+            "Автоматически выравнивать HUD-элементы по центру экрана и соседним элементам", true));
+    public final SliderSetting gridSnapThreshold = add(new SliderSetting(
+            "Чувствительность привязки", "hud_grid_threshold",
+            "Расстояние, на котором элемент магнитится к направляющим", 5.5, 2, 12, 0.5, " px"));
+    public final SliderSetting gridGuideOpacity = add(new SliderSetting(
+            "Яркость направляющих", "hud_grid_guide_opacity",
+            "Интенсивность линий выравнивания при перетаскивании", 82, 25, 100, 5, "%"));
 
     private BooleanSetting addElementSetting(String name, String id, boolean defaultValue) {
         BooleanSetting setting = add(new BooleanSetting(name, id, "Показывает элемент HUD", defaultValue));
