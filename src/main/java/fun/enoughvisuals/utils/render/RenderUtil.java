@@ -202,11 +202,6 @@ public final class RenderUtil {
         }
     }
 
-    private static int withAlpha(int color, float alpha) {
-        return (Math.max(0, Math.min(255, Math.round(alpha * 255f))) << 24)
-                | (color & 0x00FFFFFF);
-    }
-
     public static void drawRoundedOutline(GuiGraphicsExtractor ctx, float x, float y,
                                           float width, float height, float radius,
                                           float lineWidth, int color) {
