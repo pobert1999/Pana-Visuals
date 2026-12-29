@@ -60,8 +60,8 @@ public abstract class ContainerScreenBackgroundMixin {
                                                           int mouseX, int mouseY,
                                                           float delta, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
+        if (!CustomTheme.blurDisabled()) context.blurBeforeThisStratum();
         if (ContainerScreenStyle.replaceBackground(context, screen)) {
-            if (!CustomTheme.blurDisabled()) context.blurBeforeThisStratum();
             ci.cancel();
         }
     }
@@ -71,7 +71,6 @@ public abstract class ContainerScreenBackgroundMixin {
                                                           int mouseX, int mouseY,
                                                           float delta, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
-        if (!CustomTheme.blurDisabled()) context.blurBeforeThisStratum();
         ContainerScreenStyle.renderBackgroundOverlay(context, screen);
     }
 }
