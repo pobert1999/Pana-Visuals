@@ -40,7 +40,7 @@ Please test in this order and enable one visual module at a time:
 - Atmosphere has palette fog and soft light rays, not shadowed volumetric scattering.
 - AttackEffect has Torus and Plasma geometry; the old framebuffer refraction pass is not restored.
 - WebPanels chrome is a generated raster atlas, not the original curved MSDF chrome.
-- AI Helper was not present in the source files/history reviewed for this port, so it is not included in this beta.
+- Local AI Helper is included in this beta as a ClickGUI tool page, using an OpenAI-compatible localhost endpoint.
 - The custom hotbar is an in-game replacement and now has its own slot-size, spacing, opacity, item-scale, animation and visibility options.
 - Inventory HUD is a movable preview grid, separate from the interactive player inventory screen.
 - Plain texture-only container screens (generic chest, shulker, dispenser, hopper and crafting table) get a full graphite-glass background replacement. More complex screens (player/creative inventory, furnace, anvil, smithing, beacon and similar) keep special vanilla background elements such as the player preview, tabs, progress indicators and rename fields, with a transparent glass glaze over them.
@@ -48,8 +48,8 @@ Please test in this order and enable one visual module at a time:
 - Vitals HUD is a movable display only; it does not change player health, hunger, XP or armor.
 - HUD editor keeps the existing drag-and-drop and saved coordinates. The new Center command and snap controls are convenience tools, not a new layout editor with arbitrary slot reflow.
 - Glass styling for pause/options/title and world/server selection is applied to supported vanilla widgets. It does not replace each screen's underlying content or layout.
-- True refractive backdrop blur for every game screen is still dependent on a dedicated, verified render-graph pass.
-- ColorPlus post-processing remains disabled on Minecraft 26.3 until its old OpenGL texture-id pass is migrated to GPU texture views. The module currently logs this limitation instead of applying the effect.
+- Native GUI stratum blur is applied to supported menus and container backgrounds. Per-panel optical refraction and independent distortion still need a separate render-graph pass.
+- ColorPlus now uses 26.3's native world post-effect list with ten packaged color-grade presets and strength tiers from 25% to 100%. Its effect applies to the rendered world after the hand and before the GUI; HUD, menus and chat are not color-graded by this API.
 
 ## Local AI assistant
 
@@ -62,7 +62,11 @@ The beta now includes an **ИИ-помощник** page in the existing ClickGUI
 5. Open ClickGUI → ИИ-помощник, enter a question and press Enter or Send.
 6. Ask for a visual preset, for example: `Сделай сдержанный графитовый Liquid Glass с серебряными бликами`. The assistant prepares a preset; you must press **Применить тему** before settings are changed.
 
-The client only accepts HTTP loopback hosts (`localhost`, `127.0.0.1`, `::1`), does not follow redirects, and does not send the conversation to a cloud API. It does not expose file access, shell commands or game-mechanic toggles. The game itself does not provide the assistant with the world, inventory or server state. Endpoint and model name are stored locally in `config/enoughvisuals/ai-assistant.json` under the game directory; chat history is not persisted.
+The client only accepts HTTP loopback hosts (`localhost`, `127.0.0.1`, `::1`), does not follow redirects, and does not send the conversation to a cloud API. It does not expose file access, shell commands or game-mechanic toggles. The game itself does not provide the assistant with the world, inventory or server state. Endpoint and model name are stored locally in `enoughvisuals/ai-assistant.json` under the game directory; chat history is not persisted.
+
+## ColorPlus
+
+ColorPlus is a world-only 26.3 post-effect. Choose one of ten presets and a strength of 0%, 25%, 50%, 75% or 100%. The GPU effect runs after the hand and held item but before the GUI; it does not recolor the HUD, menus or chat. The ten presets and four nonzero strengths use prebuilt resource chains. Per-channel custom controls, bloom and CAS are intentionally hidden rather than shown as nonfunctional controls.
 
 ## Additional beta notes
 
