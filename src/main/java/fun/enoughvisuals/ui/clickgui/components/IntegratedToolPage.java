@@ -553,7 +553,7 @@ public final class IntegratedToolPage {
             case FRIENDS -> ClientLanguage.text("ui.client_tools.friends.editor", "Друг");
             case GPS -> ClientLanguage.text("ui.client_tools.gps.editor", "Метка");
             case MACROS -> ClientLanguage.text("ui.macros.title", "Macros");
-            case INVENTORIES, COSMETICS, EVENTS -> type.title();
+            case INVENTORIES, COSMETICS, EVENTS, AI_ASSISTANT -> type.title();
         };
         CustomFontRenderer.drawText(context, heading, cx, cy, 8.1f * s,
                 RenderUtil.withAlpha(MenuScreen.TEXT_WHITE, alpha), FontWeight.SEMIBOLD);
@@ -909,6 +909,7 @@ public final class IntegratedToolPage {
             case INVENTORIES -> ClientLanguage.text("ui.inventory_manager.saved_count", "%d сохранений").formatted(count);
             case COSMETICS -> ClientLanguage.text("ui.cosmetics.items_count", "%d предметов").formatted(count);
             case EVENTS -> String.valueOf(count);
+            case AI_ASSISTANT -> "Локальная модель";
         };
     }
 
@@ -921,6 +922,7 @@ public final class IntegratedToolPage {
             case INVENTORIES -> ClientLanguage.text("ui.inventory_manager.no_saves", "Сохранений пока нет");
             case COSMETICS -> ClientLanguage.text("ui.cosmetics.not_found", "Косметика не найдена");
             case EVENTS -> ClientLanguage.text("ui.events.no_events", "Ивентов пока нет");
+            case AI_ASSISTANT -> "Задай вопрос локальному ИИ";
         };
     }
 
