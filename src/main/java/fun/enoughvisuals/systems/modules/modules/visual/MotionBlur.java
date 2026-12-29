@@ -9,6 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import net.minecraft.resources.Identifier;
 
 import java.io.ByteArrayInputStream;
@@ -71,6 +73,15 @@ public final class MotionBlur extends Module {
         }
     }
 
+    private static final class LinearHistoryTexture extends DynamicTexture {
+        private LinearHistoryTexture(NativeImage image) {
+            super(() -> HISTORY_TEXTURE.toString(), image);
+            // The history frame is captured at 640x360 and scaled to the GUI.
+            // Nearest sampling makes that low-resolution texture visibly blocky.
+            this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR);
+        }
+    }
+
     /** Called by the GPU readback encoder after it has encoded a world frame. */
     public static void acceptFrame(byte[] encodedJpeg) {
         if (active() == null || encodedJpeg == null || encodedJpeg.length == 0) return;
@@ -84,7 +95,7 @@ public final class MotionBlur extends Module {
             try {
                 image = NativeImage.read(new ByteArrayInputStream(copy));
                 client.getTextureManager().release(HISTORY_TEXTURE);
-                DynamicTexture texture = new DynamicTexture(() -> HISTORY_TEXTURE.toString(), image);
+                DynamicTexture texture = new LinearHistoryTexture(image);
                 image = null; // DynamicTexture now owns the image.
                 client.getTextureManager().register(HISTORY_TEXTURE, texture);
                 textureReady = true;
