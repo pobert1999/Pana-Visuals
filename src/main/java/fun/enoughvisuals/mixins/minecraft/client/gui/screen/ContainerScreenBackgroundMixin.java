@@ -1,4 +1,5 @@
 package fun.enoughvisuals.mixins.minecraft.client.gui.screen;
+import fun.enoughvisuals.utils.render.blur.GlassUtil;
 
 import fun.enoughvisuals.ui.screen.ContainerScreenStyle;
 import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
@@ -60,7 +61,7 @@ public abstract class ContainerScreenBackgroundMixin {
                                                           int mouseX, int mouseY,
                                                           float delta, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
-        if (!CustomTheme.blurDisabled()) context.blurBeforeThisStratum();
+        GlassUtil.requestBackdropBlur(context);
         if (ContainerScreenStyle.replaceBackground(context, screen)) {
             ci.cancel();
         }
