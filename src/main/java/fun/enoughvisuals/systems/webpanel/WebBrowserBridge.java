@@ -296,6 +296,84 @@ public final class WebBrowserBridge {
                 script, url == null ? "" : url, 0);
     }
 
+    /**
+     * Applies distance-based browser audio attenuation without the removed
+     * MCEF-native audio callback. Covers HTMLMediaElement and Web Audio output.
+     */
+    public static void setSpatialVolume(Object browser, double gain) {
+        double clamped = Math.max(0.0, Math.min(1.0, gain));
+        String value = String.format(java.util.Locale.ROOT, "%.4f", clamped);
+        String script = """
+                (() => {
+                  const gain = VALUE;
+                  if (!window.__enoughVisualsSpatialAudio) {
+                    const state = { gain: 1, media: new WeakMap(), webGains: new Set() };
+                    const proto = window.HTMLMediaElement && HTMLMediaElement.prototype;
+                    if (proto) {
+                      const descriptor = Object.getOwnPropertyDescriptor(proto, 'volume');
+                      if (descriptor && descriptor.get && descriptor.set && descriptor.configurable) {
+                        Object.defineProperty(proto, 'volume', {
+                          configurable: true, enumerable: descriptor.enumerable,
+                          get() { return descriptor.get.call(this); },
+                          set(value) {
+                            const base = Math.max(0, Math.min(1, Number(value) || 0));
+                            state.media.set(this, base);
+                            descriptor.set.call(this, base * state.gain);
+                          }
+                        });
+                        const applyMedia = element => {
+                          if (!(element instanceof HTMLMediaElement)) return;
+                          if (!state.media.has(element)) state.media.set(element, descriptor.get.call(element));
+                          descriptor.set.call(element, state.media.get(element) * state.gain);
+                        };
+                        const scan = root => {
+                          if (root instanceof HTMLMediaElement) applyMedia(root);
+                          if (root && root.querySelectorAll) root.querySelectorAll('audio,video').forEach(applyMedia);
+                        };
+                        scan(document);
+                        document.addEventListener('play', event => scan(event.target), true);
+                        new MutationObserver(records => records.forEach(record =>
+                          record.addedNodes.forEach(node => scan(node))
+                        )).observe(document.documentElement, { childList: true, subtree: true });
+                      }
+                    }
+                    if (window.AudioNode) {
+                      const originalConnect = AudioNode.prototype.connect;
+                      AudioNode.prototype.connect = function(destination, ...args) {
+                        if (destination === this.context.destination && !this.__enoughVisualsGainNode) {
+                          const node = this.context.createGain();
+                          node.gain.value = state.gain;
+                          this.__enoughVisualsGainNode = node;
+                          state.webGains.add(node);
+                          originalConnect.call(this, node);
+                          return originalConnect.call(node, destination);
+                        }
+                        return originalConnect.call(this, destination, ...args);
+                      };
+                    }
+                    window.__enoughVisualsSpatialAudio = state;
+                  }
+                  const state = window.__enoughVisualsSpatialAudio;
+                  state.gain = gain;
+                  const proto = window.HTMLMediaElement && HTMLMediaElement.prototype;
+                  if (proto) {
+                    const descriptor = Object.getOwnPropertyDescriptor(proto, 'volume');
+                    if (descriptor && descriptor.set) {
+                      document.querySelectorAll('audio,video').forEach(element => {
+                        if (!state.media.has(element)) state.media.set(element, descriptor.get.call(element));
+                        descriptor.set.call(element, state.media.get(element) * gain);
+                      });
+                    }
+                  }
+                  state.webGains.forEach(node => {
+                    try { node.gain.setTargetAtTime(gain, node.context.currentTime, 0.035); }
+                    catch (_) { node.gain.value = gain; }
+                  });
+                })();
+                """.replace("VALUE", value);
+        executeJavaScript(browser, script);
+    }
+
     /** Installs a browser-local camera that supplies a canvas MediaStream. */
     public static void installMinecraftCamera(Object browser) {
         executeJavaScript(browser, MINECRAFT_CAMERA_BOOTSTRAP);
