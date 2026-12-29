@@ -107,6 +107,17 @@ final class VisualFeatureRegressionTest {
     }
 
     @Test
+    void jumpEffectReusesPrimitiveVertexBuffersInsteadOfAllocatingVertexRecords() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/JumpEffect.java"));
+        assertTrue(source.contains("private final VertexBuffer fillVertices"));
+        assertTrue(source.contains("private final VertexBuffer lineVertices"));
+        assertTrue(source.contains("private static final class VertexBuffer"));
+        assertTrue(source.contains("float[] snapshot()"));
+        assertFalse(source.contains("new ColoredVertex"));
+    }
+
+    @Test
     void jumpEffectScansOnlyTheActiveWaveAnnulusInsteadOfTheFullRadiusSquare() throws IOException {
         String source = Files.readString(JAVA.resolve(
                 "systems/modules/modules/visual/JumpEffect.java"));
