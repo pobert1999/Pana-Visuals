@@ -964,8 +964,10 @@ public class WebPanels extends Module {
                     pumpVirtualCamera(panel);
                 }
                 updateBrowserVisibility(panel, panel.renderVisible);
+                updateSpatialAudio(panel, cam, frameDt);
             } else {
                 updateBrowserVisibility(panel, false);
+                updateSpatialAudio(panel, cam, frameDt);
             }
         }
         for (Panel panel : remotePanels.values()) {
@@ -1396,6 +1398,29 @@ public class WebPanels extends Module {
             if (tab.browser != null && tab.browserVisible != visible) {
                 WebBrowserBridge.setVisible(tab.browser, visible);
                 tab.browserVisible = visible;
+            }
+        }
+    }
+
+    /** Smooth distance attenuation for each Chromium tab in a spatial panel. */
+    private void updateSpatialAudio(Panel panel, Vec3 listener, float frameDt) {
+        Vec3 offset = listener.subtract(panel.center);
+        double localU = Mth.clamp(offset.dot(panel.right), -panel.halfW, panel.halfW);
+        double localV = Mth.clamp(offset.dot(panel.up), -panel.halfH, panel.halfH);
+        Vec3 closest = panel.center.add(panel.right.scale(localU)).add(panel.up.scale(localV));
+        double distance = listener.distanceTo(closest);
+        double remaining = Mth.clamp(1.0 - distance / AUDIO_MAX_DISTANCE, 0.0, 1.0);
+        double targetGain = remaining * remaining * (3.0 - 2.0 * remaining);
+        double smoothing = 1.0 - Math.exp(-10.0 * frameDt);
+        panel.audioGain += (targetGain - panel.audioGain) * smoothing;
+        if (panel.audioGain < 0.001) panel.audioGain = 0.0;
+
+        long now = System.currentTimeMillis();
+        if (now - panel.lastAudioUpdateMs < AUDIO_UPDATE_INTERVAL_MS) return;
+        panel.lastAudioUpdateMs = now;
+        for (Tab tab : panel.tabs) {
+            if (tab.browser != null) {
+                WebBrowserBridge.setSpatialVolume(tab.browser, panel.audioGain);
             }
         }
     }
