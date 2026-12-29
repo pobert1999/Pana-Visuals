@@ -48,6 +48,16 @@ final class VisualFeatureRegressionTest {
     }
 
     @Test
+    void swingAnimationDoesNotApplyTheVanillaItemArmBaseTranslationTwice() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/SwingAnimation.java"));
+        assertTrue(source.contains("lift.get().floatValue()"));
+        assertTrue(source.contains("already applied the vanilla"));
+        assertFalse(source.contains("matrices.translate(side*.67F,-.32F,-1)"));
+        assertFalse(source.contains("matrices.translate(side*.56F,-.42F,-.72F)"));
+    }
+
+    @Test
     void itemPhysicsUsesSimulatedVelocityAndPreservesVanillaBobAndSpin() throws IOException {
         String itemMixin = Files.readString(JAVA.resolve(
                 "mixins/minecraft/client/render/entity/ItemEntityRendererMixin.java"));
