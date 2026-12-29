@@ -8,10 +8,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.sdl.SDLKeycode;
 import org.lwjgl.sdl.SDLMouse;
-import org.lwjgl.sdl.SDLScancode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -230,138 +227,23 @@ public final class WebBrowserBridge {
 
     public static void keyPress(Object browser, int keyCode, int scanCode, int modifiers) {
         if (browser instanceof MCEFBrowser modern) {
-            modern.onKeyPressed(keyEvent(keyCode, modifiers));
+            modern.onKeyPressed(keyEvent(keyCode, scanCode, modifiers));
         }
     }
 
     public static void keyRelease(Object browser, int keyCode, int scanCode, int modifiers) {
         if (browser instanceof MCEFBrowser modern) {
-            modern.onKeyReleased(keyEvent(keyCode, modifiers));
+            modern.onKeyReleased(keyEvent(keyCode, scanCode, modifiers));
         }
     }
 
-    private static KeyEvent keyEvent(int glfwKey, int glfwModifiers) {
-        return new KeyEvent(toSdlScancode(glfwKey), glfwKey, toSdlModifiers(glfwModifiers));
-    }
-
-    private static int toSdlModifiers(int glfwModifiers) {
-        int result = 0;
-        if ((glfwModifiers & GLFW.GLFW_MOD_SHIFT) != 0) result |= SDLKeycode.SDL_KMOD_SHIFT;
-        if ((glfwModifiers & GLFW.GLFW_MOD_CONTROL) != 0) result |= SDLKeycode.SDL_KMOD_CTRL;
-        if ((glfwModifiers & GLFW.GLFW_MOD_ALT) != 0) result |= SDLKeycode.SDL_KMOD_ALT;
-        if ((glfwModifiers & GLFW.GLFW_MOD_SUPER) != 0) result |= SDLKeycode.SDL_KMOD_GUI;
-        return result;
-    }
-
-    /** MCEF Modern's adapter accepts SDL scancodes in KeyEvent.key(). */
-    private static int toSdlScancode(int key) {
-        return switch (key) {
-            case GLFW.GLFW_KEY_SPACE -> SDLScancode.SDL_SCANCODE_SPACE;
-            case GLFW.GLFW_KEY_APOSTROPHE -> SDLScancode.SDL_SCANCODE_APOSTROPHE;
-            case GLFW.GLFW_KEY_COMMA -> SDLScancode.SDL_SCANCODE_COMMA;
-            case GLFW.GLFW_KEY_MINUS -> SDLScancode.SDL_SCANCODE_MINUS;
-            case GLFW.GLFW_KEY_PERIOD -> SDLScancode.SDL_SCANCODE_PERIOD;
-            case GLFW.GLFW_KEY_SLASH -> SDLScancode.SDL_SCANCODE_SLASH;
-            case GLFW.GLFW_KEY_0 -> SDLScancode.SDL_SCANCODE_0;
-            case GLFW.GLFW_KEY_1 -> SDLScancode.SDL_SCANCODE_1;
-            case GLFW.GLFW_KEY_2 -> SDLScancode.SDL_SCANCODE_2;
-            case GLFW.GLFW_KEY_3 -> SDLScancode.SDL_SCANCODE_3;
-            case GLFW.GLFW_KEY_4 -> SDLScancode.SDL_SCANCODE_4;
-            case GLFW.GLFW_KEY_5 -> SDLScancode.SDL_SCANCODE_5;
-            case GLFW.GLFW_KEY_6 -> SDLScancode.SDL_SCANCODE_6;
-            case GLFW.GLFW_KEY_7 -> SDLScancode.SDL_SCANCODE_7;
-            case GLFW.GLFW_KEY_8 -> SDLScancode.SDL_SCANCODE_8;
-            case GLFW.GLFW_KEY_9 -> SDLScancode.SDL_SCANCODE_9;
-            case GLFW.GLFW_KEY_A -> SDLScancode.SDL_SCANCODE_A;
-            case GLFW.GLFW_KEY_B -> SDLScancode.SDL_SCANCODE_B;
-            case GLFW.GLFW_KEY_C -> SDLScancode.SDL_SCANCODE_C;
-            case GLFW.GLFW_KEY_D -> SDLScancode.SDL_SCANCODE_D;
-            case GLFW.GLFW_KEY_E -> SDLScancode.SDL_SCANCODE_E;
-            case GLFW.GLFW_KEY_F -> SDLScancode.SDL_SCANCODE_F;
-            case GLFW.GLFW_KEY_G -> SDLScancode.SDL_SCANCODE_G;
-            case GLFW.GLFW_KEY_H -> SDLScancode.SDL_SCANCODE_H;
-            case GLFW.GLFW_KEY_I -> SDLScancode.SDL_SCANCODE_I;
-            case GLFW.GLFW_KEY_J -> SDLScancode.SDL_SCANCODE_J;
-            case GLFW.GLFW_KEY_K -> SDLScancode.SDL_SCANCODE_K;
-            case GLFW.GLFW_KEY_L -> SDLScancode.SDL_SCANCODE_L;
-            case GLFW.GLFW_KEY_M -> SDLScancode.SDL_SCANCODE_M;
-            case GLFW.GLFW_KEY_N -> SDLScancode.SDL_SCANCODE_N;
-            case GLFW.GLFW_KEY_O -> SDLScancode.SDL_SCANCODE_O;
-            case GLFW.GLFW_KEY_P -> SDLScancode.SDL_SCANCODE_P;
-            case GLFW.GLFW_KEY_Q -> SDLScancode.SDL_SCANCODE_Q;
-            case GLFW.GLFW_KEY_R -> SDLScancode.SDL_SCANCODE_R;
-            case GLFW.GLFW_KEY_S -> SDLScancode.SDL_SCANCODE_S;
-            case GLFW.GLFW_KEY_T -> SDLScancode.SDL_SCANCODE_T;
-            case GLFW.GLFW_KEY_U -> SDLScancode.SDL_SCANCODE_U;
-            case GLFW.GLFW_KEY_V -> SDLScancode.SDL_SCANCODE_V;
-            case GLFW.GLFW_KEY_W -> SDLScancode.SDL_SCANCODE_W;
-            case GLFW.GLFW_KEY_X -> SDLScancode.SDL_SCANCODE_X;
-            case GLFW.GLFW_KEY_Y -> SDLScancode.SDL_SCANCODE_Y;
-            case GLFW.GLFW_KEY_Z -> SDLScancode.SDL_SCANCODE_Z;
-            case GLFW.GLFW_KEY_ESCAPE -> SDLScancode.SDL_SCANCODE_ESCAPE;
-            case GLFW.GLFW_KEY_ENTER -> SDLScancode.SDL_SCANCODE_RETURN;
-            case GLFW.GLFW_KEY_TAB -> SDLScancode.SDL_SCANCODE_TAB;
-            case GLFW.GLFW_KEY_BACKSPACE -> SDLScancode.SDL_SCANCODE_BACKSPACE;
-            case GLFW.GLFW_KEY_INSERT -> SDLScancode.SDL_SCANCODE_INSERT;
-            case GLFW.GLFW_KEY_DELETE -> SDLScancode.SDL_SCANCODE_DELETE;
-            case GLFW.GLFW_KEY_RIGHT -> SDLScancode.SDL_SCANCODE_RIGHT;
-            case GLFW.GLFW_KEY_LEFT -> SDLScancode.SDL_SCANCODE_LEFT;
-            case GLFW.GLFW_KEY_DOWN -> SDLScancode.SDL_SCANCODE_DOWN;
-            case GLFW.GLFW_KEY_UP -> SDLScancode.SDL_SCANCODE_UP;
-            case GLFW.GLFW_KEY_PAGE_UP -> SDLScancode.SDL_SCANCODE_PAGEUP;
-            case GLFW.GLFW_KEY_PAGE_DOWN -> SDLScancode.SDL_SCANCODE_PAGEDOWN;
-            case GLFW.GLFW_KEY_HOME -> SDLScancode.SDL_SCANCODE_HOME;
-            case GLFW.GLFW_KEY_END -> SDLScancode.SDL_SCANCODE_END;
-            case GLFW.GLFW_KEY_CAPS_LOCK -> SDLScancode.SDL_SCANCODE_CAPSLOCK;
-            case GLFW.GLFW_KEY_SCROLL_LOCK -> SDLScancode.SDL_SCANCODE_SCROLLLOCK;
-            case GLFW.GLFW_KEY_NUM_LOCK -> SDLScancode.SDL_SCANCODE_NUMLOCKCLEAR;
-            case GLFW.GLFW_KEY_PRINT_SCREEN -> SDLScancode.SDL_SCANCODE_PRINTSCREEN;
-            case GLFW.GLFW_KEY_PAUSE -> SDLScancode.SDL_SCANCODE_PAUSE;
-            case GLFW.GLFW_KEY_LEFT_SHIFT -> SDLScancode.SDL_SCANCODE_LSHIFT;
-            case GLFW.GLFW_KEY_RIGHT_SHIFT -> SDLScancode.SDL_SCANCODE_RSHIFT;
-            case GLFW.GLFW_KEY_LEFT_CONTROL -> SDLScancode.SDL_SCANCODE_LCTRL;
-            case GLFW.GLFW_KEY_RIGHT_CONTROL -> SDLScancode.SDL_SCANCODE_RCTRL;
-            case GLFW.GLFW_KEY_LEFT_ALT -> SDLScancode.SDL_SCANCODE_LALT;
-            case GLFW.GLFW_KEY_RIGHT_ALT -> SDLScancode.SDL_SCANCODE_RALT;
-            case GLFW.GLFW_KEY_LEFT_SUPER -> SDLScancode.SDL_SCANCODE_LGUI;
-            case GLFW.GLFW_KEY_RIGHT_SUPER -> SDLScancode.SDL_SCANCODE_RGUI;
-            case GLFW.GLFW_KEY_F1 -> SDLScancode.SDL_SCANCODE_F1;
-            case GLFW.GLFW_KEY_F2 -> SDLScancode.SDL_SCANCODE_F2;
-            case GLFW.GLFW_KEY_F3 -> SDLScancode.SDL_SCANCODE_F3;
-            case GLFW.GLFW_KEY_F4 -> SDLScancode.SDL_SCANCODE_F4;
-            case GLFW.GLFW_KEY_F5 -> SDLScancode.SDL_SCANCODE_F5;
-            case GLFW.GLFW_KEY_F6 -> SDLScancode.SDL_SCANCODE_F6;
-            case GLFW.GLFW_KEY_F7 -> SDLScancode.SDL_SCANCODE_F7;
-            case GLFW.GLFW_KEY_F8 -> SDLScancode.SDL_SCANCODE_F8;
-            case GLFW.GLFW_KEY_F9 -> SDLScancode.SDL_SCANCODE_F9;
-            case GLFW.GLFW_KEY_F10 -> SDLScancode.SDL_SCANCODE_F10;
-            case GLFW.GLFW_KEY_F11 -> SDLScancode.SDL_SCANCODE_F11;
-            case GLFW.GLFW_KEY_F12 -> SDLScancode.SDL_SCANCODE_F12;
-            case GLFW.GLFW_KEY_KP_0 -> SDLScancode.SDL_SCANCODE_KP_0;
-            case GLFW.GLFW_KEY_KP_1 -> SDLScancode.SDL_SCANCODE_KP_1;
-            case GLFW.GLFW_KEY_KP_2 -> SDLScancode.SDL_SCANCODE_KP_2;
-            case GLFW.GLFW_KEY_KP_3 -> SDLScancode.SDL_SCANCODE_KP_3;
-            case GLFW.GLFW_KEY_KP_4 -> SDLScancode.SDL_SCANCODE_KP_4;
-            case GLFW.GLFW_KEY_KP_5 -> SDLScancode.SDL_SCANCODE_KP_5;
-            case GLFW.GLFW_KEY_KP_6 -> SDLScancode.SDL_SCANCODE_KP_6;
-            case GLFW.GLFW_KEY_KP_7 -> SDLScancode.SDL_SCANCODE_KP_7;
-            case GLFW.GLFW_KEY_KP_8 -> SDLScancode.SDL_SCANCODE_KP_8;
-            case GLFW.GLFW_KEY_KP_9 -> SDLScancode.SDL_SCANCODE_KP_9;
-            case GLFW.GLFW_KEY_KP_DECIMAL -> SDLScancode.SDL_SCANCODE_KP_PERIOD;
-            case GLFW.GLFW_KEY_KP_DIVIDE -> SDLScancode.SDL_SCANCODE_KP_DIVIDE;
-            case GLFW.GLFW_KEY_KP_MULTIPLY -> SDLScancode.SDL_SCANCODE_KP_MULTIPLY;
-            case GLFW.GLFW_KEY_KP_SUBTRACT -> SDLScancode.SDL_SCANCODE_KP_MINUS;
-            case GLFW.GLFW_KEY_KP_ADD -> SDLScancode.SDL_SCANCODE_KP_PLUS;
-            case GLFW.GLFW_KEY_KP_ENTER -> SDLScancode.SDL_SCANCODE_KP_ENTER;
-            case GLFW.GLFW_KEY_KP_EQUAL -> SDLScancode.SDL_SCANCODE_KP_EQUALS;
-            case GLFW.GLFW_KEY_SEMICOLON -> SDLScancode.SDL_SCANCODE_SEMICOLON;
-            case GLFW.GLFW_KEY_EQUAL -> SDLScancode.SDL_SCANCODE_EQUALS;
-            case GLFW.GLFW_KEY_LEFT_BRACKET -> SDLScancode.SDL_SCANCODE_LEFTBRACKET;
-            case GLFW.GLFW_KEY_RIGHT_BRACKET -> SDLScancode.SDL_SCANCODE_RIGHTBRACKET;
-            case GLFW.GLFW_KEY_BACKSLASH -> SDLScancode.SDL_SCANCODE_BACKSLASH;
-            case GLFW.GLFW_KEY_GRAVE_ACCENT -> SDLScancode.SDL_SCANCODE_GRAVE;
-            default -> SDLScancode.SDL_SCANCODE_UNKNOWN;
-        };
+    /**
+     * Minecraft 26.3 already delivers SDL-based KeyEvent values. Preserve the
+     * original scancode/keycode/modifier tuple instead of converting through
+     * GLFW (which is no longer present in the 26.3 client runtime).
+     */
+    private static KeyEvent keyEvent(int key, int keycode, int modifiers) {
+        return new KeyEvent(key, keycode, modifiers);
     }
 
     public static void keyTyped(Object browser, char chr, int modifiers) {
