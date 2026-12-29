@@ -168,6 +168,8 @@ tasks.register("auditMsdfRuntimeAssets") {
     dependsOn tasks.named("processResources")
     doLast {
         def textureDir = layout.buildDirectory.dir("resources/main/assets/enough/textures/fonts/msdf").get().asFile
+        def descriptorDir = layout.buildDirectory.dir("resources/main/assets/enough/fonts/msdf").get().asFile
+        def jsonParser = new groovy.json.JsonSlurper()
         def atlasNames = [
                 "regular", "medium", "semibold", "bold", "extrabold",
                 "solar_icons", "hud_icons", "logo", "menu", "click_gui"
@@ -183,8 +185,17 @@ tasks.register("auditMsdfRuntimeAssets") {
                     || !metadataFile.getText("UTF-8").contains('"clamp":true')) {
                 throw new GradleException("MSDF texture must use blur and clamp: ${metadataFile}")
             }
+            def descriptor = new File(descriptorDir, atlasName + ".json")
+            if (!descriptor.isFile()) {
+                throw new GradleException("Missing MSDF descriptor: ${descriptor}")
+            }
+            def atlas = jsonParser.parse(descriptor).atlas
+            def image = javax.imageio.ImageIO.read(texture)
+            if (image == null || image.width != atlas.width || image.height != atlas.height) {
+                throw new GradleException("MSDF texture dimensions mismatch for ${atlasName}: expected ${atlas.width}x${atlas.height}")
+            }
         }
-        println("MSDF runtime texture audit passed: ${atlasNames.size()} atlases, PNG + blur/clamp metadata")
+        println("MSDF runtime texture audit passed: ${atlasNames.size()} descriptors, PNG dimensions, blur/clamp metadata")
     }
 }
 
