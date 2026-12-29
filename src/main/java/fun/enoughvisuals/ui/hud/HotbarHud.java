@@ -27,6 +27,10 @@ public final class HotbarHud extends HudElement {
 
     public final BooleanSetting itemPop = addSetting(new BooleanSetting(
             "Анимация предметов", "item_pop", "Плавное увеличение при выборе слота и получении предмета", true));
+    public final BooleanSetting smoothSelection = addSetting(new BooleanSetting(
+            "Плавная смена слота", "smooth_selection", "Пружинное перемещение рамки выбранного слота", true));
+    public final BooleanSetting selectionPulse = addSetting(new BooleanSetting(
+            "Пульсация выделения", "selection_pulse", "Мягкий световой пульс активной ячейки", true));
     public final BooleanSetting selectionGlow = addSetting(new BooleanSetting(
             "Подсветка выбранного слота", "selection_glow", "Серебристая подсветка выбранной ячейки", true));
     public final BooleanSetting showOffhand = addSetting(new BooleanSetting(
@@ -78,6 +82,8 @@ public final class HotbarHud extends HudElement {
     }
 
     public boolean itemPopEnabled() { return itemPop.get(); }
+    public boolean smoothSelectionEnabled() { return smoothSelection.get(); }
+    public boolean selectionPulseEnabled() { return selectionPulse.get(); }
     public boolean selectionGlowEnabled() { return selectionGlow.get(); }
     public boolean showOffhandEnabled() { return showOffhand.get(); }
     public boolean showAttackIndicatorEnabled() { return showAttackIndicator.get(); }
