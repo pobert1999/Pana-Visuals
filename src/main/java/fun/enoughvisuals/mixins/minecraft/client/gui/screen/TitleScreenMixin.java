@@ -1,4 +1,5 @@
 package fun.enoughvisuals.mixins.minecraft.client.gui.screen;
+import fun.enoughvisuals.utils.render.blur.GlassUtil;
 
 import fun.enoughvisuals.ui.mainmenu.MenuBackgroundManager;
 import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
@@ -25,7 +26,7 @@ public abstract class TitleScreenMixin {
         if (client == null || client.getWindow() == null) return;
 
         MenuBackgroundManager.initialize(client);
-        if (!CustomTheme.blurDisabled()) graphics.blurBeforeThisStratum();
+        GlassUtil.requestBackdropBlur(graphics);
         MenuBackgroundManager.drawSelectedBackground(graphics,
                 client.getWindow().getGuiScaledWidth(),
                 client.getWindow().getGuiScaledHeight());
