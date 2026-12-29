@@ -197,8 +197,10 @@ public final class ColorPickerPopup {
         float selectedAlpha = setting.hasAlpha() ? alphaValue : 1f;
         RenderUtil.drawRoundedRect(ctx, previewX, previewY, previewW, previewH, previewRadius,
                 RenderUtil.withAlpha(MenuScreen.INSET_BG, alpha));
+        // withAlpha expects an RGB value and applies its own alpha.
+        // Passing the ARGB value here multiplied the stored alpha twice.
         RenderUtil.drawRoundedRect(ctx, previewX, previewY, previewW, previewH, previewRadius,
-                RenderUtil.withAlpha(setting.get(), alpha * selectedAlpha));
+                RenderUtil.withAlpha(setting.get() & 0x00FFFFFF, alpha * selectedAlpha));
 
         int accent = CustomTheme.guiAccent();
         RenderUtil.drawRoundedRect(ctx, themeX, themeY, themeW, themeH, 4f * scale,

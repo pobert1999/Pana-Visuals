@@ -57,6 +57,14 @@ final class VisualFeatureRegressionTest {
     }
 
     @Test
+    void colorPickerPreviewAppliesStoredAlphaExactlyOnce() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "ui/clickgui/components/ColorPickerPopup.java"));
+        assertTrue(source.contains("RenderUtil.withAlpha(setting.get() & 0x00FFFFFF, alpha * selectedAlpha)"));
+        assertFalse(source.contains("RenderUtil.withAlpha(setting.get(), alpha * selectedAlpha)"));
+    }
+
+    @Test
     void itemLightShowsItemsByDefaultWhenItsSelectionListIsEmpty() throws IOException {
         String source = Files.readString(JAVA.resolve(
                 "systems/modules/modules/visual/ItemLight.java"));
