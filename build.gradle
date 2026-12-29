@@ -237,11 +237,16 @@ tasks.register("auditColorPlusPostEffects") {
                 }
                 def values = pass.uniforms?.ColorPlusConfig
                 def uniformNames = ["Primary", "Secondary", "Lift", "GammaRgb", "Gain"]
-                if (!(values instanceof List) || values.size() != uniformNames.size()
-                        || values.withIndex().any { value, index ->
-                            value.name != uniformNames[index] || value.type != "vec4"
-                                    || !(value.value instanceof List) || value.value.size() != 4
-                        }) {
+                def validUniforms = values instanceof List && values.size() == uniformNames.size()
+                if (validUniforms) {
+                    values.eachWithIndex { value, index ->
+                        if (value.name != uniformNames[index] || value.type != "vec4"
+                                || !(value.value instanceof List) || value.value.size() != 4) {
+                            validUniforms = false
+                        }
+                    }
+                }
+                if (!validUniforms) {
                     throw new GradleException("ColorPlus uniform block must contain five named vec4 values: ${effectFile}")
                 }
             }
