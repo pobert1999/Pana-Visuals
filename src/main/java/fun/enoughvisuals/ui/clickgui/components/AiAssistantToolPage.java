@@ -44,11 +44,11 @@ public final class AiAssistantToolPage {
   float cy=fy+fh+6*s,py=y+h-31*s;
   GlassUtil.drawLiquidGlassPanel(g,x+7*s,cy,w-14*s,py-cy-5*s,6*s,MenuScreen.INSET_BG&0xFFFFFF,.84f*a,0,.2f*a);
   int end=Math.max(0,messages.size()-scroll),from=Math.max(0,end-5);
-  float maxTextWidth=w-30*s,lineHeight=8*s;
-  int lineLimit=Math.max(1,(int)((py+maxH-cy)/lineHeight)),drawn=0;
+  float maxTextWidth=w-30*s,lineHeight=8*s,messageTop=cy+6*s,messageBottom=py-10*s;
+  int lineLimit=Math.max(1,(int)((messageBottom-messageTop)/lineHeight)),drawn=0;
   for(int i=from;i<end&&drawn<lineLimit;i++){
    List<String> wrapped=wrap(messages.get(i),maxTextWidth,5.6f*s);
-   for(String line:wrapped){if(drawn>=lineLimit)break;draw(g,line,x+13*s,cy+drawn*lineHeight,5.6f*s,MenuScreen.TEXT_GRAY,a);drawn++;}
+   for(String line:wrapped){if(drawn>=lineLimit)break;draw(g,line,x+13*s,messageTop+drawn*lineHeight,5.6f*s,MenuScreen.TEXT_GRAY,a);drawn++;}
   }
   if(theme!=null){apply=new Hit(x+w-87*s,cy+3*s,76*s,16*s);button(g,apply,"Применить тему",a);}
   else apply=null;
@@ -106,7 +106,7 @@ public final class AiAssistantToolPage {
  private void trimHistory(){while(history.size()>12)history.remove(0);}
  private void parse(String answer){
   String message=answer;
-  try{JsonObject j=JsonParser.parseString(answer).getAsJsonObject();if(j.has("message"))message=j.get("message").getAsString();if("theme".equals(j.has("kind")?j.get("kind").getAsString():"")&&j.has("theme"))theme=j.getAsJsonObject("theme").deepCopy();}catch(Exception ignored){}
+  try{String json=answer==null?"":answer.trim();if(json.startsWith("```")){int first=json.indexOf((char)10),last=json.lastIndexOf("```");if(first>=0&&last>first)json=json.substring(first+1,last).trim();}JsonObject j=JsonParser.parseString(json).getAsJsonObject();if(j.has("message"))message=j.get("message").getAsString();if("theme".equals(j.has("kind")?j.get("kind").getAsString():"")&&j.has("theme"))theme=j.getAsJsonObject("theme").deepCopy();}catch(Exception ignored){}
   addMessage("AI: "+message);status=theme==null?"Ответ получен.":"Подготовлен стиль — нажми «Применить тему».";
  }
  private void applyTheme(){
