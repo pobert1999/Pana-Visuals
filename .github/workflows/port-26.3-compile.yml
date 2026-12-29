@@ -10,6 +10,7 @@ on:
       - "src/main/java/**"
       - "src/main/resources/**"
       - "src/test/java/**"
+      - "BETA-TESTING-26.3.md"
       - "build.gradle"
       - "gradle.properties"
       - "gradle/wrapper/gradle-wrapper.properties"
