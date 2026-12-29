@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * behind the normal HUD. This avoids the removed immediate framebuffer path.
  */
 @Register(name = "MotionBlur", id = "motion_blur",
-        description = "Кинематографичное размытие при движении камеры", category = Category.VISUAL)
+        description = "Лёгкий шлейф движения камеры на основе предыдущего кадра, без полноценного motion-vector blur", category = Category.VISUAL)
 public final class MotionBlur extends Module {
     private static MotionBlur INSTANCE;
     private static final Identifier HISTORY_TEXTURE =
