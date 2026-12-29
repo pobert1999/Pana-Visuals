@@ -294,20 +294,18 @@ public final class CustomFontRenderer {
     }
 
     private static MsdfAtlas getAtlas(FontWeight weight) {
-        if (!initialized && !failedInit) init();
-        if (!initialized) return null;
+        if (!initialized) init();
 
         FontWeight safe = safeWeight(weight);
         MsdfAtlas atlas = ATLASES.get(safe);
-        return atlas != null ? atlas : ATLASES.get(FontWeight.REGULAR);
+        if (atlas != null) return atlas;
+
+        // A missing icon atlas must never silently use the regular text atlas:
+        // the font's question mark or arbitrary glyphs can look like broken UI icons.
+        if (isIconAtlas(safe)) return null;
+        return ATLASES.get(FontWeight.REGULAR);
     }
 
-    /**
-     * Resolve/compile this atlas pipeline before recording glyph quads.
-     * RenderSystem's 26.3 pipeline cache compiles custom pipelines on demand.
-     * Doing this during extraction lets us fall back before the GUI frame is
-     * submitted if a driver or shader compiler rejects the custom shader.
-     */
     private static boolean ensurePipelineReady(MsdfAtlas atlas) {
         if (atlas.pipelineBroken) return false;
         try {
