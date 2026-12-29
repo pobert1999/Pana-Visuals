@@ -145,7 +145,6 @@ public final class CustomHotbarRenderer {
 
     private static void drawSlot(GuiGraphicsExtractor context, float x, float y,
                                  float slot, float radius, float alpha) {
-        HudDesign.drawRounderPanel(context, x, y, slot, slot, radius, alpha * 0.22f);
         HudDesign.drawItemSlot(context, x, y, slot, alpha, true);
     }
 
