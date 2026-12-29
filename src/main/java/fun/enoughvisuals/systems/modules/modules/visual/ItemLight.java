@@ -35,7 +35,7 @@ public class ItemLight extends Module {
 
     private static ItemLight INSTANCE;
 
-    public final BooleanSetting showAll = add(new BooleanSetting("Показать все", "show_all", "Показывать все предметы", false));
+    public final BooleanSetting showAll = add(new BooleanSetting("Показать все", "show_all", "Показывать все предметы", true));
 
     public final MultiItemSelectSetting selectedItems = add(new MultiItemSelectSetting("Предметы", "items", "Выбранные предметы", new HashSet<>()) {
         @Override

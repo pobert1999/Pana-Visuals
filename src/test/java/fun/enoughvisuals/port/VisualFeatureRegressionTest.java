@@ -48,6 +48,24 @@ final class VisualFeatureRegressionTest {
     }
 
     @Test
+    void itemLightShowsItemsByDefaultWhenItsSelectionListIsEmpty() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/ItemLight.java"));
+        assertTrue(source.contains("new BooleanSetting(\"Показать все\", \"show_all\", \"Показывать все предметы\", true)"));
+    }
+
+    @Test
+    void targetEspUsesTheCompleteLineVertexContractWithoutPerEdgeAllocation() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/TargetESP.java"));
+        assertTrue(source.contains(".setNormal(0.0f, 1.0f, 0.0f)"));
+        assertTrue(source.contains(".setLineWidth(1.5f)"));
+        assertTrue(source.contains("private static void emitBox"));
+        assertFalse(source.contains("new ArrayList<>(12)"));
+        assertFalse(source.contains("new Segment("));
+    }
+
+    @Test
     void swingAnimationDoesNotApplyTheVanillaItemArmBaseTranslationTwice() throws IOException {
         String source = Files.readString(JAVA.resolve(
                 "systems/modules/modules/visual/SwingAnimation.java"));
