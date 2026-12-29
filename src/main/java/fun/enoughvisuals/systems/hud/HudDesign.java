@@ -74,7 +74,7 @@ public final class HudDesign {
                                        float radius, int color) {
         float previous = RenderUtil.pushSquircleExponent(ROUNDER_HUD_EXPONENT);
         try {
-            RenderUtil.drawRoundedRect(ctx, x, y, width, height, radius, color);
+            RenderUtil.drawRoundedRectAntialiased(ctx, x, y, width, height, radius, color);
         } finally {
             RenderUtil.restoreSquircleExponent(previous);
         }
@@ -86,7 +86,7 @@ public final class HudDesign {
                                        int color) {
         float previous = RenderUtil.pushSquircleExponent(ROUNDER_HUD_EXPONENT);
         try {
-            RenderUtil.drawRoundedRect(ctx, x, y, width, height,
+            RenderUtil.drawRoundedRectAntialiased(ctx, x, y, width, height,
                     topLeft, topRight, bottomRight, bottomLeft, color);
         } finally {
             RenderUtil.restoreSquircleExponent(previous);
@@ -135,7 +135,7 @@ public final class HudDesign {
         try {
             GlassUtil.drawGlassPanel(ctx, x, y, style.size(), style.size(), style.radius(),
                     ITEM_SLOT_COLOR, style.glassTintAlpha(), style.blurAlpha());
-            RenderUtil.drawRoundedRect(ctx,
+            RenderUtil.drawRoundedRectAntialiased(ctx,
                     x, y, style.size(), style.size(), style.radius(),
                     RenderUtil.withAlpha(ITEM_SLOT_COLOR, style.insetAlpha()));
             if (outline) {
