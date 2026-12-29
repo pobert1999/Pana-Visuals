@@ -35,11 +35,22 @@ loom {
 repositories {
     mavenCentral()
     maven { url 'https://jitpack.io' }
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
+    }
 }
 
 // JitPack publishes the v1.0.5 tag as the root artifact.
 def funtimeEventsSdk = "com.github.Rizzener:FunTimeEventsSDK:v1.0.5"
 def discordPresence = "com.github.CrashSystemZ:jDRPC:v1.0.0"
+// MCEF Modern has a Fabric/Minecraft 26.3 release and exposes a GPU-texture API
+// compatible with RenderPearl. Embed the mod so WebPanels does not depend on
+// users installing a second library mod manually.
+def mcefModern = "maven.modrinth:YJFfu5pH:rvRKYtFe"
 
 // These two bundled libraries are still from the 1.21.4 build. They are
 // compile-only during the initial 26.3 port and are deliberately NOT packaged
@@ -57,6 +68,9 @@ dependencies {
 
     implementation discordPresence
     include discordPresence
+
+    implementation mcefModern
+    include mcefModern
 
     compileOnly files(pulseCosmeticsRuntimeJar)
     compileOnly files(mcefRuntimeJar)
