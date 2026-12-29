@@ -23,15 +23,14 @@ public abstract class TooltipRenderUtilMixin {
         }
 
         float alpha = CustomTheme.tooltipOpacity();
-        float padding = 2.5f;
         float radius = Math.max(3f, Math.min(6f, height * 0.18f));
         GlassUtil.drawLiquidGlassPanel(context,
-                x - padding, y - padding,
-                width + padding * 2f, height + padding * 2f,
+                x - 12f, y - 12f,
+                width + 24f, height + 24f,
                 radius, 0x101720, alpha * 0.98f, 0f, alpha * 0.78f);
         RenderUtil.drawRoundedOutline(context,
-                x - padding, y - padding,
-                width + padding * 2f, height + padding * 2f,
+                x - 12f, y - 12f,
+                width + 24f, height + 24f,
                 radius, 0.65f,
                 RenderUtil.withAlpha(0xFFE0E7EF, alpha * 0.30f));
         ci.cancel();
