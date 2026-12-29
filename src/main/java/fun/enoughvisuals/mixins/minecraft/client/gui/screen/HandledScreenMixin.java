@@ -1,6 +1,7 @@
 package fun.enoughvisuals.mixins.minecraft.client.gui.screen;
 
 import fun.enoughvisuals.systems.modules.modules.utils.LockSlot;
+import fun.enoughvisuals.ui.screen.ContainerScreenStyle;
 import fun.enoughvisuals.systems.modules.modules.visual.Cooldowns;
 import fun.enoughvisuals.systems.modules.modules.visual.MouseParticles;
 import net.minecraft.client.Minecraft;
@@ -24,7 +25,9 @@ public abstract class HandledScreenMixin {
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void enough$renderCooldowns(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        Cooldowns.renderInventoryOverlay(context, delta, (AbstractContainerScreen<?>) (Object) this);
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
+        ContainerScreenStyle.renderFrame(context, screen);
+        Cooldowns.renderInventoryOverlay(context, delta, screen);
         MouseParticles.renderScreen(context, mouseX, mouseY, delta);
     }
 
@@ -86,6 +89,7 @@ public abstract class HandledScreenMixin {
                 }
             }
         }
+        ContainerScreenStyle.renderSlot(context, slot.x, slot.y, slot == hoveredSlot);
     }
 
     @Inject(method = "extractTooltip", at = @At("HEAD"), cancellable = true)
