@@ -83,7 +83,7 @@ public class MenuScreen extends Screen {
     private static final float NAV_CATEGORY_Y = 50f;
     private static final float NAV_TOOLS_Y = 139f;
     private static final float NAV_ROW_H = 25f;
-    private static final float NAV_TOOL_ROW_H = 21f;
+    private static final float NAV_TOOL_ROW_H = 19f;
     private static final long OPEN_MS = 320L;
     private static final long CLOSE_MS = 240L;
     private static final long CARD_STAGGER_MS = 34L;
