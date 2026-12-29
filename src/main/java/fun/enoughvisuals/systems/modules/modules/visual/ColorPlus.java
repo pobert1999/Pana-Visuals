@@ -8,13 +8,13 @@ import fun.enoughvisuals.systems.modules.settings.ModeSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import net.minecraft.client.Minecraft;
 
-@Register(name = "ColorPlus", id = "color_plus", description = "Кинематографичная цветокоррекция", category = Category.VISUAL)
+@Register(name = "ColorPlus", id = "color_plus", description = "Цветокоррекция временно отключена на Minecraft 26.3: GPU render-graph порт ещё не готов", category = Category.VISUAL)
 public final class ColorPlus extends Module {
     private static ColorPlus INSTANCE;
 
-    public final ModeSetting preset = add(new ModeSetting("Пресет", "preset", "", "Cinematic",
+    public final ModeSetting preset = add(new ModeSetting("Пресет (неактивно)", "preset", "Будет применяться после переноса ColorPlus на GPU texture views", "Cinematic",
             "Cinematic", "Vibrant", "Natural", "Sunny Field", "Urban Rain", "Sunset", "Frost", "Teal-Orange", "Vintage", "Neon Night", "Custom"));
-    public final SliderSetting strength = add(new SliderSetting("Сила эффекта", "strength", "", 1.0, 0.0, 1.0, 0.01));
+    public final SliderSetting strength = add(new SliderSetting("Сила эффекта (неактивно)", "strength", "Эффект временно недоступен на 26.3", 1.0, 0.0, 1.0, 0.01));
     public final BooleanSetting cas = add(new BooleanSetting("Резкость (CAS)", "cas", "", true));
     public final SliderSetting exposure = add(new SliderSetting("Экспозиция", "exposure", "", 0.0, -0.5, 0.5, 0.01));
     public final SliderSetting contrast = add(new SliderSetting("Контраст", "contrast", "", 0.0, -0.5, 0.5, 0.01));
@@ -27,7 +27,22 @@ public final class ColorPlus extends Module {
     public final SliderSetting sharpness = add(new SliderSetting("Сила резкости", "sharpness", "", 0.0, -0.3, 0.3, 0.01));
     public final SliderSetting vignette = add(new SliderSetting("Виньетка", "vignette", "", 0.0, -0.3, 0.3, 0.01));
 
-    public ColorPlus() { INSTANCE = this; }
+    public ColorPlus() {
+        INSTANCE = this;
+        preset.setVisible(false);
+        strength.setVisible(false);
+        cas.setVisible(false);
+        exposure.setVisible(false);
+        contrast.setVisible(false);
+        saturation.setVisible(false);
+        vibrance.setVisible(false);
+        gamma.setVisible(false);
+        temperature.setVisible(false);
+        tint.setVisible(false);
+        bloom.setVisible(false);
+        sharpness.setVisible(false);
+        vignette.setVisible(false);
+    }
     public static ColorPlus active() { return INSTANCE != null && INSTANCE.isEnabled() ? INSTANCE : null; }
     public float strength() { return strength.get().floatValue(); }
 
