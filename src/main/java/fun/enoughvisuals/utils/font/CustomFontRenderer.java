@@ -332,8 +332,18 @@ public final class CustomFontRenderer {
         if (value.isEmpty()) return;
 
         MsdfAtlas atlas = getAtlas(weight);
-        if (atlas == null || !ensurePipelineReady(atlas)) {
-            drawVanillaFallback(ctx, value, x, y, size, color, shadow);
+        if (atlas == null) {
+            if (!isIconAtlas(weight)) {
+                drawVanillaFallback(ctx, value, x, y, size, color, shadow);
+            }
+            return;
+        }
+        if (!ensurePipelineReady(atlas)) {
+            // Unicode private-use icon glyphs have no vanilla fallback. Drawing
+            // them through the default font creates tofu squares and pixel noise.
+            if (!atlas.iconAtlas) {
+                drawVanillaFallback(ctx, value, x, y, size, color, shadow);
+            }
             return;
         }
 
