@@ -90,8 +90,16 @@ public final class EffectsHud extends HudElement {
             HudListAnimator.Row last = animatedRows.get(animatedRows.size() - 1);
             targetH = FIGMA_BASE_HEIGHT * u + last.position();
         }
+
+        float viewportHeight = HudElement.hudScreenHeight();
+        float maxHeight = Math.max(collapsedH, viewportHeight - 12f);
+        targetH = Math.min(targetH, maxHeight);
         setWidth(HudMotion.damp(getWidth(), FIGMA_WIDTH * u, 0.22f, frameDelta));
         setHeight(HudMotion.damp(getHeight(), targetH, 0.22f, frameDelta));
+        float maxY = Math.max(6f, viewportHeight - getHeight() - 6f);
+        setY(Math.max(6f, Math.min(getY(), maxY)));
+        float maxX = Math.max(6f, HudElement.hudScreenWidth() - getWidth() - 6f);
+        setX(Math.max(6f, Math.min(getX(), maxX)));
         setContentVisibleTarget(hasRows || getHeight() > collapsedH + 0.6f * u);
     }
 
@@ -104,7 +112,7 @@ public final class EffectsHud extends HudElement {
         float u = s / FIGMA_TO_HUD;
 
         HudDesign.drawRounderPanel(ctx, x, y, w, h, 23f * u, alpha);
-        RenderUtil.enableScissor(x, y, w, h);
+        ctx.enableScissor(Math.round(x), Math.round(y), Math.round(x + w), Math.round(y + h));
         CustomFontRenderer.drawText(ctx, HudIcons.FLASK, x + 17f * u, y + 8f * u,
                 26f * u, RenderUtil.withAlpha(HudDesign.accent(), alpha), FontWeight.HUD_ICONS);
         CustomFontRenderer.drawText(ctx, ClientLanguage.text("ui.hud.effects", "Эффекты"), x + 51f * u, y + 11f * u,
@@ -161,7 +169,7 @@ public final class EffectsHud extends HudElement {
                         semanticColor, FontWeight.MEDIUM);
             }
         }
-        RenderUtil.disableScissor();
+        ctx.disableScissor();
     }
 
     private static int sortDuration(MobEffectInstance effect) {
