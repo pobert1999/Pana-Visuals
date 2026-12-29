@@ -94,7 +94,7 @@ public final class CooldownsHud extends HudElement {
         float u = s / FIGMA_TO_HUD;
 
         HudDesign.drawRounderPanel(ctx, x, y, w, h, 23f * u, alpha);
-        RenderUtil.enableScissor(x, y, w, h);
+        ctx.enableScissor(Math.round(x), Math.round(y), Math.round(x + w), Math.round(y + h));
         CustomFontRenderer.drawText(ctx, HudIcons.CLOCK, x + 17f * u, y + 8f * u,
                 25f * u, RenderUtil.withAlpha(HudDesign.accent(), alpha), FontWeight.HUD_ICONS);
         CustomFontRenderer.drawText(ctx, ClientLanguage.text("settings.hud.cooldowns.name", "Кулдауны"),
@@ -138,7 +138,7 @@ public final class CooldownsHud extends HudElement {
             }
         }
 
-        RenderUtil.disableScissor();
+        ctx.disableScissor();
     }
 
     private static void drawItem(GuiGraphicsExtractor ctx, ItemStack stack, float x, float y, float size, float alpha) {
