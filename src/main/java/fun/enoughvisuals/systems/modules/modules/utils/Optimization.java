@@ -13,9 +13,9 @@ import net.minecraft.client.OptionInstance;
 import net.minecraft.server.level.ParticleStatus;
 
 @Register(
-        name = "Optimization",
+        name = "Оптимизация",
         id = "optimization",
-        description = "Комплексная оптимизация клиента и плавности кадров",
+        description = "Настройки производительности клиента и графики",
         category = Category.UTILS
 )
 public final class Optimization extends Module {
@@ -44,7 +44,7 @@ public final class Optimization extends Module {
             "Дистанция сущностей", "entity_distance", "Множитель встроенной дистанции сущностей",
             50, 50, 100, 5, "%"));
     public final BooleanSetting threadBoost = add(new BooleanSetting(
-            "Приоритет потоков", "thread_boost", "Повышает приоритет render и chunk-worker потоков", true));
+            "Приоритет потоков", "thread_boost", "Необязательная настройка приоритета потоков рендеринга и чанков", false));
 
     private Integer originalViewDistance;
     private Boolean originalAo;
