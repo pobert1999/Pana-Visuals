@@ -68,6 +68,44 @@ public final class Optimization extends Module {
         entityDistance.visibleWhen(minecraftSettings::get);
         particleDistance.visibleWhen(limitParticles::get);
         particleCap.visibleWhen(limitParticles::get);
+
+        // Apply settings as soon as the user changes them in ClickGUI rather
+        // than leaving the previous state active until the next periodic tick.
+        minecraftSettings.onChange((oldValue, newValue) -> {
+            if (!isEnabled()) return;
+            if (newValue) {
+                captureOriginalOptions();
+                applyMinecraftSettings();
+                if (threadBoost.get()) tuneWorkerThreads();
+            } else {
+                restoreOptions();
+            }
+        });
+        fastGraphics.onChange((oldValue, newValue) -> {
+            if (!isEnabled() || !minecraftSettings.get()) return;
+            if (!newValue) restoreFastGraphicsSettings();
+            else captureOriginalOptions();
+            applyMinecraftSettings();
+        });
+        minimalParticles.onChange((oldValue, newValue) -> {
+            if (!isEnabled() || !minecraftSettings.get()) return;
+            if (!newValue && originalParticlesMode != null && mc.options != null) {
+                mc.options.particles().set(originalParticlesMode);
+            } else if (newValue) {
+                applyMinecraftSettings();
+            }
+        });
+        chunkDistance.onChange((oldValue, newValue) -> {
+            if (isEnabled() && minecraftSettings.get()) applyMinecraftSettings();
+        });
+        entityDistance.onChange((oldValue, newValue) -> {
+            if (isEnabled() && minecraftSettings.get()) applyMinecraftSettings();
+        });
+        threadBoost.onChange((oldValue, newValue) -> {
+            if (!isEnabled()) return;
+            if (newValue) tuneWorkerThreads();
+            else restoreThreadPriorities();
+        });
     }
 
     @Override
@@ -152,6 +190,17 @@ public final class Optimization extends Module {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static void restorePresetOption(OptionInstance option, Object value) {
         option.set(value);
+    }
+
+    private void restoreFastGraphicsSettings() {
+        if (mc.options == null) return;
+        if (originalGraphicsPreset != null) {
+            mc.options.graphicsPreset().set(originalGraphicsPreset);
+        }
+        for (Map.Entry<OptionInstance<?>, Object> entry : originalPresetOptions.entrySet()) {
+            restorePresetOption(entry.getKey(), entry.getValue());
+        }
+        if (originalAo != null) mc.options.ambientOcclusion().set(originalAo);
     }
 
     private void applyMinecraftSettings() {
