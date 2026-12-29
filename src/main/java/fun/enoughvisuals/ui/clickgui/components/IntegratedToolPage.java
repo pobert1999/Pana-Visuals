@@ -706,7 +706,7 @@ public final class IntegratedToolPage {
     public boolean mouseClicked(float mouseX, float mouseY, int button) {
         if (!hit(mouseX, mouseY, x, y, width, height)) return false;
         if (type == Type.AI_ASSISTANT) return aiAssistantPage.mouseClicked(mouseX, mouseY, button);
-        if (type == Type.COSMETICS return cosmeticsPage.mouseClicked(mouseX, mouseY, button);
+        if (type == Type.COSMETICS) return cosmeticsPage.mouseClicked(mouseX, mouseY, button);
         if (type == Type.EVENTS) return eventsPage.mouseClicked(mouseX, mouseY, button);
         if (type == Type.MACROS && macroBinding) {
             state().macroKey = BindKeyUtil.mouseButtonToCode(button);
@@ -802,7 +802,7 @@ public final class IntegratedToolPage {
 
     public boolean mouseScrolled(float mouseX, float mouseY, double amount) {
         if (type == Type.AI_ASSISTANT) return aiAssistantPage.mouseScrolled(mouseX, mouseY, amount);
-        if (type == Type.COSMETICS return cosmeticsPage.mouseScrolled(mouseX, mouseY, amount);
+        if (type == Type.COSMETICS) return cosmeticsPage.mouseScrolled(mouseX, mouseY, amount);
         if (type == Type.EVENTS) return eventsPage.mouseScrolled(mouseX, mouseY, amount);
         if (!hit(mouseX, mouseY, listX, listY, listW, listH) || listMaxScroll <= 0f) return false;
         listScrollTarget += (float) amount * 20f * scale;
@@ -844,7 +844,7 @@ public final class IntegratedToolPage {
 
     public boolean charTyped(char chr) {
         if (type == Type.AI_ASSISTANT) return aiAssistantPage.charTyped(chr);
-        if (focusedInput == null return false;
+        if (focusedInput == null) return false;
         if (!Character.isISOControl(chr) && focusedInput.value.length() < focusedInput.maxLength) {
             focusedInput.value += chr;
             focusedInput.typedIndex = focusedInput.value.length() - 1;
