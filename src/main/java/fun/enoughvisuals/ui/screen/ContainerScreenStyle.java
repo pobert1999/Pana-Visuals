@@ -103,20 +103,17 @@ public final class ContainerScreenStyle {
         float height = accessor.enough$getImageHeight();
         if (width <= 0f || height <= 0f) return;
 
-        float screenFactor = screen instanceof InventoryScreen ? 0.10f
-                : screen instanceof CreativeModeInventoryScreen ? 0.14f : 0.22f;
+        // Complex screens keep their vanilla player preview, tabs, progress,
+        // recipes and rename controls. Add a low-opacity glass layer above
+        // their background rather than replacing those specialized elements.
+        float screenFactor = screen instanceof InventoryScreen ? 0.18f
+                : screen instanceof CreativeModeInventoryScreen ? 0.20f : 0.24f;
         float alpha = CustomTheme.containerOpacity() * appearance(screen);
         if (alpha <= 0.002f) return;
 
-        RenderUtil.drawRoundedRectAntialiased(context, x - 1f, y - 1f,
+        GlassUtil.drawLiquidGlassPanel(context, x - 1f, y - 1f,
                 width + 2f, height + 2f, 8.5f,
-                RenderUtil.withAlpha(0xFF101720, alpha * screenFactor));
-        RenderUtil.drawRoundedOutline(context, x - 1.3f, y - 1.3f,
-                width + 2.6f, height + 2.6f, 8.5f, 0.75f,
-                RenderUtil.withAlpha(0xFFDCE4ED, alpha * 0.34f));
-        RenderUtil.drawRoundedRect(context, x + width * 0.60f, y + 0.6f,
-                Math.min(42f, width * 0.24f), 0.58f, 0.29f,
-                RenderUtil.withAlpha(0xFFF5F8FC, alpha * 0.20f));
+                0x101A26, alpha * screenFactor, 0f, alpha * 0.44f);
     }
 
     public static void renderFrame(GuiGraphicsExtractor context, AbstractContainerScreen<?> screen) {
