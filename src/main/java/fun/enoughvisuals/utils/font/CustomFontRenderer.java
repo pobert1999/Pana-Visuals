@@ -121,26 +121,33 @@ public final class CustomFontRenderer {
     }
 
     public static synchronized void init() {
-        if (initialized || failedInit) return;
+        if (initialized) return;
 
-        Map<FontWeight, MsdfAtlas> loaded = new EnumMap<>(FontWeight.class);
-        try {
-            for (FontWeight weight : FontWeight.values()) {
+        ATLASES.clear();
+        int loadedCount = 0;
+        for (FontWeight weight : FontWeight.values()) {
+            try {
                 MsdfAtlas atlas = loadAtlas(weight);
                 if (atlas == null) {
-                    throw new IllegalStateException("Missing MSDF atlas: " + weight.atlasName);
+                    LOGGER.warn("MSDF atlas '{}' is unavailable; only this atlas will use vanilla fallback",
+                            weight.atlasName);
+                    continue;
                 }
-                loaded.put(weight, atlas);
+                ATLASES.put(weight, atlas);
+                loadedCount++;
+            } catch (Exception exception) {
+                LOGGER.error("MSDF atlas '{}' failed to load; continuing with the remaining atlases",
+                        weight.atlasName, exception);
             }
+        }
 
-            ATLASES.clear();
-            ATLASES.putAll(loaded);
-            initialized = true;
-            LOGGER.info("Loaded {} MSDF/MTSDF atlases for the 26.3 GUI pipeline", ATLASES.size());
-        } catch (Exception exception) {
-            ATLASES.clear();
-            failedInit = true;
-            LOGGER.error("MSDF font initialization failed; vanilla text fallback will be used", exception);
+        initialized = true;
+        failedInit = loadedCount == 0;
+        if (loadedCount == 0) {
+            LOGGER.error("No MSDF/MTSDF atlases could be loaded; vanilla text fallback will be used");
+        } else {
+            LOGGER.info("Loaded {}/{} MSDF/MTSDF atlases for the 26.3 GUI pipeline",
+                    loadedCount, FontWeight.values().length);
         }
     }
 
