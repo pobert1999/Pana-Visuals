@@ -14,7 +14,6 @@ import net.minecraft.client.gui.screens.inventory.DispenserScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.gui.screens.inventory.ItemCombinerScreen;
 import net.minecraft.client.gui.screens.inventory.LoomScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
@@ -52,8 +51,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         MerchantScreen.class,
         SmithingScreen.class,
         StonecutterScreen.class,
-        AbstractFurnaceScreen.class,
-        ItemCombinerScreen.class
+        AbstractFurnaceScreen.class
 })
 public abstract class ContainerScreenBackgroundMixin {
     @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true, require = 0)
