@@ -219,7 +219,7 @@ public final class NotificationHud extends HudElement {
                                     float width, float height, int color) {
         float previous = RenderUtil.pushSquircleExponent(2f);
         try {
-            RenderUtil.drawRoundedRect(ctx, x, y, width, height, height * 0.5f, color);
+            RenderUtil.drawRoundedRectAntialiased(ctx, x, y, width, height, height * 0.5f, color);
         } finally {
             RenderUtil.restoreSquircleExponent(previous);
         }
