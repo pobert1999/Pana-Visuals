@@ -23,15 +23,6 @@ public abstract class HandledScreenMixin {
     @Shadow
     protected Slot hoveredSlot;
 
-    @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true, require = 0)
-    private void enough$replaceContainerBackground(GuiGraphicsExtractor context, int mouseX,
-                                                     int mouseY, float delta, CallbackInfo ci) {
-        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
-        if (ContainerScreenStyle.replaceBackground(context, screen)) {
-            ci.cancel();
-        }
-    }
-
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void enough$renderCooldowns(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
@@ -54,6 +45,14 @@ public abstract class HandledScreenMixin {
                 cir.setReturnValue(true); // Отменяем ванильный клик
             }
         }
+    }
+
+    @Inject(method = "extractSlot", at = @At("HEAD"))
+    private void enough$drawGlassSlotBackground(GuiGraphicsExtractor context, Slot slot,
+                                                 int mouseX, int mouseY, CallbackInfo ci) {
+        ContainerScreenStyle.renderSlotBackground(context,
+                (AbstractContainerScreen<?>) (Object) this,
+                slot.x, slot.y, slot == hoveredSlot);
     }
 
     // Рисуем красный оверлей на заблокированных слотах
