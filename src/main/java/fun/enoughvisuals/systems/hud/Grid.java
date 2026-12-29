@@ -9,7 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Magnetic HUD guides ported from expensive-latest's SnapManager. */
 public final class Grid {
-    private static final float threshold = 5.5f;
+    private static final float SNAP_THRESHOLD = 5.5f;
     private static final float GUIDE_WIDTH = 1f;
     private static final int GUIDE_COLOR = 0xFFFFFFFF;
 
