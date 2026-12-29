@@ -90,6 +90,15 @@ final class VisualFeatureRegressionTest {
     }
 
     @Test
+    void jumpCircleIsRenderedByOnlyOneWorldSubmitCallback() throws IOException {
+        String module = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/JumpCircle.java"));
+        String core = Files.readString(JAVA.resolve("EnoughCore.java"));
+        assertFalse(module.contains("LevelRenderEvents.COLLECT_SUBMITS.register"));
+        assertTrue(core.contains("safeRender(\"jump-circle\", () -> JumpCircle.renderInWorld(context))"));
+    }
+
+    @Test
     void crosshairCirclesUseSubpixelCoverageInsteadOfIntegerSteppedSegments() throws IOException {
         String source = Files.readString(JAVA.resolve("utils/render/RenderUtil.java"));
         assertTrue(source.contains("private static void drawSupersampledRing"));
