@@ -310,9 +310,12 @@ public class MenuScreen extends Screen {
         String query = searchQuery.trim().toLowerCase(Locale.ROOT);
         for (Module module : cardCache.keySet()) {
             if (!query.isEmpty()) {
-                String name = module.getName().toLowerCase(Locale.ROOT);
-                String description = module.getDescription().toLowerCase(Locale.ROOT);
-                if (name.contains(query) || description.contains(query)) selected.add(module);
+                if (ModuleSearchMatcher.matches(query,
+                        module.getName(), module.getRawName(),
+                        module.getDescription(), module.getRawDescription(),
+                        module.getId(), module.getCategory().getDisplayName())) {
+                    selected.add(module);
+                }
             } else if (module.getCategory() == categories[activeCategory]) {
                 selected.add(module);
             }
@@ -946,7 +949,8 @@ public class MenuScreen extends Screen {
             }
             if (key == InputConstants.KEY_BACKSPACE) {
                 if (!searchQuery.isEmpty()) {
-                    searchQuery = searchQuery.substring(0, searchQuery.length() - 1);
+                    int previousCodePoint = searchQuery.offsetByCodePoints(searchQuery.length(), -1);
+                    searchQuery = searchQuery.substring(0, previousCodePoint);
                     typedCharIndex = -1;
                     if (activeTool == null) rebuildCards(0, System.currentTimeMillis() - 90L);
                     EnoughSoundPlayer.playScroll();
@@ -969,18 +973,21 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        char chr = (char) event.codepoint();
+        int codePoint = event.codepoint();
         if (searchActive) {
-            if (!Character.isISOControl(chr) && searchQuery.length() < 40) {
+            if (Character.isValidCodePoint(codePoint)
+                    && !Character.isISOControl(codePoint)
+                    && searchQuery.codePointCount(0, searchQuery.length()) < 40) {
                 typedCharIndex = searchQuery.length();
                 typedCharStartMs = System.currentTimeMillis();
-                searchQuery += chr;
+                searchQuery += new String(Character.toChars(codePoint));
                 if (activeTool == null) rebuildCards(0, System.currentTimeMillis() - 90L);
                 EnoughSoundPlayer.playScroll();
             }
             return true;
         }
         if (!canInteract()) return true;
+        char chr = Character.isBmpCodePoint(codePoint) ? (char) codePoint : Character.highSurrogate(codePoint);
         if (activeTool != null && toolPage.charTyped(chr)) return true;
         if (focusedCard != null && focusedCard.charTyped(chr)) return true;
         return super.charTyped(event);
