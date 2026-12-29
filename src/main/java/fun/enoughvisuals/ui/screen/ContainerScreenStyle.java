@@ -6,6 +6,13 @@ import fun.enoughvisuals.utils.render.RenderUtil;
 import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
+import net.minecraft.client.gui.screens.inventory.DispenserScreen;
+import net.minecraft.client.gui.screens.inventory.HopperScreen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 
 /**
  * Liquid-glass container chrome for vanilla handled screens.
@@ -28,7 +35,8 @@ public final class ContainerScreenStyle {
      */
     public static boolean replaceBackground(GuiGraphicsExtractor context,
                                             AbstractContainerScreen<?> screen) {
-        if (screen == null || !CustomTheme.glassScreensEnabled()
+        if (screen == null || !isFullReplacement(screen)
+                || !CustomTheme.glassScreensEnabled()
                 || !CustomTheme.containerGlassBackgroundEnabled()) {
             return false;
         }
@@ -58,6 +66,51 @@ public final class ContainerScreenStyle {
                 Math.min(42f, width * 0.24f), 0.65f, 0.32f,
                 RenderUtil.withAlpha(0xFFF5F8FC, alpha * 0.18f));
         return true;
+    }
+
+    /** Screens with a plain texture background and no custom background-only widgets. */
+    public static boolean isFullReplacement(AbstractContainerScreen<?> screen) {
+        return screen instanceof ContainerScreen
+                || screen instanceof ShulkerBoxScreen
+                || screen instanceof DispenserScreen
+                || screen instanceof HopperScreen
+                || screen instanceof CraftingScreen;
+    }
+
+    /**
+     * Some handled screens render important extras (player preview, creative
+     * tabs, furnace flames, rename fields) from extractBackground. Keep those
+     * vanilla extras and glaze them lightly instead of cancelling the method.
+     */
+    public static void renderBackgroundOverlay(GuiGraphicsExtractor context,
+                                               AbstractContainerScreen<?> screen) {
+        if (screen == null || isFullReplacement(screen)
+                || !CustomTheme.glassScreensEnabled()
+                || !CustomTheme.containerGlassBackgroundEnabled()) {
+            return;
+        }
+
+        HandledScreenAccessor accessor = (HandledScreenAccessor) screen;
+        float x = accessor.enough$getX();
+        float y = accessor.enough$getY();
+        float width = accessor.enough$getImageWidth();
+        float height = accessor.enough$getImageHeight();
+        if (width <= 0f || height <= 0f) return;
+
+        float screenFactor = screen instanceof InventoryScreen ? 0.10f
+                : screen instanceof CreativeModeInventoryScreen ? 0.14f : 0.22f;
+        float alpha = CustomTheme.containerOpacity() * appearance(screen);
+        if (alpha <= 0.002f) return;
+
+        RenderUtil.drawRoundedRectAntialiased(context, x - 1f, y - 1f,
+                width + 2f, height + 2f, 8.5f,
+                RenderUtil.withAlpha(0xFF101720, alpha * screenFactor));
+        RenderUtil.drawRoundedOutline(context, x - 1.3f, y - 1.3f,
+                width + 2.6f, height + 2.6f, 8.5f, 0.75f,
+                RenderUtil.withAlpha(0xFFDCE4ED, alpha * 0.34f));
+        RenderUtil.drawRoundedRect(context, x + width * 0.60f, y + 0.6f,
+                Math.min(42f, width * 0.24f), 0.58f, 0.29f,
+                RenderUtil.withAlpha(0xFFF5F8FC, alpha * 0.20f));
     }
 
     public static void renderFrame(GuiGraphicsExtractor context, AbstractContainerScreen<?> screen) {
