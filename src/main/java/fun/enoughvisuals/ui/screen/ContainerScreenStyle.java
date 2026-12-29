@@ -3,14 +3,16 @@ package fun.enoughvisuals.ui.screen;
 import fun.enoughvisuals.mixins.accessors.HandledScreenAccessor;
 import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
 import fun.enoughvisuals.utils.render.RenderUtil;
+import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 
 /**
- * Restrained liquid-glass framing for vanilla handled screens.
+ * Liquid-glass container chrome for vanilla handled screens.
  *
- * <p>The vanilla screen still owns every slot, recipe, click, drag and tooltip.
- * This class only adds low-cost surface outlines over the extracted GUI.</p>
+ * <p>The outer background and slot surfaces are replaced/styled, while the
+ * vanilla menu remains responsible for slot geometry, recipes, item rendering,
+ * drag-and-drop, shift-click, tooltips and server synchronization.</p>
  */
 public final class ContainerScreenStyle {
     private static AbstractContainerScreen<?> lastScreen;
@@ -19,9 +21,49 @@ public final class ContainerScreenStyle {
     private ContainerScreenStyle() {
     }
 
+    /**
+     * Draw a custom graphite-glass container surface instead of the vanilla
+     * textured background. Return true only when the caller should cancel the
+     * original background extraction.
+     */
+    public static boolean replaceBackground(GuiGraphicsExtractor context,
+                                            AbstractContainerScreen<?> screen) {
+        if (screen == null || !CustomTheme.glassScreensEnabled()
+                || !CustomTheme.containerGlassBackgroundEnabled()) {
+            return false;
+        }
+
+        HandledScreenAccessor accessor = (HandledScreenAccessor) screen;
+        float x = accessor.enough$getX();
+        float y = accessor.enough$getY();
+        float width = accessor.enough$getImageWidth();
+        float height = accessor.enough$getImageHeight();
+        if (width <= 0f || height <= 0f) return false;
+
+        float alpha = CustomTheme.containerOpacity() * appearance(screen);
+        if (alpha <= 0.002f) return false;
+
+        // Outer shadow and translucent body.
+        RenderUtil.drawShadow(context, x - 3f, y - 2f, width + 6f, height + 5f,
+                10f, 9f, RenderUtil.withAlpha(0xFF000000, alpha * 0.32f));
+        GlassUtil.drawLiquidGlassPanel(context, x - 2f, y - 2f,
+                width + 4f, height + 4f, 10f,
+                0x10161E, alpha * 0.98f, 0f, alpha * 0.82f);
+
+        // A quiet header seam keeps the title area distinct from the item grid.
+        RenderUtil.drawRoundedRect(context, x + 8f, y + 20f,
+                Math.max(0f, width - 16f), 0.65f, 0.32f,
+                RenderUtil.withAlpha(0xFFE2E9F0, alpha * 0.12f));
+        RenderUtil.drawRoundedRect(context, x + width * 0.60f, y + 1.1f,
+                Math.min(42f, width * 0.24f), 0.65f, 0.32f,
+                RenderUtil.withAlpha(0xFFF5F8FC, alpha * 0.18f));
+        return true;
+    }
+
     public static void renderFrame(GuiGraphicsExtractor context, AbstractContainerScreen<?> screen) {
         if (screen == null || !CustomTheme.glassScreensEnabled()
-                || !CustomTheme.containerSlotFramesEnabled()) {
+                || (!CustomTheme.containerSlotFramesEnabled()
+                && !CustomTheme.containerGlassBackgroundEnabled())) {
             return;
         }
 
@@ -36,17 +78,19 @@ public final class ContainerScreenStyle {
         float height = accessor.enough$getImageHeight();
         if (width <= 0f || height <= 0f) return;
 
-        // Draw only the perimeter and tiny upper glints. The contents remain
-        // completely unobstructed and all vanilla input/slot logic is preserved.
-        RenderUtil.drawRoundedOutline(context, x - 1.5f, y - 1.5f,
-                width + 3f, height + 3f, 7.5f, 0.85f,
-                RenderUtil.withAlpha(0xFFDCE4ED, alpha * 0.28f));
+        if (CustomTheme.containerSlotFramesEnabled()) {
+            RenderUtil.drawRoundedOutline(context, x - 1.5f, y - 1.5f,
+                    width + 3f, height + 3f, 7.5f, 0.85f,
+                    RenderUtil.withAlpha(0xFFDCE4ED, alpha * 0.28f));
+        }
 
-        float glintWidth = Math.min(74f, Math.max(18f, width - 24f));
-        RenderUtil.drawRoundedRect(context,
-                x + (width - glintWidth) * 0.5f, y - 1.45f,
-                glintWidth, 0.65f, 0.32f,
-                RenderUtil.withAlpha(0xFFF5F8FC, alpha * 0.32f));
+        if (CustomTheme.containerGlassBackgroundEnabled()) {
+            float glintWidth = Math.min(74f, Math.max(18f, width - 24f));
+            RenderUtil.drawRoundedRect(context,
+                    x + (width - glintWidth) * 0.5f, y - 1.45f,
+                    glintWidth, 0.65f, 0.32f,
+                    RenderUtil.withAlpha(0xFFF5F8FC, alpha * 0.32f));
+        }
     }
 
     public static void renderSlot(GuiGraphicsExtractor context, AbstractContainerScreen<?> screen,
