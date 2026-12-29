@@ -36,10 +36,10 @@ public abstract class ScreenBackgroundMixin {
         }
 
         MenuBackgroundManager.initialize(client);
-        GlassUtil.requestBackdropBlur(context);
         MenuBackgroundManager.drawSelectedBackground(context,
                 client.getWindow().getGuiScaledWidth(),
                 client.getWindow().getGuiScaledHeight());
+        GlassUtil.requestBackdropBlur(context);
         ci.cancel();
     }
 
@@ -58,6 +58,7 @@ public abstract class ScreenBackgroundMixin {
         MenuBackgroundManager.drawSelectedBackground(context,
                 client.getWindow().getGuiScaledWidth(),
                 client.getWindow().getGuiScaledHeight());
+        GlassUtil.requestBackdropBlur(context);
         ci.cancel();
     }
 
