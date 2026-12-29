@@ -11,14 +11,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 
 /**
- * Crosshair-only critical trigger for local practice and permitted servers.
- * It waits until the player is airborne and descending before using the
- * ordinary attack method; it does not alter rotations, reach or packets.
+ * Crosshair-only jump-critical trigger for singleplayer and explicitly
+ * permitted servers. A jump must be requested on the ground, observed on
+ * ascent, and then enter the descending critical-hit window.
  */
 @Register(
         name = "TriggerBot",
         id = "trigger_bot",
-        description = "Атакует выбранную прицелом цель только критическим ударом в прыжке",
+        description = "Атакует выбранную прицелом цель только в критическое окно после прыжка",
         category = Category.UTILS
 )
 public final class TriggerBot extends Module {
@@ -38,20 +38,44 @@ public final class TriggerBot extends Module {
             "Разрешать автоматизацию только на серверах, где она согласована с администрацией", false
     ));
 
+    private boolean jumpRequested;
+    private boolean jumpStarted;
+
     @Override
     public void onTick() {
-        if (!CombatAutomationGuard.canRun(allowMultiplayer)) return;
+        if (mc.player == null || mc.options == null || mc.level == null) {
+            resetJumpState();
+            return;
+        }
+        if (!CombatAutomationGuard.canRun(allowMultiplayer)) {
+            resetJumpState();
+            return;
+        }
         if (pauseWhileUsingItem.get() && mc.player.isUsingItem()) return;
 
-        // Only jump-critical windows: never attack while grounded, climbing,
-        // swimming, riding, flying, in lava/water, or while moving upward.
-        if (mc.player.onGround()
+        if (mc.player.onGround()) {
+            // A fall from a ledge must not arm the trigger. Require a jump
+            // input while grounded, then observe an actual upward launch.
+            jumpRequested = mc.options.keyJump.isDown();
+            jumpStarted = false;
+            return;
+        }
+
+        if (!jumpStarted && jumpRequested && mc.player.getDeltaMovement().y > 0.003) {
+            jumpStarted = true;
+            jumpRequested = false;
+        }
+        if (!jumpStarted) return;
+
+        // Only the descending portion of the jump can produce a vanilla crit.
+        if (mc.player.getDeltaMovement().y >= -0.003
+                || mc.player.fallDistance <= 0.0f
                 || mc.player.isPassenger()
                 || mc.player.onClimbable()
                 || mc.player.isInWater()
                 || mc.player.isInLava()
                 || mc.player.getAbilities().flying
-                || mc.player.getDeltaMovement().y >= -0.003) {
+                || mc.player.isSprinting()) {
             return;
         }
 
@@ -73,5 +97,15 @@ public final class TriggerBot extends Module {
 
         mc.gameMode.attack(mc.player, target);
         mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getMainHandItem().getAttackAnimation(), false);
+    }
+
+    private void resetJumpState() {
+        jumpRequested = false;
+        jumpStarted = false;
+    }
+
+    @Override
+    protected void onDisable() {
+        resetJumpState();
     }
 }
