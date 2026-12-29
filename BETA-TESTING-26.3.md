@@ -17,9 +17,13 @@ Please test in this order and enable one visual module at a time:
 1. Launch to the title screen. Confirm that the ClickGUI opens and closes.
 2. Create a new single-player test world; walk around for a minute and open inventory, chat and pause menu.
 3. Open ClickGUI and test ordinary HUD/UI functions.
-4. Enable and disable Atmosphere, ShaderPlayer, ShaderHands, Attack Effect and MotionBlur one by one. Watch for black frames, missing textures, freezes and FPS drops.
-5. Enable WebPanels, create one panel, wait for Chromium to initialize, navigate to a simple HTTPS page, switch tabs, resize/close it, then test browser audio.
-6. Only after local checks, test screen sharing with another client. Do not use shared-frame transport as the first browser test.
+4. Open HUD element editing and inspect the custom hotbar settings: slot size, spacing, glass opacity, animation speed, item scale, selected-slot glow, item pop, offhand, attack indicator and slot numbers. Drag the hotbar to a different position and change GUI scale.
+5. Enable the Inventory HUD element. Test empty-slot visibility, optional fourth hotbar row, selected-slot highlight, scale, spacing, opacity and item reveal animation.
+6. Open the player inventory, a chest, crafting table, furnace and an anvil. Confirm the silver container frame and slot edges do not cover items or tooltips. Test normal click, shift-click, split stacks, drag-to-distribute and quick-move. The vanilla screen still owns all inventory interaction.
+7. Open Pause, Options, Title, Select World and Multiplayer screens. Check glass buttons, slider handles, hover response and screen entrance animation. Toggle the new Glass Screens and Screen Animations options in Theme to verify the fallbacks.
+8. Enable and disable Atmosphere, ShaderPlayer, ShaderHands, Attack Effect and MotionBlur one by one. Watch for black frames, missing textures, freezes and FPS drops.
+9. Enable WebPanels, create one panel, wait for Chromium to initialize, navigate to a simple HTTPS page, switch tabs, resize/close it, then test browser audio.
+10. Only after local checks, test screen sharing with another client. Do not use shared-frame transport as the first browser test.
 
 ## Known beta limitations
 
@@ -31,6 +35,11 @@ Please test in this order and enable one visual module at a time:
 - AttackEffect has Torus and Plasma geometry; the old framebuffer refraction pass is not restored.
 - WebPanels chrome is a generated raster atlas, not the original curved MSDF chrome.
 - AI Helper was not present in the source files/history reviewed for this port, so it is not included in this beta.
+- The custom hotbar is an in-game replacement and now has its own slot-size, spacing, opacity, item-scale, animation and visibility options.
+- Inventory HUD is a movable preview grid, separate from the interactive player inventory screen.
+- Container screens keep vanilla slots, recipe logic, mouse handling and drag-and-drop. The current customization adds silver perimeter/slot framing; it is not a fully rewritten chest or player-inventory layout.
+- Glass styling for pause/options/title and world/server selection is applied to supported vanilla widgets. It does not replace each screen's underlying content or layout.
+- True refractive backdrop blur for every game screen is still dependent on a dedicated, verified render-graph pass.
 
 ## If it crashes
 
