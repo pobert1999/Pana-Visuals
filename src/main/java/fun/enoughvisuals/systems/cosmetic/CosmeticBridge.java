@@ -141,8 +141,6 @@ public final class CosmeticBridge {
             return true;
         } catch (NoSuchMethodException ignored) {
             return false;
-        } catch (ClassNotFoundException ignored) {
-            return false;
         } catch (ClassNotFoundException | LinkageError ignored) {
             return false;
         } catch (ReflectiveOperationException ignored) {
@@ -156,8 +154,6 @@ public final class CosmeticBridge {
             Object value = Class.forName(BRIDGE).getMethod(name, parameterTypes).invoke(null, args);
             return java.util.Optional.ofNullable(result.cast(value));
         } catch (NoSuchMethodException ignored) {
-            return java.util.Optional.empty();
-        } catch (ClassNotFoundException ignored) {
             return java.util.Optional.empty();
         } catch (ClassNotFoundException | LinkageError ignored) {
             return java.util.Optional.empty();
