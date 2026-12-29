@@ -17,13 +17,17 @@ Please test in this order and enable one visual module at a time:
 1. Launch to the title screen. Confirm that the ClickGUI opens and closes.
 2. Create a new single-player test world; walk around for a minute and open inventory, chat and pause menu.
 3. Open ClickGUI and test ordinary HUD/UI functions.
-4. Open HUD element editing and inspect the custom hotbar settings: slot size, spacing, glass opacity, animation speed, item scale, selected-slot glow, item pop, offhand, attack indicator and slot numbers. Drag the hotbar to a different position and change GUI scale.
-5. Enable the Inventory HUD element. Test empty-slot visibility, optional fourth hotbar row, selected-slot highlight, scale, spacing, opacity and item reveal animation.
-6. Open the player inventory, a chest, crafting table, furnace and an anvil. Confirm the silver container frame and slot edges do not cover items or tooltips. Test normal click, shift-click, split stacks, drag-to-distribute and quick-move. The vanilla screen still owns all inventory interaction.
+4. In ClickGUI, open the HUD module. Toggle **Vitals**, **Hotbar Animations**, **Inventory Animations**, **Notification Animations** and the HUD grid snap controls. Check the vitals element with HP, hunger, XP and armor rows individually enabled/disabled.
+5. Open HUD element editing and inspect the custom hotbar settings: slot size, spacing, glass opacity, animation speed, item scale, rounding, selection pulse, item pop, offhand, attack indicator and slot numbers. Drag the hotbar, use the new **Center** button, adjust snap threshold/guide opacity, and change GUI scale.
+6. Enable Inventory HUD. Test empty-slot visibility, optional fourth hotbar row, selected-slot highlight, slot size/spacing, opacity and item reveal animation. Turn its global animation switch off and on from ClickGUI.
+7. Trigger notifications by enabling/disabling modules and saving/loading a config. Test opacity, speed, visible count, icons, module-state toggles and marquee text; turn global notification animation off/on.
+8. Open player inventory, chest, shulker, dispenser, hopper, crafting table, furnace and anvil. Check custom graphite slot tiles and silver hover outlines. Confirm item icons, stack counts, tooltips, special screens (player preview, furnace progress, anvil rename field) remain readable. Test normal click, shift-click, split stacks, drag-to-distribute and quick-move.
+9. Hover items and controls to verify the glass tooltip plate preserves the full tooltip text and item image. Toggle Glass Tooltips and adjust opacity in Theme.
+10. Open Pause, Options, Title, Select World and Multiplayer screens. Check glass buttons, slider handles, hover response and screen entrance animation. Toggle Glass Screens and Screen Animations in Theme to verify fallbacks.
 7. Open Pause, Options, Title, Select World and Multiplayer screens. Check glass buttons, slider handles, hover response and screen entrance animation. Toggle the new Glass Screens and Screen Animations options in Theme to verify the fallbacks.
-8. Enable and disable Atmosphere, ShaderPlayer, ShaderHands, Attack Effect and MotionBlur one by one. Watch for black frames, missing textures, freezes and FPS drops.
-9. Enable WebPanels, create one panel, wait for Chromium to initialize, navigate to a simple HTTPS page, switch tabs, resize/close it, then test browser audio.
-10. Only after local checks, test screen sharing with another client. Do not use shared-frame transport as the first browser test.
+11. Enable and disable Atmosphere, ShaderPlayer, ShaderHands, Attack Effect and MotionBlur one by one. Watch for black frames, missing textures, freezes and FPS drops.
+12. Enable WebPanels, create one panel, wait for Chromium to initialize, navigate to a simple HTTPS page, switch tabs, resize/close it, then test browser audio.
+13. Only after local checks, test screen sharing with another client. Do not use shared-frame transport as the first browser test.
 
 ## Known beta limitations
 
@@ -37,7 +41,10 @@ Please test in this order and enable one visual module at a time:
 - AI Helper was not present in the source files/history reviewed for this port, so it is not included in this beta.
 - The custom hotbar is an in-game replacement and now has its own slot-size, spacing, opacity, item-scale, animation and visibility options.
 - Inventory HUD is a movable preview grid, separate from the interactive player inventory screen.
-- Container screens keep vanilla slots, recipe logic, mouse handling and drag-and-drop. The current customization adds silver perimeter/slot framing; it is not a fully rewritten chest or player-inventory layout.
+- Plain texture-only container screens (generic chest, shulker, dispenser, hopper and crafting table) get a full graphite-glass background replacement. More complex screens (player/creative inventory, furnace, anvil, smithing, beacon and similar) keep special vanilla background elements such as the player preview, tabs, progress indicators and rename fields, with a transparent glass glaze over them.
+- Container slot positions, recipes, tooltip contents, click/shift-click, carried stacks and drag-and-drop remain vanilla. The visuals replace the slot surface and hover frame, not the underlying menu geometry or server behavior.
+- Vitals HUD is a movable display only; it does not change player health, hunger, XP or armor.
+- HUD editor keeps the existing drag-and-drop and saved coordinates. The new Center command and snap controls are convenience tools, not a new layout editor with arbitrary slot reflow.
 - Glass styling for pause/options/title and world/server selection is applied to supported vanilla widgets. It does not replace each screen's underlying content or layout.
 - True refractive backdrop blur for every game screen is still dependent on a dedicated, verified render-graph pass.
 
