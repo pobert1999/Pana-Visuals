@@ -22,6 +22,7 @@ on:
       - "port-26.3-ci-trigger.txt"
       - "src/main/java/**"
       - "src/main/resources/**"
+      - "src/test/java/**"
       - "build.gradle"
       - "gradle.properties"
       - "gradle/wrapper/gradle-wrapper.properties"
