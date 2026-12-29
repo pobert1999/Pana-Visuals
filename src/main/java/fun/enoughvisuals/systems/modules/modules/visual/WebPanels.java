@@ -1183,7 +1183,7 @@ public class WebPanels extends Module {
                 Tab tab = panel.tabs.get(i);
                 float reveal = ease(tab.reveal);
                 double centerU = Double.isFinite(tab.visualCenter) ? tab.visualCenter : tabCenterU(panel, i);
-                double width = tab.visualWidth > 0.015 * control ? tab.visualWidth : tabWidth(panel, i);
+                double width = tab.visualWidth > 0.015 * control ? tab.visualWidth : tabWidth(panel);
                 int cx = chromeX(centerU, tabsHalfWidth);
                 int halfPixels = Math.max(26, Math.round((float)(width / (2.0 * tabsHalfWidth) * CHROME_WIDTH)));
                 int left = Mth.clamp(cx - halfPixels, 14, CHROME_WIDTH - 14);
