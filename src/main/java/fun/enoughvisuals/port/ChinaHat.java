@@ -759,6 +759,9 @@ public final class ChinaHat extends Module {
       vertexConsumer.addVertex(floatValue66, floatValue67, floatValue68)
          .setUv(l, m)
          .setColor(n, o, p, compute(Math.round(measure2(q, 0.0F, 1.0F) * 255.0F)))
+         // RenderTypes.entityTranslucent requires overlay and light for every vertex.
+         .setUv1(0, 0)
+         .setUv2(0xF000, 0xF000)
          .setNormal(floatValue69 * floatValue72, floatValue70 * floatValue72, floatValue71 * floatValue72);
    }
 
