@@ -53,6 +53,20 @@ final class Minecraft263MixinSafetyTest {
 
 
     @Test
+    void ambienceUsesTheMinecraft263ClockApiInsteadOfRemovedDayTimeMethod() throws IOException {
+        Path ambiencePath = JAVA_ROOT.resolve("fun/enoughvisuals/mixins/minecraft/world/WorldAmbienceMixin.java");
+        String ambience = Files.readString(ambiencePath);
+        JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+
+        assertTrue(configuredMixins(config).contains("minecraft.world.WorldAmbienceMixin"),
+                "Ambience clock mixin must remain active");
+        assertTrue(ambience.contains("method = \"getOverworldClockTime\""),
+                "Minecraft 26.3 uses Level#getOverworldClockTime for the world clock");
+        assertFalse(ambience.contains("getDayTime"),
+                "Level#getDayTime was removed in Minecraft 26.3 and must not be a required injection");
+    }
+
+    @Test
     void configuredMixinNamesAreUnique() throws IOException {
         JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
         List<String> entries = configuredMixins(config);
