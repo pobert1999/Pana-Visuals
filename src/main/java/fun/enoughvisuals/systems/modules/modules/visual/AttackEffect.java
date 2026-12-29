@@ -77,11 +77,16 @@ public final class AttackEffect extends Module {
         if (module == null || !module.isEnabled() || entity == null || entity.isInvisible()
                 || client.player == null || client.level == null || entity == client.player) return;
 
-        Vec3 position = entity.getBoundingBox().getCenter();
+        Vec3 eye = client.player.getEyePosition();
+        Vec3 view = client.player.getViewVector(1.0f).normalize();
+        Vec3 position = entity.getBoundingBox().clip(eye, eye.add(view.scale(9.0)))
+                .orElse(entity.getBoundingBox().getCenter());
         if (client.hitResult instanceof EntityHitResult hit && hit.getEntity() == entity) {
             position = hit.getLocation();
         }
-        Vec3 direction = client.player.getViewVector(1.0f).normalize();
+        Vec3 direction = position.subtract(eye);
+        if (direction.lengthSqr() < 1.0E-6) direction = view;
+        else direction = direction.normalize();
         long now = System.currentTimeMillis();
         long lifetime = module.mode.is("Плазма")
                 ? Math.round(module.plasmaDuration.get().doubleValue())
@@ -137,94 +142,102 @@ public final class AttackEffect extends Module {
 
     private static void appendTorus(List<ColorVertex> out, HitEffect effect, Vec3 camera,
                                     float progress, float alpha, long now, AttackEffect module) {
-        double baseRadius = module.waveRadius.get().doubleValue();
-        double radius = Math.max(.08, baseRadius * (0.12 + progress * 0.88));
-        double thickness = .025 + module.refraction.get().doubleValue() * .45;
-        double x = effect.position().x - camera.x;
-        double y = effect.position().y - camera.y - .15 + progress * .08;
-        double z = effect.position().z - camera.z;
-        float rotation = (float) (now * 0.0007 + effect.seed() * 0.013);
-        int segments = 72;
-        for (int i = 0; i < segments; i++) {
-            double a0 = rotation + Math.PI * 2.0 * i / segments;
-            double a1 = rotation + Math.PI * 2.0 * (i + 1) / segments;
-            float u = i / (float) segments;
-            int color = module.spectral.get() ? spectralColor(u, effect.color()) : effect.color();
-            int a = Math.round(220.0f * alpha);
+        Basis basis = basis(effect.direction());
+        double centerX = effect.position().x - camera.x;
+        double centerY = effect.position().y - camera.y;
+        double centerZ = effect.position().z - camera.z;
+        double radius = Math.max(0.08, module.waveRadius.get().doubleValue()
+                * (0.10 + progress * 0.90));
+        double thickness = 0.012 + module.refraction.get().doubleValue() * 0.28;
+        double normalOffset = 0.025 + progress * 0.045;
+        float rotation = (float) (now * 0.00055 + effect.seed() * 0.013);
+        int segments = 80;
+        int mainAlpha = Math.round(228.0f * alpha);
+        int echoAlpha = Math.round(128.0f * alpha * (1.0f - progress * 0.25f));
+
+        // Main impact ring expands in the plane facing the incoming hit vector,
+        // not on the ground. This gives it a proper hit-wave silhouette.
+        appendOrientedRing(out, centerX, centerY, centerZ, basis,
+                radius, thickness, rotation, normalOffset,
+                (mainAlpha << 24) | (effect.color() & 0x00FFFFFF), segments);
+
+        // A tighter, brighter inner echo creates a layered glass/plasma edge.
+        appendOrientedRing(out, centerX, centerY, centerZ, basis,
+                radius * 0.66, thickness * 0.48, rotation - 0.52,
+                normalOffset + 0.012,
+                (echoAlpha << 24) | ((module.spectral.get()
+                        ? spectralColor(0.24f, effect.color()) : 0xFFEAF6FF) & 0x00FFFFFF), segments);
+
+        // Short radial sparks break up the perfect circle and make the impact
+        // read as a burst rather than a flat selection halo.
+        int sparkCount = 14;
+        for (int i = 0; i < sparkCount; i++) {
+            double angle = rotation + Math.PI * 2.0 * i / sparkCount;
+            double dx = basis.tx * Math.cos(angle) + basis.bx * Math.sin(angle);
+            double dy = basis.ty * Math.cos(angle) + basis.by * Math.sin(angle);
+            double dz = basis.tz * Math.cos(angle) + basis.bz * Math.sin(angle);
+            double px = -basis.tx * Math.sin(angle) + basis.bx * Math.cos(angle);
+            double py = -basis.ty * Math.sin(angle) + basis.by * Math.cos(angle);
+            double pz = -basis.tz * Math.sin(angle) + basis.bz * Math.cos(angle);
+            double inner = radius * (0.78 + (i % 3) * 0.035);
+            double outer = inner + radius * (0.10 + (i % 4) * 0.035);
+            double halfWidth = thickness * (1.6 + (i % 3) * 0.45);
+            double x0 = centerX + dx * inner + basis.nx * normalOffset;
+            double y0 = centerY + dy * inner + basis.ny * normalOffset;
+            double z0 = centerZ + dz * inner + basis.nz * normalOffset;
+            double x1 = centerX + dx * outer + basis.nx * normalOffset;
+            double y1 = centerY + dy * outer + basis.ny * normalOffset;
+            double z1 = centerZ + dz * outer + basis.nz * normalOffset;
+            int color = module.spectral.get()
+                    ? spectralColor(i / (float) sparkCount, effect.color()) : 0xFFEAF4FF;
+            int a = Math.round((145.0f + (i % 4) * 18.0f) * alpha);
             int argb = (a << 24) | (color & 0x00FFFFFF);
-            float ix0 = (float) (x + Math.cos(a0) * (radius - thickness));
-            float iz0 = (float) (z + Math.sin(a0) * (radius - thickness));
-            float ox0 = (float) (x + Math.cos(a0) * (radius + thickness));
-            float oz0 = (float) (z + Math.sin(a0) * (radius + thickness));
-            float ix1 = (float) (x + Math.cos(a1) * (radius - thickness));
-            float iz1 = (float) (z + Math.sin(a1) * (radius - thickness));
-            float ox1 = (float) (x + Math.cos(a1) * (radius + thickness));
-            float oz1 = (float) (z + Math.sin(a1) * (radius + thickness));
-            quad(out, ix0,(float)y,iz0, ox0,(float)y,oz0, ox1,(float)y,oz1, ix1,(float)y,iz1, argb);
-        }
-        // A second, thinner echo ring gives the wave a spectral edge.
-        double echoRadius = radius * 0.72;
-        double echoThickness = thickness * 0.42;
-        for (int i = 0; i < segments; i++) {
-            double a0 = rotation - .8 + Math.PI * 2.0 * i / segments;
-            double a1 = rotation - .8 + Math.PI * 2.0 * (i + 1) / segments;
-            int color = module.spectral.get() ? 0xFFBDEAFF : 0xFFFFFFFF;
-            int a = Math.round(105.0f * alpha * (1.0f - progress * .35f));
-            int argb = (a << 24) | (color & 0x00FFFFFF);
-            float ix0=(float)(x+Math.cos(a0)*(echoRadius-echoThickness)), iz0=(float)(z+Math.sin(a0)*(echoRadius-echoThickness));
-            float ox0=(float)(x+Math.cos(a0)*(echoRadius+echoThickness)), oz0=(float)(z+Math.sin(a0)*(echoRadius+echoThickness));
-            float ix1=(float)(x+Math.cos(a1)*(echoRadius-echoThickness)), iz1=(float)(z+Math.sin(a1)*(echoRadius-echoThickness));
-            float ox1=(float)(x+Math.cos(a1)*(echoRadius+echoThickness)), oz1=(float)(z+Math.sin(a1)*(echoRadius+echoThickness));
-            quad(out,ix0,(float)(y+.012),iz0,ox0,(float)(y+.012),oz0,ox1,(float)(y+.012),oz1,ix1,(float)(y+.012),iz1,argb);
+            quad(out,
+                    (float)(x0 - px * halfWidth), (float)(y0 - py * halfWidth), (float)(z0 - pz * halfWidth),
+                    (float)(x0 + px * halfWidth), (float)(y0 + py * halfWidth), (float)(z0 + pz * halfWidth),
+                    (float)(x1 + px * halfWidth * 0.45), (float)(y1 + py * halfWidth * 0.45), (float)(z1 + pz * halfWidth * 0.45),
+                    (float)(x1 - px * halfWidth * 0.45), (float)(y1 - py * halfWidth * 0.45), (float)(z1 - pz * halfWidth * 0.45),
+                    argb);
         }
     }
 
-    private static void appendPlasma(List<ColorVertex> out, HitEffect effect, Vec3 camera,
-                                     float progress, float alpha, long now, AttackEffect module) {
-        double radius = module.plasmaRadius.get().doubleValue() * (0.28 + progress * 0.72);
-        double height = .45 + progress * 1.45;
-        double x = effect.position().x - camera.x;
-        double y = effect.position().y - camera.y - .25;
-        double z = effect.position().z - camera.z;
-        float spin = (float) (now * 0.0016 * module.temperature.get().doubleValue()
-                + effect.seed() * .01);
-        int count = 18;
-        for (int i = 0; i < count; i++) {
-            float t0 = i / (float) count;
-            float t1 = (i + 1) / (float) count;
-            double a0 = spin + t0 * Math.PI * 5.0;
-            double a1 = spin + t1 * Math.PI * 5.0;
-            double r0 = radius * (0.25 + .75 * t0);
-            double r1 = radius * (0.25 + .75 * t1);
-            double y0 = y + height * t0;
-            double y1 = y + height * t1;
-            double w0 = .035 + .045 * (1.0 - t0);
-            double w1 = .035 + .045 * (1.0 - t1);
-            int color0 = plasmaColor(t0, module.brightness.get().floatValue(), effect.color());
-            int color1 = plasmaColor(t1, module.brightness.get().floatValue(), effect.color());
-            int a = Math.round(220.0f * alpha);
-            // Narrow ribbon segments arranged along a rising helix.
-            float x0=(float)(x+Math.cos(a0)*r0), z0=(float)(z+Math.sin(a0)*r0);
-            float x1=(float)(x+Math.cos(a1)*r1), z1=(float)(z+Math.sin(a1)*r1);
-            float side0=(float)(Math.sin(a0)*w0), side1=(float)(Math.sin(a1)*w1);
-            int c0=(a<<24)|(color0&0x00FFFFFF), c1=(a<<24)|(color1&0x00FFFFFF);
-            out.add(new ColorVertex(x0-side0,(float)y0,z0+side0,c0));
-            out.add(new ColorVertex(x0+side0,(float)y0,z0-side0,c0));
-            out.add(new ColorVertex(x1+side1,(float)y1,z1-side1,c1));
-            out.add(new ColorVertex(x1-side1,(float)y1,z1+side1,c1));
+    private static void appendOrientedRing(List<ColorVertex> out,
+                                           double cx, double cy, double cz,
+                                           Basis basis, double radius, double thickness,
+                                           double rotation, double normalOffset,
+                                           int color, int segments) {
+        for (int i = 0; i < segments; i++) {
+            double a0 = rotation + Math.PI * 2.0 * i / segments;
+            double a1 = rotation + Math.PI * 2.0 * (i + 1) / segments;
+            double c0 = Math.cos(a0), s0 = Math.sin(a0);
+            double c1 = Math.cos(a1), s1 = Math.sin(a1);
+            double ix0 = cx + basis.tx * c0 * (radius - thickness) + basis.bx * s0 * (radius - thickness) + basis.nx * normalOffset;
+            double iy0 = cy + basis.ty * c0 * (radius - thickness) + basis.by * s0 * (radius - thickness) + basis.ny * normalOffset;
+            double iz0 = cz + basis.tz * c0 * (radius - thickness) + basis.bz * s0 * (radius - thickness) + basis.nz * normalOffset;
+            double ox0 = cx + basis.tx * c0 * (radius + thickness) + basis.bx * s0 * (radius + thickness) + basis.nx * normalOffset;
+            double oy0 = cy + basis.ty * c0 * (radius + thickness) + basis.by * s0 * (radius + thickness) + basis.ny * normalOffset;
+            double oz0 = cz + basis.tz * c0 * (radius + thickness) + basis.bz * s0 * (radius + thickness) + basis.nz * normalOffset;
+            double ix1 = cx + basis.tx * c1 * (radius - thickness) + basis.bx * s1 * (radius - thickness) + basis.nx * normalOffset;
+            double iy1 = cy + basis.ty * c1 * (radius - thickness) + basis.by * s1 * (radius - thickness) + basis.ny * normalOffset;
+            double iz1 = cz + basis.tz * c1 * (radius - thickness) + basis.bz * s1 * (radius - thickness) + basis.nz * normalOffset;
+            double ox1 = cx + basis.tx * c1 * (radius + thickness) + basis.bx * s1 * (radius + thickness) + basis.nx * normalOffset;
+            double oy1 = cy + basis.ty * c1 * (radius + thickness) + basis.by * s1 * (radius + thickness) + basis.ny * normalOffset;
+            double oz1 = cz + basis.tz * c1 * (radius + thickness) + basis.bz * s1 * (radius + thickness) + basis.nz * normalOffset;
+            quad(out, (float)ix0, (float)iy0, (float)iz0,
+                    (float)ox0, (float)oy0, (float)oz0,
+                    (float)ox1, (float)oy1, (float)oz1,
+                    (float)ix1, (float)iy1, (float)iz1, color);
         }
-        // A small expanding ground pulse anchors the plasma to the hit point.
-        double ringRadius = .12 + progress * radius * .62;
-        for (int i=0;i<48;i++) {
-            double a0 = i * Math.PI * 2.0 / 48, a1 = (i+1) * Math.PI * 2.0 / 48;
-            float thick=.018f;
-            float ix0=(float)(x+Math.cos(a0)*(ringRadius-thick)), iz0=(float)(z+Math.sin(a0)*(ringRadius-thick));
-            float ox0=(float)(x+Math.cos(a0)*(ringRadius+thick)), oz0=(float)(z+Math.sin(a0)*(ringRadius+thick));
-            float ix1=(float)(x+Math.cos(a1)*(ringRadius-thick)), iz1=(float)(z+Math.sin(a1)*(ringRadius-thick));
-            float ox1=(float)(x+Math.cos(a1)*(ringRadius+thick)), oz1=(float)(z+Math.sin(a1)*(ringRadius+thick));
-            int c=(Math.round(140f*alpha)<<24)|(effect.color()&0x00FFFFFF);
-            quad(out,ix0,(float)y,iz0,ox0,(float)y,oz0,ox1,(float)y,oz1,ix1,(float)y,iz1,c);
-        }
+    }
+
+    private static Basis basis(Vec3 direction) {
+        Vec3 normal = direction.normalize();
+        Vec3 reference = Math.abs(normal.y) > 0.88 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 tangent = normal.cross(reference).normalize();
+        Vec3 bitangent = normal.cross(tangent).normalize();
+        return new Basis(normal.x, normal.y, normal.z,
+                tangent.x, tangent.y, tangent.z,
+                bitangent.x, bitangent.y, bitangent.z);
     }
 
     private static int spectralColor(float t, int base) {
@@ -259,6 +272,11 @@ public final class AttackEffect extends Module {
         for (ColorVertex vertex : vertices) {
             consumer.addVertex(matrix, vertex.x(), vertex.y(), vertex.z()).setColor(vertex.color());
         }
+    }
+
+    private record Basis(double nx, double ny, double nz,
+                         double tx, double ty, double tz,
+                         double bx, double by, double bz) {
     }
 
     private record HitEffect(Vec3 position, Vec3 direction, long startedAt, long lifetimeMs,
