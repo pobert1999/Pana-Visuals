@@ -24,7 +24,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Matrix4f;
 
-import java.util.Locale;
 
 @Register(name = "Block Overlay", id = "block_overlay", description = "Оверлей на блок под прицелом", category = Category.VISUAL)
 public class BlockOverlay extends Module {
