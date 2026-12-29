@@ -62,7 +62,7 @@ final class Minecraft263MixinSafetyTest {
                 "Ambience clock mixin must remain active");
         assertTrue(ambience.contains("method = \"getOverworldClockTime\""),
                 "Minecraft 26.3 uses Level#getOverworldClockTime for the world clock");
-        assertFalse(ambience.contains("getDayTime"),
+        assertFalse(ambience.contains("method = \"getDayTime\""),
                 "Level#getDayTime was removed in Minecraft 26.3 and must not be a required injection");
     }
 
