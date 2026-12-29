@@ -35,6 +35,15 @@ public final class ChinaHat extends Module {
         renderer.enabled = false;
     }
 
+    public static void disableAfterRenderFailure(Throwable error) {
+        if (!renderFailureLogged) {
+            renderFailureLogged = true;
+            LOGGER.error("China Hat deferred geometry failed; disabling the module to protect the world render", error);
+        }
+        ChinaHat module = instance;
+        if (module != null && module.isEnabled()) module.disableSilent();
+    }
+
     public static void renderForPlayer(AvatarRenderState state, PlayerModel model,
                                        PoseStack matrices, SubmitNodeCollector buffers, int light) {
         ChinaHat module = instance;
@@ -45,12 +54,8 @@ public final class ChinaHat extends Module {
 
         try {
             fun.enoughvisuals.port.ChinaHat.renderForPlayer(state, model, matrices, buffers, light);
-        } catch (RuntimeException exception) {
-            if (!renderFailureLogged) {
-                renderFailureLogged = true;
-                LOGGER.error("China Hat renderer failed; disabling only this module to protect the world render", exception);
-            }
-            module.disableSilent();
+        } catch (RuntimeException | LinkageError error) {
+            disableAfterRenderFailure(error);
         }
     }
 }

@@ -51,6 +51,18 @@ final class RenderVertexContractTest {
                 "China Hat vertices must provide normals");
     }
 
+    @Test
+    void chinaHatUsesOneDeferredTranslucentSubmissionAndGuardsCallbackFailure() throws IOException {
+        String source = Files.readString(ROOT.resolve("fun/enoughvisuals/port/ChinaHat.java"));
+        String wrapper = Files.readString(ROOT.resolve(
+                "fun/enoughvisuals/systems/modules/modules/visual/ChinaHat.java"));
+        assertTrue(count(source, "submitCustomGeometry(matrixStack") == 1,
+                "The layered translucent hat should be submitted as one ordered geometry node");
+        assertTrue(source.contains("catch (RuntimeException | LinkageError error)"));
+        assertTrue(source.contains("disableAfterRenderFailure(error)"));
+        assertTrue(wrapper.contains("public static void disableAfterRenderFailure(Throwable error)"));
+    }
+
     private static void assertContains(String relativePath, String... required) throws IOException {
         String source = Files.readString(ROOT.resolve(relativePath));
         for (String token : required) {

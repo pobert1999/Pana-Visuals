@@ -114,20 +114,22 @@ public final class ChinaHat extends Module {
                         Matrix4f matrix4f2 = entry2.pose();
                         Matrix3f matrix3f2 = entry2.normal();
                         vertexConsumerProvider.submitCustomGeometry(matrixStack, ChinaHatRenderLayer.getRENDER_LAYER(),
-                           (pose, vertexConsumer2) -> {
+                           (pose, vertexConsumer) -> {
                               Matrix4f poseMatrix = pose.pose();
                               Matrix3f normalMatrix = pose.normal();
-                              this.invoke3(vertexConsumer2, poseMatrix, normalMatrix, floatValue);
-                              this.invoke4(vertexConsumer2, poseMatrix, normalMatrix, floatValue, false);
-                              this.invoke5(vertexConsumer2, poseMatrix, normalMatrix, floatValue);
-                           });
-                        vertexConsumerProvider.submitCustomGeometry(matrixStack, ChinaHatRenderLayer.getRENDER_LAYER_2(),
-                           (pose, vertexConsumer3) -> {
-                              Matrix4f poseMatrix = pose.pose();
-                              Matrix3f normalMatrix = pose.normal();
-                              this.invoke6(vertexConsumer3, poseMatrix, normalMatrix, floatValue);
-                              this.invoke4(vertexConsumer3, poseMatrix, normalMatrix, floatValue, true);
-                              this.invoke7(vertexConsumer3, poseMatrix, normalMatrix, floatValue);
+                              try {
+                                 // Keep the translucent shell, brim and both rim layers
+                                 // together in one deferred submission for stable sorting.
+                                 this.invoke3(vertexConsumer, poseMatrix, normalMatrix, floatValue);
+                                 this.invoke4(vertexConsumer, poseMatrix, normalMatrix, floatValue, false);
+                                 this.invoke5(vertexConsumer, poseMatrix, normalMatrix, floatValue);
+                                 this.invoke6(vertexConsumer, poseMatrix, normalMatrix, floatValue);
+                                 this.invoke4(vertexConsumer, poseMatrix, normalMatrix, floatValue, true);
+                                 this.invoke7(vertexConsumer, poseMatrix, normalMatrix, floatValue);
+                              } catch (RuntimeException | LinkageError error) {
+                                 fun.enoughvisuals.systems.modules.modules.visual.ChinaHat
+                                       .disableAfterRenderFailure(error);
+                              }
                            });
                      } finally {
                         entry.pose().set(this.matrix4f);
