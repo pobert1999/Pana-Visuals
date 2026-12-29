@@ -43,6 +43,27 @@ public class CustomTheme extends Module {
 
     public final SliderSetting clickGuiRadius = add(new SliderSetting(
             "Закругление ClickGUI", "click_gui_radius", 14.0, 3.0, 28.0, 0.5));
+
+    public final SliderSetting glassIridescence = add(new SliderSetting(
+            "Перламутровые блики", "glass_iridescence",
+            "Интенсивность мягких голубых, лиловых и серебристых отражений", 78, 0, 100, 5, "%"
+    ));
+
+    public final SliderSetting liquidMetal = add(new SliderSetting(
+            "Liquid Metal", "liquid_metal",
+            "Сила металлической кромки и отражений", 72, 0, 100, 5, "%"
+    ));
+
+    public final SliderSetting glassTransparency = add(new SliderSetting(
+            "Прозрачность стекла", "glass_transparency",
+            "Прозрачность графитовой стеклянной поверхности", 68, 35, 92, 3, "%"
+    ));
+
+    public final SliderSetting glassDepth = add(new SliderSetting(
+            "Глубина материала", "glass_depth",
+            "Контраст внутреннего слоя и внешнего стеклянного контура", 58, 0, 100, 5, "%"
+    ));
+
     public final ColorSetting itemColor = add(new ColorSetting(
             "Цвет предметов",
             "item_color",
@@ -252,6 +273,27 @@ public class CustomTheme extends Module {
     public static int guiAccent() {
         CustomTheme theme = activeTheme();
         return theme == null ? MenuScreen.DEFAULT_ACCENT : theme.guiAccentColor();
+    }
+
+
+    public static float glassIridescence() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.78f : Math.max(0f, Math.min(1f, theme.glassIridescence.get().floatValue() / 100f));
+    }
+
+    public static float liquidMetal() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.72f : Math.max(0f, Math.min(1f, theme.liquidMetal.get().floatValue() / 100f));
+    }
+
+    public static float glassTransparency() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.68f : Math.max(0.35f, Math.min(0.92f, theme.glassTransparency.get().floatValue() / 100f));
+    }
+
+    public static float glassDepth() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.58f : Math.max(0f, Math.min(1f, theme.glassDepth.get().floatValue() / 100f));
     }
 
     public static float clickGuiRadius() {
