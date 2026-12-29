@@ -61,8 +61,8 @@ public abstract class ContainerScreenBackgroundMixin {
                                                           int mouseX, int mouseY,
                                                           float delta, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
-        GlassUtil.requestBackdropBlur(context);
         if (ContainerScreenStyle.replaceBackground(context, screen)) {
+            GlassUtil.requestBackdropBlur(context);
             ci.cancel();
         }
     }
@@ -73,5 +73,6 @@ public abstract class ContainerScreenBackgroundMixin {
                                                           float delta, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
         ContainerScreenStyle.renderBackgroundOverlay(context, screen);
+        GlassUtil.requestBackdropBlur(context);
     }
 }
