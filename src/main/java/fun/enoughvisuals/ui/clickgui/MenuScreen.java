@@ -932,6 +932,7 @@ public class MenuScreen extends Screen {
         }
         if (event.hasControlDown() && key == InputConstants.KEY_F) {
             searchActive = true;
+            scrollOffset = scrollTarget = 0f;
             return true;
         }
         if (searchActive) {
@@ -939,6 +940,7 @@ public class MenuScreen extends Screen {
                 searchActive = false;
                 if (!searchQuery.isEmpty()) {
                     searchQuery = "";
+                    scrollOffset = scrollTarget = 0f;
                     if (activeTool == null) rebuildCards(0, System.currentTimeMillis() - 100L);
                 }
                 return true;
@@ -952,6 +954,7 @@ public class MenuScreen extends Screen {
                     int previousCodePoint = searchQuery.offsetByCodePoints(searchQuery.length(), -1);
                     searchQuery = searchQuery.substring(0, previousCodePoint);
                     typedCharIndex = -1;
+                    scrollOffset = scrollTarget = 0f;
                     if (activeTool == null) rebuildCards(0, System.currentTimeMillis() - 90L);
                     EnoughSoundPlayer.playScroll();
                 }
@@ -981,6 +984,7 @@ public class MenuScreen extends Screen {
                 typedCharIndex = searchQuery.length();
                 typedCharStartMs = System.currentTimeMillis();
                 searchQuery += new String(Character.toChars(codePoint));
+                scrollOffset = scrollTarget = 0f;
                 if (activeTool == null) rebuildCards(0, System.currentTimeMillis() - 90L);
                 EnoughSoundPlayer.playScroll();
             }
@@ -1052,6 +1056,7 @@ public class MenuScreen extends Screen {
         float fieldY = windowY + (HEADER_H * scale - fieldH) * 0.5f;
         if (hit(mx, my, fieldX, fieldY, fieldW, fieldH)) {
             searchActive = true;
+            scrollOffset = scrollTarget = 0f;
             setFocusedCard(null);
             return true;
         }

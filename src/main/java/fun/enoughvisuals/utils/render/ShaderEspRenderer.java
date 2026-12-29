@@ -210,8 +210,14 @@ public final class ShaderEspRenderer {
 
     private static void emitLines(Matrix4f matrix, VertexConsumer buffer, List<LineSegment> vertices) {
         for (LineSegment vertex : vertices) {
-            buffer.addVertex(matrix, vertex.x1, vertex.y1, vertex.z1).setColor(vertex.color);
-            buffer.addVertex(matrix, vertex.x2, vertex.y2, vertex.z2).setColor(vertex.color);
+            buffer.addVertex(matrix, vertex.x1, vertex.y1, vertex.z1)
+                    .setColor(vertex.color)
+                    .setNormal(0.0f, 1.0f, 0.0f)
+                    .setLineWidth(1.0f);
+            buffer.addVertex(matrix, vertex.x2, vertex.y2, vertex.z2)
+                    .setColor(vertex.color)
+                    .setNormal(0.0f, 1.0f, 0.0f)
+                    .setLineWidth(1.0f);
         }
     }
 

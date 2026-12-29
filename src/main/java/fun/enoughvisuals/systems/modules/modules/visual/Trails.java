@@ -250,20 +250,28 @@ public class Trails extends Module {
                                     float x1, float y1, float x2, float y2, int color, float alpha) {
         int r = (color >> 16) & 0xFF, g = (color >> 8) & 0xFF,
                 b = color & 0xFF, a = (int) Mth.clamp(((color >> 24) & 0xFF) * alpha, 0, 255);
-        buf.addVertex(mat, x1, y1, 0).setUv(0, 1).setColor(r, g, b, a);
-        buf.addVertex(mat, x2, y1, 0).setUv(1, 1).setColor(r, g, b, a);
-        buf.addVertex(mat, x2, y2, 0).setUv(1, 0).setColor(r, g, b, a);
-        buf.addVertex(mat, x1, y2, 0).setUv(0, 0).setColor(r, g, b, a);
+        buf.addVertex(mat, x1, y1, 0).setUv(0, 1).setColor(r, g, b, a)
+                .setUv1(0, 0).setUv2(0xF000, 0xF000).setNormal(0.0f, 0.0f, 1.0f);
+        buf.addVertex(mat, x2, y1, 0).setUv(1, 1).setColor(r, g, b, a)
+                .setUv1(0, 0).setUv2(0xF000, 0xF000).setNormal(0.0f, 0.0f, 1.0f);
+        buf.addVertex(mat, x2, y2, 0).setUv(1, 0).setColor(r, g, b, a)
+                .setUv1(0, 0).setUv2(0xF000, 0xF000).setNormal(0.0f, 0.0f, 1.0f);
+        buf.addVertex(mat, x1, y2, 0).setUv(0, 0).setColor(r, g, b, a)
+                .setUv1(0, 0).setUv2(0xF000, 0xF000).setNormal(0.0f, 0.0f, 1.0f);
     }
 
     private static void drawTexQuad(VertexConsumer buf, Matrix4f mat,
                                     float x1, float y1, float x2, float y2, int color) {
         int r = (color >> 16) & 0xFF, g = (color >> 8) & 0xFF,
                 b = color & 0xFF, a = (color >> 24) & 0xFF;
-        buf.addVertex(mat, x1, y1, 0).setUv(0, 1).setColor(r, g, b, a);
-        buf.addVertex(mat, x2, y1, 0).setUv(1, 1).setColor(r, g, b, a);
-        buf.addVertex(mat, x2, y2, 0).setUv(1, 0).setColor(r, g, b, a);
-        buf.addVertex(mat, x1, y2, 0).setUv(0, 0).setColor(r, g, b, a);
+        buf.addVertex(mat, x1, y1, 0).setUv(0, 1).setColor(r, g, b, a)
+                .setUv1(0, 0).setUv2(0xF000, 0xF000).setNormal(0.0f, 0.0f, 1.0f);
+        buf.addVertex(mat, x2, y1, 0).setUv(1, 1).setColor(r, g, b, a)
+                .setUv1(0, 0).setUv2(0xF000, 0xF000).setNormal(0.0f, 0.0f, 1.0f);
+        buf.addVertex(mat, x2, y2, 0).setUv(1, 0).setColor(r, g, b, a)
+                .setUv1(0, 0).setUv2(0xF000, 0xF000).setNormal(0.0f, 0.0f, 1.0f);
+        buf.addVertex(mat, x1, y2, 0).setUv(0, 0).setColor(r, g, b, a)
+                .setUv1(0, 0).setUv2(0xF000, 0xF000).setNormal(0.0f, 0.0f, 1.0f);
     }
 
     private int getDashColor() {

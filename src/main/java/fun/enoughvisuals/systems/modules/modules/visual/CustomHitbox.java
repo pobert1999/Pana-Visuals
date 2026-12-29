@@ -71,8 +71,9 @@ public final class CustomHitbox extends Module {
         }
 
         if (!segments.isEmpty()) {
+            float lineWidth = outlineThickness.get().floatValue();
             collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucentNoDepthWrite(),
-                    (pose, vertices) -> emit(pose.pose(), vertices, segments));
+                    (pose, vertices) -> emit(pose.pose(), vertices, segments, lineWidth));
         }
     }
 
@@ -122,10 +123,17 @@ public final class CustomHitbox extends Module {
         out.add(new Segment(x1,y1,z1,x2,y2,z2,color));
     }
 
-    private static void emit(Matrix4f matrix, VertexConsumer vertices, List<Segment> segments) {
+    private static void emit(Matrix4f matrix, VertexConsumer vertices,
+                              List<Segment> segments, float lineWidth) {
         for (Segment line : segments) {
-            vertices.addVertex(matrix,line.x1,line.y1,line.z1).setColor(line.color);
-            vertices.addVertex(matrix,line.x2,line.y2,line.z2).setColor(line.color);
+            vertices.addVertex(matrix, line.x1, line.y1, line.z1)
+                    .setColor(line.color)
+                    .setNormal(0.0f, 1.0f, 0.0f)
+                    .setLineWidth(lineWidth);
+            vertices.addVertex(matrix, line.x2, line.y2, line.z2)
+                    .setColor(line.color)
+                    .setNormal(0.0f, 1.0f, 0.0f)
+                    .setLineWidth(lineWidth);
         }
     }
 

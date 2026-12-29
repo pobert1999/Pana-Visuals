@@ -27,7 +27,7 @@ public final class Optimization extends Module {
             "Прогрузка чанков", "chunk_distance", "Дальность прорисовки при активной оптимизации",
             8, 2, 32, 1, " чанков"));
     public final BooleanSetting fastGraphics = add(new BooleanSetting(
-            "Быстрая графика", "fast_graphics", "Отключает AO и включает быстрый режим графики", true));
+            "Быстрая графика", "fast_graphics", "Отключает AO и включает быстрый режим графики", false));
     public final BooleanSetting minimalParticles = add(new BooleanSetting(
             "Минимум частиц", "minimal_particles", "Уменьшает количество ванильных частиц", true));
     public final BooleanSetting limitParticles = add(new BooleanSetting(
@@ -39,7 +39,7 @@ public final class Optimization extends Module {
             "Потолок частиц", "particle_cap", "Максимум новых частиц за игровой тик",
             1500, 100, 5000, 100));
     public final BooleanSetting simpleLeaves = add(new BooleanSetting(
-            "Упрощённая листва", "simple_leaves", "Не рисует внутренние грани соседних листьев", true));
+            "Упрощённая листва", "simple_leaves", "Не рисует внутренние грани соседних листьев", false));
     public final SliderSetting entityDistance = add(new SliderSetting(
             "Дистанция сущностей", "entity_distance", "Множитель встроенной дистанции сущностей",
             50, 50, 100, 5, "%"));

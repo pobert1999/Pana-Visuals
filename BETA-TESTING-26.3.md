@@ -24,10 +24,12 @@ Please test in this order and enable one visual module at a time:
 8. Open player inventory, chest, shulker, dispenser, hopper, crafting table, furnace and anvil. Check custom graphite slot tiles and silver hover outlines. Confirm item icons, stack counts, tooltips, special screens (player preview, furnace progress, anvil rename field) remain readable. Test normal click, shift-click, split stacks, drag-to-distribute and quick-move.
 9. Hover items and controls to verify the glass tooltip plate preserves the full tooltip text and item image. Toggle Glass Tooltips and adjust opacity in Theme.
 10. Open Pause, Options, Title, Select World and Multiplayer screens. Check glass buttons, slider handles, hover response and screen entrance animation. Toggle Glass Screens and Screen Animations in Theme to verify fallbacks.
-7. Open Pause, Options, Title, Select World and Multiplayer screens. Check glass buttons, slider handles, hover response and screen entrance animation. Toggle the new Glass Screens and Screen Animations options in Theme to verify the fallbacks.
-11. Enable and disable Atmosphere, ShaderPlayer, ShaderHands, Attack Effect and MotionBlur one by one. Watch for black frames, missing textures, freezes and FPS drops.
-12. Enable WebPanels, create one panel, wait for Chromium to initialize, navigate to a simple HTTPS page, switch tabs, resize/close it, then test browser audio.
-13. Only after local checks, test screen sharing with another client. Do not use shared-frame transport as the first browser test.
+11. Test ClickGUI search from the middle of a scrolled module list. Search Russian names, English names and IDs (for example `custom_hitbox`); results should jump to the top and remain selectable.
+12. Enable **Custom Hitbox**, then **ShaderPlayer** with contour, then **Trails**, separately. Check for render crashes and missing effects after each toggle.
+13. Test grass, flowers and leaves in a local world with the default resource pack. In Optimization, keep **Упрощённая листва** and **Быстрая графика** off for the first comparison. Repeat on the NVIDIA GPU; record whether the shaking disappears.
+14. Enable and disable Atmosphere, ShaderHands, Attack Effect and MotionBlur one by one. Watch for black frames, missing textures, freezes and FPS drops.
+15. Enable WebPanels, create one panel, wait for Chromium to initialize, navigate to a simple HTTPS page, switch tabs, resize/close it, then test browser audio.
+16. Only after local checks, test screen sharing with another client. Do not use shared-frame transport as the first browser test.
 
 ## Known beta limitations
 
@@ -47,6 +49,7 @@ Please test in this order and enable one visual module at a time:
 - HUD editor keeps the existing drag-and-drop and saved coordinates. The new Center command and snap controls are convenience tools, not a new layout editor with arbitrary slot reflow.
 - Glass styling for pause/options/title and world/server selection is applied to supported vanilla widgets. It does not replace each screen's underlying content or layout.
 - True refractive backdrop blur for every game screen is still dependent on a dedicated, verified render-graph pass.
+- ColorPlus post-processing remains disabled on Minecraft 26.3 until its old OpenGL texture-id pass is migrated to GPU texture views. The module currently logs this limitation instead of applying the effect.
 
 ## If it crashes
 
