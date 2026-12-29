@@ -13,6 +13,7 @@
         "minecraft.client.gui.screen.ChatScreenMixin",
         "minecraft.client.gui.screen.GameMenuScreenPvPSaveMixin",
         "minecraft.client.gui.screen.ScreenBackgroundMixin",
+        "minecraft.client.gui.screen.ContainerScreenBackgroundMixin",
         "minecraft.client.gui.widget.TextFieldWidgetAnimationMixin",
         "minecraft.client.gui.widget.PressableWidgetStyleMixin",
         "minecraft.client.gui.widget.SliderWidgetStyleMixin",
