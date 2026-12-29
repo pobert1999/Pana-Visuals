@@ -1,6 +1,8 @@
 package fun.enoughvisuals.ui.hud;
 
 import fun.enoughvisuals.systems.hud.HudDesign;
+import fun.enoughvisuals.systems.modules.api.ModuleManager;
+import fun.enoughvisuals.systems.modules.modules.client.HUD;
 import fun.enoughvisuals.systems.hud.HudElement;
 import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
@@ -65,6 +67,9 @@ public final class InventoryHud extends HudElement {
         float gap = slotGapValue();
         float opacityFactor = Mth.clamp(opacity.get().floatValue() / 100f, 0.40f, 1f);
         float speed = Mth.clamp(animationSpeed.get().floatValue() / 100f, 0.5f, 1.8f);
+        HUD hudModule = ModuleManager.getInstance().get(HUD.class);
+        boolean globalAnimations = hudModule == null || hudModule.inventoryAnimations.get();
+        boolean animateItems = itemAnimations.get() && globalAnimations;
         int rows = hotbar.get() ? 4 : 3;
         Inventory inventory = client.player.getInventory();
 
@@ -79,7 +84,7 @@ public final class InventoryHud extends HudElement {
             for (int column = 0; column < 9; column++) {
                 int index = row < 3 ? 9 + row * 9 + column : column;
                 float target = inventory.getItem(index).isEmpty() ? 0f : 1f;
-                itemReveal[index] = itemAnimations.get()
+                itemReveal[index] = animateItems
                         ? RenderUtil.animate(itemReveal[index], target, 0.20f * speed, delta)
                         : target;
             }
@@ -121,7 +126,7 @@ public final class InventoryHud extends HudElement {
                     if (stack.isEmpty() || reveal <= 0.02f) continue;
                     float slotX = x + column * (slot + gap) * s;
                     float slotY = y + row * (slot + gap) * s;
-                    float pop = itemAnimations.get() ? RenderUtil.easeOutBack(reveal) : 1f;
+                    float pop = animateItems ? RenderUtil.easeOutBack(reveal) : 1f;
                     float itemScale = 0.86f + 0.14f * pop;
                     drawStack(ctx, client, stack, slotX + slot * 0.5f * s,
                             slotY + slot * 0.5f * s, s * itemScale);
