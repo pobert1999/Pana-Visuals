@@ -44,12 +44,27 @@ public final class AiAssistantToolPage {
   float cy=fy+fh+6*s,py=y+h-31*s;
   GlassUtil.drawLiquidGlassPanel(g,x+7*s,cy,w-14*s,py-cy-5*s,6*s,MenuScreen.INSET_BG&0xFFFFFF,.84f*a,0,.2f*a);
   int end=Math.max(0,messages.size()-scroll),from=Math.max(0,end-5);
-  for(int i=from;i<end;i++)draw(g,messages.get(i),x+13*s,cy+(i-from)*10*s,5.7f*s,MenuScreen.TEXT_GRAY,a);
+  float maxTextWidth=w-30*s,lineHeight=8*s;
+  int lineLimit=Math.max(1,(int)((py+maxH-cy)/lineHeight)),drawn=0;
+  for(int i=from;i<end&&drawn<lineLimit;i++){
+   List<String> wrapped=wrap(messages.get(i),maxTextWidth,5.6f*s);
+   for(String line:wrapped){if(drawn>=lineLimit)break;draw(g,line,x+13*s,cy+drawn*lineHeight,5.6f*s,MenuScreen.TEXT_GRAY,a);drawn++;}
+  }
   if(theme!=null){apply=new Hit(x+w-87*s,cy+3*s,76*s,16*s);button(g,apply,"Применить тему",a);}
   else apply=null;
   pr=new Hit(x+7*s,py,w-88*s,25*s);send=new Hit(x+w-76*s,py,69*s,25*s);
   field(g,pr,"Вопрос или стиль…",prompt,focus==Focus.PROMPT,a);button(g,send,busy?"Жду…":"Отправить",a);
   draw(g,status,x+9*s,y+h-5*s,4.8f*s,MenuScreen.TEXT_DIM,a);
+ }
+ private List<String> wrap(String value,float maxWidth,float fontSize){
+  List<String> lines=new ArrayList<>();StringBuilder line=new StringBuilder();
+  for(String word:(value==null?"":value.replace((char)10,' ')).split("\\s+")){
+   if(word.isEmpty())continue;
+   String candidate=line.length()==0?word:line+" "+word;
+   if(line.length()>0&&CustomFontRenderer.getTextWidth(candidate,fontSize,CustomFontRenderer.FontWeight.REGULAR)>maxWidth){lines.add(line.toString());line.setLength(0);}
+   if(line.length()>0)line.append(' ');line.append(word);
+  }
+  if(line.length()>0)lines.add(line.toString());if(lines.isEmpty())lines.add("");return lines;
  }
  private void draw(GuiGraphicsExtractor g,String v,float x,float y,float z,int c,float a){v=CustomFontRenderer.trimToWidth(v,w,z,CustomFontRenderer.FontWeight.REGULAR);CustomFontRenderer.drawText(g,v,x,y,z,RenderUtil.withAlpha(c,a));}
  private void field(GuiGraphicsExtractor g,Hit r,String placeholder,String value,boolean active,float a){
@@ -87,7 +102,7 @@ public final class AiAssistantToolPage {
    history.add(new LocalAiAssistantClient.Turn("assistant",answer));trimHistory();parse(answer);
   });
  }
- private void addMessage(String value){messages.add(value==null?"":value);while(messages.size()>20)messages.remove(0);}
+ private void addMessage(String value){String safe=value==null?"":value;if(safe.length()>2400)safe=safe.substring(0,2397)+"...";messages.add(safe);while(messages.size()>20)messages.remove(0);}
  private void trimHistory(){while(history.size()>12)history.remove(0);}
  private void parse(String answer){
   String message=answer;
