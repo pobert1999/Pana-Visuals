@@ -2,6 +2,7 @@ package fun.enoughvisuals.systems.webpanel;
 
 import net.dimaskama.mcef.api.MCEFApi;
 import net.dimaskama.mcef.api.MCEFBrowser;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -165,6 +166,17 @@ public final class WebBrowserBridge {
     public static Identifier textureIdentifier(Object browser) {
         if (browser == null) return null;
         return TEXTURE_IDS.get(browser);
+    }
+
+    /** MCEF Modern exposes the live browser surface as a RenderPearl GPU texture. */
+    public static GpuTexture gpuTexture(Object browser) {
+        if (!(browser instanceof MCEFBrowser modern)) return null;
+        try {
+            return modern.getTexture();
+        } catch (Throwable error) {
+            LOGGER.debug("Could not retrieve MCEF Modern GPU texture", error);
+            return null;
+        }
     }
 
     /** MCEF Modern owns a GPU texture view, not a legacy OpenGL texture name. */
