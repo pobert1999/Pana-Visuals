@@ -8,7 +8,7 @@ import fun.enoughvisuals.utils.render.images.Draw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.texture.NativeImage;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.resources.Identifier;
 
 import java.io.ByteArrayInputStream;
