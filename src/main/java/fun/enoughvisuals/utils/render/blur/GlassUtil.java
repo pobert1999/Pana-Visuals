@@ -66,6 +66,45 @@ public final class GlassUtil {
                 RenderUtil.withAlpha(tintColor | 0xFF000000, effectiveAlpha));
     }
 
+    /**
+     * Draws a lightweight liquid-glass surface for Minecraft 26.3's deferred GUI.
+     * The surface uses translucent graphite, restrained silver edge reflections
+     * and a small specular streak; it deliberately avoids framebuffer reads.
+     */
+    public static void drawLiquidGlassPanel(GuiGraphicsExtractor context, float x, float y,
+                                            float width, float height, float radius,
+                                            int tintColor, float tintAlpha,
+                                            float blurAlpha, float rimAlpha) {
+        if (context == null || width <= 0f || height <= 0f) return;
+        drawGlassPanel(context, x, y, width, height, radius,
+                tintColor, tintAlpha, blurAlpha);
+
+        float rim = Math.max(0f, Math.min(1f, rimAlpha));
+        if (rim <= 0.001f) return;
+        float r = Math.max(0f, Math.min(radius, Math.min(width, height) * 0.5f));
+        float line = Math.max(0.45f, Math.min(0.85f, r * 0.075f));
+        float horizontalInset = Math.min(width * 0.45f, Math.max(2f, r * 0.62f));
+        float verticalInset = Math.min(height * 0.45f, Math.max(2f, r * 0.70f));
+
+        int upperRim = RenderUtil.withAlpha(0xFFE9EEF5, rim * 0.22f);
+        int lowerRim = RenderUtil.withAlpha(0xFFB8C2CF, rim * 0.105f);
+        int sideRim = RenderUtil.withAlpha(0xFFE2E8F0, rim * 0.075f);
+        int specular = RenderUtil.withAlpha(0xFFF5F8FC, rim * 0.12f);
+
+        RenderUtil.drawRoundedRect(context, x + horizontalInset, y + 0.75f,
+                Math.max(0f, width - horizontalInset * 2f), line, line * 0.5f, upperRim);
+        RenderUtil.drawRoundedRect(context, x + horizontalInset, y + height - line - 0.75f,
+                Math.max(0f, width - horizontalInset * 2f), line * 0.5f, line * 0.25f, lowerRim);
+        RenderUtil.drawRoundedRect(context, x + 0.75f, y + verticalInset,
+                line * 0.55f, Math.max(0f, height - verticalInset * 2f), line * 0.25f, sideRim);
+        RenderUtil.drawRoundedRect(context, x + width - line - 0.75f, y + verticalInset,
+                line * 0.55f, Math.max(0f, height - verticalInset * 2f), line * 0.25f, sideRim);
+
+        float glintWidth = Math.min(width * 0.22f, Math.max(12f, width * 0.16f));
+        RenderUtil.drawRoundedRect(context, x + width * 0.59f, y + 0.75f,
+                glintWidth, line * 0.52f, line * 0.26f, specular);
+    }
+
     public static void drawGlassRingSector(GuiGraphicsExtractor context, float centerX, float centerY,
                                            float innerRadius, float outerRadius,
                                            float startDegrees, float endDegrees,
