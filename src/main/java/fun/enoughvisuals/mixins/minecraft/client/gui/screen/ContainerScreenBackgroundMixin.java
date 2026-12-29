@@ -1,6 +1,7 @@
 package fun.enoughvisuals.mixins.minecraft.client.gui.screen;
 
 import fun.enoughvisuals.ui.screen.ContainerScreenStyle;
+import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
@@ -60,6 +61,7 @@ public abstract class ContainerScreenBackgroundMixin {
                                                           float delta, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
         if (ContainerScreenStyle.replaceBackground(context, screen)) {
+            if (!CustomTheme.blurDisabled()) context.blurBeforeThisStratum();
             ci.cancel();
         }
     }
@@ -69,6 +71,7 @@ public abstract class ContainerScreenBackgroundMixin {
                                                           int mouseX, int mouseY,
                                                           float delta, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
+        if (!CustomTheme.blurDisabled()) context.blurBeforeThisStratum();
         ContainerScreenStyle.renderBackgroundOverlay(context, screen);
     }
 }
