@@ -77,7 +77,8 @@ public class CustomTheme extends Module {
     public void onTick() {
         if (!isEnabled()) enableSilent();
         if (!menu.get()) menu.set(true);
-        if (accent.get() == LEGACY_PURPLE_ACCENT || accent.get() == PREVIOUS_DEFAULT_ACCENT) {
+        if (accent.get() == LEGACY_PURPLE_ACCENT || accent.get() == PREVIOUS_DEFAULT_ACCENT
+                || accent.get() == 0xFF7F94DD) {
             accent.set(MenuScreen.DEFAULT_ACCENT);
         }
         MenuScreen.syncTheme();
