@@ -48,6 +48,20 @@ final class VisualFeatureRegressionTest {
     }
 
     @Test
+    void itemPhysicsUsesSimulatedVelocityAndPreservesVanillaBobAndSpin() throws IOException {
+        String itemMixin = Files.readString(JAVA.resolve(
+                "mixins/minecraft/client/render/entity/ItemEntityRendererMixin.java"));
+        String physics = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/ItemPhysics.java"));
+        assertTrue(itemMixin.contains("enoughvisuals$captureItemVelocity"));
+        assertTrue(itemMixin.contains("getDeltaMovement()"));
+        assertFalse(itemMixin.contains("state.ageInTicks = 0.0f"));
+        assertFalse(itemMixin.contains("state.bobOffset = 0.0f"));
+        assertTrue(physics.contains("velocityY"));
+        assertTrue(physics.contains("Axis.ZP"));
+    }
+
+    @Test
     void crosshairCirclesUseSubpixelCoverageInsteadOfIntegerSteppedSegments() throws IOException {
         String source = Files.readString(JAVA.resolve("utils/render/RenderUtil.java"));
         assertTrue(source.contains("private static void drawSupersampledRing"));
