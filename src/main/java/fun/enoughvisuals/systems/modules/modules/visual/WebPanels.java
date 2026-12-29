@@ -1,6 +1,11 @@
 package fun.enoughvisuals.systems.modules.modules.visual;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.google.gson.JsonArray;
@@ -37,7 +42,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.opengl.GL11;
 
 import java.net.URLEncoder;
 import java.net.URI;
@@ -148,7 +152,10 @@ public class WebPanels extends Module {
     private volatile List<SharedPanelState> sharedPanelSnapshot = List.of();
     private final AtomicBoolean sharedCaptureInFlight = new AtomicBoolean(false);
     private final AtomicLong sharedFrameSequence = new AtomicLong();
-    private ByteBuffer sharedReadbackBuffer;
+    private GpuBuffer sharedReadbackBuffer;
+    private int sharedReadbackWidth;
+    private int sharedReadbackHeight;
+    private volatile boolean sharedReadbackReleasePending;
     private long nextSharedCaptureMs;
     private int sharedCaptureCursor;
     private int sharedOutgoingCursor;
@@ -704,6 +711,8 @@ public class WebPanels extends Module {
         clearRemotePanels();
         sharedPanelSnapshot = List.of();
         pendingSharedFrames.clear();
+        sharedReadbackReleasePending = true;
+        releaseSharedReadbackBufferIfIdle();
         RemoteConfig.getInstance().requestImmediateRealtimeSync();
     }
 
@@ -1136,8 +1145,12 @@ public class WebPanels extends Module {
     }
 
     private void maybeCaptureSharedFrame() {
+        if (sharedReadbackReleasePending && !sharedCaptureInFlight.get()) {
+            releaseSharedReadbackBufferIfIdle();
+        }
         if (!isEnabled() || !shareMyScreens.get() || panels.isEmpty()
                 || !sharedCaptureInFlight.compareAndSet(false, true)) return;
+
         long now = System.currentTimeMillis();
         if (now < nextSharedCaptureMs) {
             sharedCaptureInFlight.set(false);
@@ -1151,32 +1164,112 @@ public class WebPanels extends Module {
             sharedCaptureInFlight.set(false);
             return;
         }
+
         Panel panel = candidates.get(Math.floorMod(sharedCaptureCursor++, candidates.size()));
-        int texture = WebBrowserBridge.textureId(panel.browser);
-        if (texture <= 0 || panel.texW <= 0 || panel.texH <= 0) {
-            sharedCaptureInFlight.set(false);
+        GpuTexture sourceTexture = WebBrowserBridge.gpuTexture(panel.browser);
+        if (sourceTexture == null || panel.texW <= 0 || panel.texH <= 0) {
+            finishSharedCapture();
             return;
         }
+
         VideoProfile profile = videoProfile();
         nextSharedCaptureMs = now + profile.intervalMs();
+        int sourceWidth = panel.texW;
+        int sourceHeight = panel.texH;
         try {
-            int required = panel.texW * panel.texH * 4;
-            if (sharedReadbackBuffer == null || sharedReadbackBuffer.capacity() < required) {
-                sharedReadbackBuffer = ByteBuffer.allocateDirect(required);
-            }
-            sharedReadbackBuffer.clear();
-            int oldTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE,
-                    sharedReadbackBuffer);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, oldTexture);
-            BufferedImage image = downsampleBrowserFrame(sharedReadbackBuffer,
-                    panel.texW, panel.texH, profile.width(), profile.height());
-            long revision = sharedFrameSequence.incrementAndGet();
-            CompletableFuture.runAsync(() -> encodeSharedFrame(panel, image, profile.jpegQuality(), revision));
+            ensureSharedReadbackBuffer(sourceWidth, sourceHeight);
+            GpuBuffer destination = sharedReadbackBuffer;
+            CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+            encoder.copyTextureToBuffer(
+                    sourceTexture,
+                    destination,
+                    0L,
+                    () -> onSharedReadbackComplete(destination, panel,
+                            sourceWidth, sourceHeight, profile),
+                    0,
+                    0,
+                    0,
+                    sourceWidth,
+                    sourceHeight
+            );
+            encoder.submit();
         } catch (Throwable ignored) {
-            sharedCaptureInFlight.set(false);
+            finishSharedCapture();
         }
+    }
+
+    /** Allocate a staging buffer for a tightly-packed RGBA8 browser surface. */
+    private void ensureSharedReadbackBuffer(int width, int height) {
+        if (sharedReadbackBuffer != null && sharedReadbackWidth == width
+                && sharedReadbackHeight == height && !sharedReadbackBuffer.isClosed()) {
+            return;
+        }
+        if (sharedReadbackBuffer != null && !sharedReadbackBuffer.isClosed()) {
+            sharedReadbackBuffer.close();
+        }
+        long byteSize = Math.multiplyExact(Math.multiplyExact((long) width, height), 4L);
+        sharedReadbackBuffer = RenderSystem.getDevice().createBuffer(
+                () -> "Enough Visuals WebPanels shared-frame readback",
+                GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST,
+                byteSize
+        );
+        sharedReadbackWidth = width;
+        sharedReadbackHeight = height;
+        sharedReadbackReleasePending = false;
+    }
+
+    /**
+     * GPU copy completion callback. Copy the mapped bytes before releasing the
+     * staging map, then downsample/encode away from the render thread.
+     */
+    private void onSharedReadbackComplete(GpuBuffer buffer, Panel panel,
+                                          int sourceWidth, int sourceHeight, VideoProfile profile) {
+        try {
+            int required = Math.multiplyExact(Math.multiplyExact(sourceWidth, sourceHeight), 4);
+            byte[] rgba = new byte[required];
+            try (GpuBufferSlice.MappedView mapped = buffer.map(true, false)) {
+                ByteBuffer pixels = mapped.data();
+                if (pixels.remaining() < required) {
+                    throw new IllegalStateException("MCEF readback returned a truncated GPU buffer");
+                }
+                for (int i = 0; i < required; i++) {
+                    rgba[i] = pixels.get(i);
+                }
+            }
+
+            CompletableFuture.runAsync(() -> {
+                try {
+                    BufferedImage image = downsampleBrowserFrame(ByteBuffer.wrap(rgba),
+                            sourceWidth, sourceHeight, profile.width(), profile.height());
+                    long revision = sharedFrameSequence.incrementAndGet();
+                    encodeSharedFrame(panel, image, profile.jpegQuality(), revision);
+                } catch (Throwable ignored) {
+                    finishSharedCapture();
+                }
+            });
+        } catch (Throwable ignored) {
+            finishSharedCapture();
+        }
+    }
+
+    private void finishSharedCapture() {
+        sharedCaptureInFlight.set(false);
+        if (sharedReadbackReleasePending) {
+            Minecraft client = Minecraft.getInstance();
+            if (client != null) client.execute(this::releaseSharedReadbackBufferIfIdle);
+        }
+    }
+
+    /** Texture buffers are closed on the Minecraft client/render thread only. */
+    private void releaseSharedReadbackBufferIfIdle() {
+        if (sharedCaptureInFlight.get()) return;
+        if (sharedReadbackBuffer != null && !sharedReadbackBuffer.isClosed()) {
+            sharedReadbackBuffer.close();
+        }
+        sharedReadbackBuffer = null;
+        sharedReadbackWidth = 0;
+        sharedReadbackHeight = 0;
+        sharedReadbackReleasePending = false;
     }
 
     private void encodeSharedFrame(Panel panel, BufferedImage image, float quality, long revision) {
@@ -1204,7 +1297,7 @@ public class WebPanels extends Module {
             RemoteConfig.getInstance().requestImmediateSync();
         } catch (Exception ignored) {
         } finally {
-            sharedCaptureInFlight.set(false);
+            finishSharedCapture();
         }
     }
 
