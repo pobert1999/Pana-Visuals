@@ -71,5 +71,23 @@ final class VisualFeatureRegressionTest {
         assertTrue(source.contains("x - 4f, y - 4f")
                         && source.contains("width + 8f, height + 8f"),
                 "Tooltip glass must stay close to the description instead of oversized padding");
+
+        String mixinConfig;
+        try {
+            mixinConfig = Files.readString(Path.of("src/main/resources/enoughvisuals.mixins.json"));
+        } catch (IOException exception) {
+            throw new AssertionError("Mixin config is required for tooltip styling", exception);
+        }
+        assertTrue(mixinConfig.contains("minecraft.client.gui.tooltip.TooltipRenderUtilMixin"),
+                "Tooltip styling mixin must be registered, not merely compiled");
+    }
+
+    @Test
+    void pushWorkflowBuildsTheActualHeadCommit() throws IOException {
+        String workflow = Files.readString(Path.of(".github/workflows/port-26.3-compile.yml"));
+        assertTrue(workflow.contains("github.event.pull_request.head.sha || github.sha"),
+                "Push builds must checkout github.sha rather than the fixed base branch");
+        assertFalse(workflow.contains("|| 'port/mc-26.3'"),
+                "A push event must not silently compile the base branch instead of its own commit");
     }
 }
