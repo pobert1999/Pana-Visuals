@@ -80,9 +80,9 @@ public final class ArmorHud extends HudElement {
         if (!stack.isDamageableItem() || stack.getMaxDamage() <= 0) return;
         float remaining = 1f - stack.getDamageValue() / (float) stack.getMaxDamage();
         int color = remaining < 0.22f ? HudDesign.DANGER : HudDesign.accent();
-        RenderUtil.drawRoundedRect(ctx, x, y, width, height, height * 0.5f,
+        RenderUtil.drawRoundedRectAntialiased(ctx, x, y, width, height, height * 0.5f,
                 RenderUtil.withAlpha(HudDesign.TRACK, alpha * 0.72f));
-        RenderUtil.drawRoundedRect(ctx, x, y, width * Math.max(0f, remaining), height, height * 0.5f,
+        RenderUtil.drawRoundedRectAntialiased(ctx, x, y, width * Math.max(0f, remaining), height, height * 0.5f,
                 RenderUtil.withAlpha(color, alpha));
     }
 }
