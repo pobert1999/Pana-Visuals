@@ -8,13 +8,13 @@ import fun.enoughvisuals.systems.modules.settings.ModeSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import net.minecraft.client.Minecraft;
 
-@Register(name = "ColorPlus", id = "color_plus", description = "Цветокоррекция временно отключена на Minecraft 26.3: GPU render-graph порт ещё не готов", category = Category.VISUAL)
+@Register(name = "ColorPlus", id = "color_plus", description = "Нативная GPU-цветокоррекция мира: 10 пресетов и регулируемая сила эффекта", category = Category.VISUAL)
 public final class ColorPlus extends Module {
     private static ColorPlus INSTANCE;
 
-    public final ModeSetting preset = add(new ModeSetting("Пресет (неактивно)", "preset", "Будет применяться после переноса ColorPlus на GPU texture views", "Cinematic",
-            "Cinematic", "Vibrant", "Natural", "Sunny Field", "Urban Rain", "Sunset", "Frost", "Teal-Orange", "Vintage", "Neon Night", "Custom"));
-    public final SliderSetting strength = add(new SliderSetting("Сила эффекта (неактивно)", "strength", "Эффект временно недоступен на 26.3", 1.0, 0.0, 1.0, 0.01));
+    public final ModeSetting preset = add(new ModeSetting("Цветовой пресет", "preset", "Выбирает профиль цветокоррекции мира", "Cinematic",
+            "Cinematic", "Vibrant", "Natural", "Sunny Field", "Urban Rain", "Sunset", "Frost", "Teal-Orange", "Vintage", "Neon Night"));
+    public final SliderSetting strength = add(new SliderSetting("Сила эффекта", "strength", "Сила GPU-пресета: 0%, 25%, 50%, 75% или 100%", 0.75, 0.0, 1.0, 0.25, "%"));
     public final BooleanSetting cas = add(new BooleanSetting("Резкость (CAS)", "cas", "", true));
     public final SliderSetting exposure = add(new SliderSetting("Экспозиция", "exposure", "", 0.0, -0.5, 0.5, 0.01));
     public final SliderSetting contrast = add(new SliderSetting("Контраст", "contrast", "", 0.0, -0.5, 0.5, 0.01));
@@ -27,17 +27,10 @@ public final class ColorPlus extends Module {
     public final SliderSetting sharpness = add(new SliderSetting("Сила резкости", "sharpness", "", 0.0, -0.3, 0.3, 0.01));
     public final SliderSetting vignette = add(new SliderSetting("Виньетка", "vignette", "", 0.0, -0.3, 0.3, 0.01));
 
-    @Override
-    protected boolean canEnable() {
-        // The 26.3 color-grading render-graph pass is not migrated yet.
-        // Keep the module unavailable rather than letting it toggle with no visible effect.
-        return false;
-    }
-
     public ColorPlus() {
         INSTANCE = this;
-        preset.visibleWhen(() -> false);
-        strength.visibleWhen(() -> false);
+        preset.visibleWhen(() -> true);
+        strength.visibleWhen(() -> true);
         cas.visibleWhen(() -> false);
         exposure.visibleWhen(() -> false);
         contrast.visibleWhen(() -> false);
@@ -53,16 +46,29 @@ public final class ColorPlus extends Module {
     public static ColorPlus active() { return INSTANCE != null && INSTANCE.isEnabled() ? INSTANCE : null; }
     public float strength() { return strength.get().floatValue(); }
 
-    private static boolean legacyRendererWarningShown;
-
-    public static void renderExact() {
-        ColorPlus module = active();
-        if (module != null && !legacyRendererWarningShown) {
-            legacyRendererWarningShown = true;
-            org.slf4j.LoggerFactory.getLogger("EnoughVisuals/ColorPlus").warn(
-                    "ColorPlus post-processing is temporarily inactive on Minecraft 26.3; its old OpenGL texture-id pass must be migrated to GPU texture views.");
-        }
+    /** Identifier of the packaged 26.3 post-effect selected by the preset and strength tier. */
+    public net.minecraft.resources.Identifier postEffectId() {
+        int tier = Math.max(0, Math.min(4, Math.round(strength() * 4.0f)));
+        if (tier == 0) return null;
+        String slug = switch (preset.get()) {
+            case "Vibrant" -> "vibrant";
+            case "Natural" -> "natural";
+            case "Sunny Field" -> "sunny_field";
+            case "Urban Rain" -> "urban_rain";
+            case "Sunset" -> "sunset";
+            case "Frost" -> "frost";
+            case "Teal-Orange" -> "teal_orange";
+            case "Vintage" -> "vintage";
+            case "Neon Night" -> "neon_night";
+            default -> "cinematic";
+        };
+        return net.minecraft.resources.Identifier.fromNamespaceAndPath(
+                "enoughvisuals", "colorplus_" + slug + "_" + (tier * 25));
     }
+
+    /** Kept as a compatibility no-op; the pass is appended by GameRendererMixin now. */
+    @Deprecated
+    public static void renderExact() { }
 
     public Values values() {
         Preset p = Preset.byName(preset.get());
