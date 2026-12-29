@@ -45,6 +45,9 @@ public final class GlassUtil {
 
     public static void drawScreenBackgroundBlur(GuiGraphicsExtractor context, float width, float height) {
         if (context == null || width <= 0f || height <= 0f) return;
+        if (!CustomTheme.blurDisabled()) {
+            context.blurBeforeThisStratum();
+        }
         RenderUtil.drawRect(context, 0f, 0f, width, height, 0x58050A12);
         RenderUtil.drawGradientRect(context, 0f, 0f, width, height * 0.38f,
                 0x55050911, 0x08070A12);
