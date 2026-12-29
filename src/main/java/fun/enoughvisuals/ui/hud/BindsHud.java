@@ -71,8 +71,19 @@ public final class BindsHud extends HudElement {
             targetH = FIGMA_BASE_HEIGHT * u
                     + animatedRows.get(animatedRows.size() - 1).position();
         }
+
+        // The list used to grow without reflowing its HUD element after the
+        // initial placement. On a long bind list that pushed the panel below
+        // the bottom edge. Keep it inside the scaled viewport and clip rows.
+        float viewportHeight = HudElement.hudScreenHeight();
+        float maxHeight = Math.max(collapsedH, viewportHeight - 12f);
+        targetH = Math.min(targetH, maxHeight);
         setWidth(HudMotion.damp(getWidth(), FIGMA_WIDTH * u, 0.22f, frameDelta));
         setHeight(HudMotion.damp(getHeight(), targetH, 0.22f, frameDelta));
+        float maxY = Math.max(6f, viewportHeight - getHeight() - 6f);
+        setY(Math.max(6f, Math.min(getY(), maxY)));
+        float maxX = Math.max(6f, HudElement.hudScreenWidth() - getWidth() - 6f);
+        setX(Math.max(6f, Math.min(getX(), maxX)));
         setContentVisibleTarget(hasRows || getHeight() > collapsedH + 0.6f * u);
     }
 
@@ -84,7 +95,7 @@ public final class BindsHud extends HudElement {
         float u = s / FIGMA_TO_HUD;
 
         HudDesign.drawRounderPanel(ctx, x, y, w, h, 23f * u, alpha);
-        RenderUtil.enableScissor(x, y, w, h);
+        ctx.enableScissor(Math.round(x), Math.round(y), Math.round(x + w), Math.round(y + h));
         CustomFontRenderer.drawText(ctx, HudIcons.KEYBOARD, x + 16f * u, y + 6f * u,
                 30f * u, RenderUtil.withAlpha(HudDesign.accent(), alpha), FontWeight.HUD_ICONS);
         CustomFontRenderer.drawText(ctx, ClientLanguage.text("ui.hud.binds", "Бинды"), x + 55f * u, y + 11f * u,
@@ -126,7 +137,7 @@ public final class BindsHud extends HudElement {
                     RenderUtil.withAlpha(HudDesign.accent(), rowAlpha), FontWeight.MEDIUM);
             ctx.pose().popMatrix();
         }
-        RenderUtil.disableScissor();
+        ctx.disableScissor();
     }
 
     private record BindLine(String name, String key) {
