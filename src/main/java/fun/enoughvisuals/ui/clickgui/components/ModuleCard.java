@@ -20,6 +20,7 @@ import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
 import fun.enoughvisuals.utils.font.SolarIcons;
 import fun.enoughvisuals.utils.render.RenderUtil;
+import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import fun.enoughvisuals.utils.sound.EnoughSoundPlayer;
 import fun.enoughvisuals.utils.system.BindKeyUtil;
 import fun.enoughvisuals.utils.system.ClientLanguage;
@@ -221,10 +222,11 @@ public final class ModuleCard {
             float p = (now - highlightAt) / 850f;
             highlight = (1f - RenderUtil.easeOutCubic(p)) * (0.5f + 0.5f * (float) Math.sin(p * Math.PI * 3f));
         }
-        int cardColor = RenderUtil.lerpColor(
-                RenderUtil.withAlpha(MenuScreen.CARD_BG, 0.93f * alpha),
-                RenderUtil.withAlpha(MenuScreen.CARD_HOVER, 0.97f * alpha), hover * 0.72f);
-        RenderUtil.drawRoundedRect(context, drawX, drawY, width, height, 8.5f * scale, cardColor);
+        int cardColor = RenderUtil.lerpColor(MenuScreen.CARD_BG,
+                MenuScreen.CARD_HOVER, hover * 0.72f);
+        GlassUtil.drawLiquidGlassPanel(context, drawX, drawY, width, height, 8.5f * scale,
+                cardColor & 0x00FFFFFF, 0.94f * alpha, 0f,
+                alpha * (0.32f + hover * 0.18f));
         if (highlight > 0.01f) {
             RenderUtil.drawRoundedRect(context, drawX + 0.7f * scale, drawY + 0.7f * scale,
                     width - 1.4f * scale, height - 1.4f * scale, 7.8f * scale,
