@@ -199,10 +199,6 @@ public class TargetESP extends Module {
     }
 
     public static void onAttackAttempt(Entity target) {
-        if (target instanceof Player player) {
-            HealthIndicator health = HealthIndicator.getInstance();
-            if (health != null && health.isEnabled()) health.recordAttack(player);
-        }
         if (INSTANCE == null || !INSTANCE.isEnabled() || !(target instanceof LivingEntity living)) return;
         INSTANCE.clearPendingHit();
         INSTANCE.markAttackVisual(living);
