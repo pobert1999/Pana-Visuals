@@ -36,7 +36,7 @@ public abstract class ScreenBackgroundMixin {
         }
 
         MenuBackgroundManager.initialize(client);
-        if (!CustomTheme.blurDisabled()) context.blurBeforeThisStratum();
+        GlassUtil.requestBackdropBlur(context);
         MenuBackgroundManager.drawSelectedBackground(context,
                 client.getWindow().getGuiScaledWidth(),
                 client.getWindow().getGuiScaledHeight());
