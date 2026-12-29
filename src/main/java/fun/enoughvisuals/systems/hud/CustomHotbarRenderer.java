@@ -51,6 +51,8 @@ public final class CustomHotbarRenderer {
         if (layout == null) return;
 
         float frameDelta = RenderUtil.getFrameDelta();
+        HUD hudModule = ModuleManager.getInstance().get(HUD.class);
+        boolean globalAnimations = hudModule == null || hudModule.hotbarAnimations.get();
         float speed = Mth.clamp(layout.animationSpeedValue(), 0.5f, 1.8f);
         float slot = layout.slotSizeValue();
         float gap = layout.slotGapValue();
@@ -59,7 +61,8 @@ public final class CustomHotbarRenderer {
         float radius = Mth.clamp(layout.roundingValue(), 3f, slot * 0.48f);
         float alpha = layout.opacityValue();
         float scale = layout.renderScale();
-        boolean animateItems = layout.itemPopEnabled();
+        boolean animateItems = layout.itemPopEnabled() && globalAnimations;
+        boolean smoothSelection = layout.smoothSelectionEnabled() && globalAnimations;
         boolean showGlow = layout.selectionGlowEnabled();
 
         int selected = Mth.clamp(player.getInventory().getSelectedSlot(), 0, 8);
@@ -69,7 +72,9 @@ public final class CustomHotbarRenderer {
             ITEM_POP[selected] = 1f;
         }
         lastSelected = selected;
-        selectedPosition = RenderUtil.animate(selectedPosition, selected, 0.24f * speed, frameDelta);
+        selectedPosition = smoothSelection
+                ? RenderUtil.animate(selectedPosition, selected, 0.24f * speed, frameDelta)
+                : selected;
         for (int index = 0; index < ITEM_POP.length; index++) {
             ITEM_POP[index] = animateItems
                     ? RenderUtil.animate(ITEM_POP[index], 0f, 0.14f * speed, frameDelta)
@@ -91,7 +96,9 @@ public final class CustomHotbarRenderer {
 
             if (showGlow) {
                 float selectionX = selectedPosition * step;
-                float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 470.0);
+                float pulse = layout.selectionPulseEnabled() && globalAnimations
+                        ? 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 470.0)
+                        : 1f;
                 HudDesign.drawRounderRect(context, selectionX, baseY, slot, slot, radius,
                         RenderUtil.withAlpha(HudDesign.accent(), alpha * (0.10f + pulse * 0.045f)));
                 HudDesign.drawRounderOutline(context, selectionX + 0.45f, baseY + 0.45f,
