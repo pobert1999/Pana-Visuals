@@ -40,7 +40,8 @@ public final class AttackEffect extends Module {
     public final SliderSetting waveRadius = add(new SliderSetting(
             "Радиус волны", "wave_radius", "", 1.8, .1, 3.5, .05));
     public final SliderSetting refraction = add(new SliderSetting(
-            "Сила преломления", "refraction", "", .06, .01, .16, .001));
+            "Ширина импульса", "refraction",
+            "Толщина спектральной кромки волны; экранное преломление ещё не реализовано", .06, .01, .16, .001));
     public final SliderSetting duration = add(new SliderSetting(
             "Длительность", "duration", "", 420, 200, 1600, 10, "ms"));
     public final BooleanSetting spectral = add(new BooleanSetting(
