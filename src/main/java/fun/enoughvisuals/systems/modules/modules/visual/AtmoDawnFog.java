@@ -9,6 +9,9 @@ import fun.enoughvisuals.systems.modules.settings.ColorSetting;
 import fun.enoughvisuals.systems.modules.settings.ModeSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import net.minecraft.util.Mth;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.world.level.material.FogType;
 import org.joml.Matrix4f;
 
 @Register(name = "Atmosphere", id = "atmo_dawn_fog", description = "Кинематографичная атмосфера", category = Category.VISUAL)
@@ -57,8 +60,66 @@ public final class AtmoDawnFog extends Module {
         matricesReady = true;
     }
 
+    /**
+     * Applies the atmospheric palette at Minecraft's FogRenderer setup stage.
+     * This is a safe deferred-render compatible fallback: no framebuffer or GL state
+     * is touched, and vanilla fluid/blindness fog remains owned by the game.
+     */
+    public static void applyFog(FogData fog, Camera camera) {
+        AtmoDawnFog module = active();
+        if (module == null || fog == null || camera == null
+                || camera.getFluidInCamera() != FogType.NONE) return;
+
+        float[] colors = module.palette();
+        float cameraHeight = (float) camera.position().y;
+        float scatter = Mth.clamp((module.scatterHeight() - cameraHeight + 48.0f) / 96.0f, 0.0f, 1.0f);
+        float softness = module.softness();
+        float density = module.density();
+
+        float lowR = colors[0], lowG = colors[1], lowB = colors[2];
+        float midR = colors[9], midG = colors[10], midB = colors[11];
+        float highR = colors[15], highG = colors[16], highB = colors[17];
+        float blend = Mth.clamp(scatter * (0.65f + softness * 0.35f), 0.0f, 1.0f);
+
+        float red = Mth.lerp(blend, lowR, midR);
+        float green = Mth.lerp(blend, lowG, midG);
+        float blue = Mth.lerp(blend, lowB, midB);
+        red = Mth.lerp(softness * 0.42f, red, highR);
+        green = Mth.lerp(softness * 0.42f, green, highG);
+        blue = Mth.lerp(softness * 0.42f, blue, highB);
+
+        float rainbowAmount = module.rainbowBrightness() * 0.14f;
+        if (rainbowAmount > 0.001f) {
+            float phase = (System.nanoTime() / 1_000_000_000.0f) * 0.07f;
+            float hue = phase + (cameraHeight / Math.max(1.0f, module.rainbowSize())) * 0.18f;
+            float rr = 0.5f + 0.5f * (float) Math.sin(hue * 6.2831853f);
+            float gg = 0.5f + 0.5f * (float) Math.sin((hue + 0.3333333f) * 6.2831853f);
+            float bb = 0.5f + 0.5f * (float) Math.sin((hue + 0.6666667f) * 6.2831853f);
+            red = Mth.lerp(rainbowAmount, red, rr);
+            green = Mth.lerp(rainbowAmount, green, gg);
+            blue = Mth.lerp(rainbowAmount, blue, bb);
+        }
+
+        // Blend over the scene's original fog so dimension-specific color and weather
+        // continue to contribute instead of being replaced by a flat overlay.
+        float atmosphereMix = Mth.clamp(0.38f + density * 0.48f, 0.0f, 0.82f);
+        fog.color.set(
+                Mth.lerp(atmosphereMix, fog.color.x, Mth.clamp(red, 0.0f, 1.0f)),
+                Mth.lerp(atmosphereMix, fog.color.y, Mth.clamp(green, 0.0f, 1.0f)),
+                Mth.lerp(atmosphereMix, fog.color.z, Mth.clamp(blue, 0.0f, 1.0f)),
+                fog.color.w
+        );
+
+        float end = 150.0f - density * 70.0f;
+        float start = end * (0.48f + softness * 0.34f);
+        fog.renderDistanceStart = Math.max(0.0f, start);
+        fog.renderDistanceEnd = Math.max(fog.renderDistanceStart + 1.0f, end);
+        fog.skyEnd = Math.min(fog.skyEnd, fog.renderDistanceEnd + 24.0f);
+        fog.cloudEnd = Math.min(fog.cloudEnd, fog.renderDistanceEnd + 32.0f);
+    }
+
+    /** Retained as a compatibility hook for modules using the old call site. */
     public static void renderInWorld() {
-        // Volumetric atmospheric post-processing awaits a registered 26.3 render-graph node.
     }
 
         public float density() { return Mth.clamp(density.get().floatValue(), 0.05F, 0.8F); }
