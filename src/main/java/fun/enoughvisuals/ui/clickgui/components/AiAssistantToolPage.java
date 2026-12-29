@@ -30,6 +30,7 @@ public final class AiAssistantToolPage {
  private Hit ep,mo,pr,send,apply;
  private float x,y,w,h,s=1;
  private boolean loaded,busy;
+ private int scroll;
  public void activate(){load();if(messages.isEmpty())messages.add("AI: Задай вопрос или попроси подобрать визуальную тему.");}
  public void close(){save();focus=Focus.NONE;}
  public void clearFocus(){focus=Focus.NONE;}
@@ -80,7 +81,7 @@ public final class AiAssistantToolPage {
  private void ask(){
   if(busy||prompt.isBlank()||model.isBlank())return;
   try{LocalAiAssistantClient.normalizeEndpoint(endpoint);}catch(Exception e){status=e.getMessage();return;}
-  save();String q=prompt;prompt="";busy=true;history.add(new LocalAiAssistantClient.Turn("user",q));messages.add("Ты: "+q);
+  save();String q=prompt;prompt="";busy=true;scroll=0;history.add(new LocalAiAssistantClient.Turn("user",q));messages.add("Ты: "+q);
   LocalAiAssistantClient.ask(endpoint,model,history,(answer,error)->{
    busy=false;if(error!=null){status=error.getMessage();messages.add("AI: Ошибка "+status);return;}
    history.add(new LocalAiAssistantClient.Turn("assistant",answer));parse(answer);
