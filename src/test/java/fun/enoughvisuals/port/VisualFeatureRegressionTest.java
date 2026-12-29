@@ -99,6 +99,17 @@ final class VisualFeatureRegressionTest {
     }
 
     @Test
+    void jumpEffectScansOnlyTheActiveWaveAnnulusInsteadOfTheFullRadiusSquare() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/JumpEffect.java"));
+        assertTrue(source.contains("double outerSquared = outerRadius * outerRadius"));
+        assertTrue(source.contains("double innerSquared = innerRadius * innerRadius"));
+        assertTrue(source.contains("renderZRange"));
+        assertTrue(source.contains("Math.sqrt(outerSquared - xSquared)"));
+        assertFalse(source.contains("for (int z = -searchRadius; z <= searchRadius"));
+    }
+
+    @Test
     void jumpCircleIsRenderedByOnlyOneWorldSubmitCallback() throws IOException {
         String module = Files.readString(JAVA.resolve(
                 "systems/modules/modules/visual/JumpCircle.java"));

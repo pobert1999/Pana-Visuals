@@ -155,33 +155,69 @@ public class JumpEffect extends Module {
                     : progress >= 0.75f ? 1.0f - easeInCubic((progress - 0.75f) / 0.25f) : 1.0f;
 
             int rendered = 0;
-            for (int x = -searchRadius; x <= searchRadius && rendered < MAX_RENDERED_PER_FRAME; x++) {
-                for (int z = -searchRadius; z <= searchRadius && rendered < MAX_RENDERED_PER_FRAME; z++) {
-                    double distance = Math.sqrt(x * x + z * z);
-                    if (distance > currentRadius + 0.5f || distance < currentRadius - BAND_WIDTH) continue;
+            float outerRadius = currentRadius + 0.5f;
+            float innerRadius = Math.max(0.0f, currentRadius - BAND_WIDTH);
+            double outerSquared = outerRadius * outerRadius;
+            double innerSquared = innerRadius * innerRadius;
+            int maxOffset = Math.min(searchRadius, (int) Math.ceil(outerRadius));
 
-                    BlockPos blockPos = centerPos.offset(x, 0, z);
-                    BlockState state = mc.level.getBlockState(blockPos);
-                    if (state.isAir()) continue;
-
-                    VoxelShape shape = state.getShape(mc.level, blockPos, CollisionContext.of(mc.player));
-                    if (shape.isEmpty()) continue;
-
-                    float waveProgress = (float) (distance / Math.max(0.001, maxRadius));
-                    float localAlpha = 1.0f - Math.abs((float) distance - currentRadius) / BAND_WIDTH;
-                    localAlpha = Math.max(0.0f, Math.min(1.0f, localAlpha));
-                    float pulse = (float) Math.sin(progress * Math.PI * 4.0 - waveProgress * 2.0f);
-                    localAlpha *= 0.5f + ((pulse + 1.0f) * 0.5f) * 0.5f;
-                    localAlpha *= globalAlpha;
-                    if (localAlpha <= 0.02f) continue;
-
-                    int gradientColor = RenderUtil.lerpColor(color1.get(), color2.get(), (float) (Math.sin((waveProgress - 0.5f) * Math.PI) * 0.5f + 0.5f));
-                    drawWaveShape(camera, blockPos, shape, fillVertices, lineVertices,
-                            RenderUtil.withAlphaInt(gradientColor, (int) (localAlpha * 110.0f)),
-                            RenderUtil.withAlphaInt(gradientColor, (int) (localAlpha * 180.0f)));
-                    rendered++;
+            // Visit only integer block coordinates inside the narrow annulus.
+            // The former square scan performed O(radius^2) distance checks per
+            // frame even though only a 2.5-block-wide ring was ever rendered.
+            for (int x = -maxOffset; x <= maxOffset && rendered < MAX_RENDERED_PER_FRAME; x++) {
+                double xSquared = (double) x * x;
+                if (xSquared > outerSquared) continue;
+                int outerZ = (int) Math.floor(Math.sqrt(outerSquared - xSquared));
+                if (xSquared >= innerSquared) {
+                    rendered += renderZRange(x, -outerZ, outerZ, currentRadius,
+                            progress, globalAlpha, camera, fillVertices, lineVertices,
+                            MAX_RENDERED_PER_FRAME - rendered);
+                } else {
+                    int innerZ = (int) Math.floor(Math.sqrt(innerSquared - xSquared)) + 1;
+                    if (innerZ > outerZ) continue;
+                    rendered += renderZRange(x, -outerZ, -innerZ, currentRadius,
+                            progress, globalAlpha, camera, fillVertices, lineVertices,
+                            MAX_RENDERED_PER_FRAME - rendered);
+                    if (rendered < MAX_RENDERED_PER_FRAME) {
+                        rendered += renderZRange(x, innerZ, outerZ, currentRadius,
+                                progress, globalAlpha, camera, fillVertices, lineVertices,
+                                MAX_RENDERED_PER_FRAME - rendered);
+                    }
                 }
             }
+        }
+
+        private int renderZRange(int x, int minZ, int maxZ, float currentRadius,
+                                 float progress, float globalAlpha, Vec3 camera,
+                                 List<ColoredVertex> fillVertices, List<ColoredVertex> lineVertices,
+                                 int remainingBudget) {
+            if (minZ > maxZ || remainingBudget <= 0) return 0;
+            int rendered = 0;
+            for (int z = minZ; z <= maxZ && rendered < remainingBudget; z++) {
+                double distance = Math.sqrt((double) x * x + (double) z * z);
+                BlockPos blockPos = centerPos.offset(x, 0, z);
+                BlockState state = mc.level.getBlockState(blockPos);
+                if (state.isAir()) continue;
+
+                VoxelShape shape = state.getShape(mc.level, blockPos, CollisionContext.of(mc.player));
+                if (shape.isEmpty()) continue;
+
+                float waveProgress = (float) (distance / Math.max(0.001, maxRadius));
+                float localAlpha = 1.0f - Math.abs((float) distance - currentRadius) / BAND_WIDTH;
+                localAlpha = Math.max(0.0f, Math.min(1.0f, localAlpha));
+                float pulse = (float) Math.sin(progress * Math.PI * 4.0 - waveProgress * 2.0f);
+                localAlpha *= 0.5f + ((pulse + 1.0f) * 0.5f) * 0.5f;
+                localAlpha *= globalAlpha;
+                if (localAlpha <= 0.02f) continue;
+
+                int gradientColor = RenderUtil.lerpColor(color1.get(), color2.get(),
+                        (float) (Math.sin((waveProgress - 0.5f) * Math.PI) * 0.5f + 0.5f));
+                drawWaveShape(camera, blockPos, shape, fillVertices, lineVertices,
+                        RenderUtil.withAlphaInt(gradientColor, (int) (localAlpha * 110.0f)),
+                        RenderUtil.withAlphaInt(gradientColor, (int) (localAlpha * 180.0f)));
+                rendered++;
+            }
+            return rendered;
         }
 
         private float easeOutCubic(float x) {
