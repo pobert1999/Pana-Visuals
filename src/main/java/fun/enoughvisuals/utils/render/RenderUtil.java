@@ -310,12 +310,12 @@ public final class RenderUtil {
 
     public static void drawCrispCircle(GuiGraphicsExtractor ctx, float cx, float cy,
                                        float radius, int color) {
-        drawCircle(ctx, cx, cy, radius, color);
+        drawSupersampledRing(ctx, cx, cy, radius, radius, 0f, 360f, color);
     }
 
     public static void drawCrispCircleOutline(GuiGraphicsExtractor ctx, float cx, float cy,
                                               float radius, float lineWidth, int color) {
-        drawCircleOutline(ctx, cx, cy, radius, lineWidth, color);
+        drawSupersampledRing(ctx, cx, cy, radius, lineWidth, 0f, 360f, color);
     }
 
     public static void drawEllipse(GuiGraphicsExtractor ctx, float cx, float cy,
@@ -530,21 +530,74 @@ public final class RenderUtil {
     }
 
     public static void drawCrispArc(GuiGraphicsExtractor ctx, float cx, float cy, float radius,
-                                    float lineWidth, int color, float progress) {
-        drawArcInternal(ctx, cx, cy, radius, lineWidth, color, progress, 0f);
+                                     float lineWidth, int color, float progress) {
+        drawSupersampledRing(ctx, cx, cy, radius, lineWidth,
+                -90f, 360f * clamp01(progress), color);
     }
 
     public static void drawCrispArcSegment(GuiGraphicsExtractor ctx, float cx, float cy,
                                            float radius, float lineWidth,
                                            float startDegrees, float sweepDegrees, int color) {
-        int steps = Math.max(1, Math.min(180, (int) Math.ceil(Math.abs(sweepDegrees) / 4f)));
-        for (int i = 0; i < steps; i++) {
-            float a0 = startDegrees + sweepDegrees * i / steps;
-            float a1 = startDegrees + sweepDegrees * (i + 1) / steps;
-            float r0 = (float) Math.toRadians(a0), r1 = (float) Math.toRadians(a1);
-            drawLine(ctx, cx + (float) Math.cos(r0) * radius, cy + (float) Math.sin(r0) * radius,
-                    cx + (float) Math.cos(r1) * radius, cy + (float) Math.sin(r1) * radius,
-                    lineWidth, color);
+        drawSupersampledRing(ctx, cx, cy, radius, lineWidth,
+                startDegrees, sweepDegrees, color);
+    }
+
+    /**
+     * Coverage-sampled HUD circles/arcs. GUI fills are integer-aligned in 26.3;
+     * drawing a fractional arc as short 1px rectangles creates visible stair
+     * steps at the exact sizes used by the crosshair. 4x4 sub-pixel coverage
+     * keeps the edge smooth with a bounded number of tiny GUI fill commands.
+     */
+    private static void drawSupersampledRing(GuiGraphicsExtractor ctx, float cx, float cy,
+                                             float radius, float lineWidth,
+                                             float startDegrees, float sweepDegrees, int color) {
+        if (ctx == null || radius <= 0f || lineWidth <= 0f
+                || ((color >>> 24) & 0xFF) == 0 || !Float.isFinite(radius)
+                || !Float.isFinite(lineWidth) || !Float.isFinite(startDegrees)
+                || !Float.isFinite(sweepDegrees)) return;
+
+        float sweep = Math.min(360f, Math.abs(sweepDegrees));
+        if (sweep <= 0.0001f) return;
+        float direction = Math.signum(sweepDegrees);
+        float outerSquared = radius * radius;
+        float inner = Math.max(0f, radius - lineWidth);
+        float innerSquared = inner * inner;
+        float sourceAlpha = getAlpha(color);
+        int samples = 4;
+        float sampleWeight = 1f / (samples * samples);
+
+        int minX = (int) Math.floor(cx - radius - 1f);
+        int maxX = (int) Math.ceil(cx + radius + 1f);
+        int minY = (int) Math.floor(cy - radius - 1f);
+        int maxY = (int) Math.ceil(cy + radius + 1f);
+
+        for (int py = minY; py < maxY; py++) {
+            for (int px = minX; px < maxX; px++) {
+                int covered = 0;
+                for (int sy = 0; sy < samples; sy++) {
+                    float sampleY = py + (sy + 0.5f) / samples - cy;
+                    for (int sx = 0; sx < samples; sx++) {
+                        float sampleX = px + (sx + 0.5f) / samples - cx;
+                        float distanceSquared = sampleX * sampleX + sampleY * sampleY;
+                        if (distanceSquared > outerSquared || distanceSquared < innerSquared) continue;
+
+                        if (sweep < 359.999f) {
+                            float angle = (float) Math.toDegrees(Math.atan2(sampleY, sampleX));
+                            float relative = direction >= 0f
+                                    ? angle - startDegrees : startDegrees - angle;
+                            relative %= 360f;
+                            if (relative < 0f) relative += 360f;
+                            if (relative > sweep) continue;
+                        }
+                        covered++;
+                    }
+                }
+
+                if (covered > 0) {
+                    fill(ctx, px, py, 1f, 1f,
+                            withAlpha(color, sourceAlpha * covered * sampleWeight));
+                }
+            }
         }
     }
 

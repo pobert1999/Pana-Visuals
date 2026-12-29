@@ -25,6 +25,15 @@ final class VisualFeatureRegressionTest {
     }
 
     @Test
+    void crosshairCirclesUseSubpixelCoverageInsteadOfIntegerSteppedSegments() throws IOException {
+        String source = Files.readString(JAVA.resolve("utils/render/RenderUtil.java"));
+        assertTrue(source.contains("private static void drawSupersampledRing"));
+        assertTrue(source.contains("int samples = 4"));
+        assertTrue(source.contains("covered * sampleWeight"));
+        assertTrue(source.contains("drawSupersampledRing(ctx, cx, cy, radius, lineWidth"));
+    }
+
+    @Test
     void blockOverlayOnlyOffersTexturesThatActuallyExist() throws IOException {
         String source = Files.readString(JAVA.resolve(
                 "systems/modules/modules/visual/BlockOverlay.java"));
