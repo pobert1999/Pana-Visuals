@@ -240,6 +240,69 @@ public final class AttackEffect extends Module {
                 bitangent.x, bitangent.y, bitangent.z);
     }
 
+    private static void appendPlasma(List<ColorVertex> out, HitEffect effect, Vec3 camera,
+                                     float progress, float alpha, long now, AttackEffect module) {
+        Basis basis = basis(effect.direction());
+        double cx = effect.position().x - camera.x;
+        double cy = effect.position().y - camera.y;
+        double cz = effect.position().z - camera.z;
+        double radius = module.plasmaRadius.get().doubleValue() * (0.30 + progress * 0.70);
+        double length = 0.42 + module.plasmaRadius.get().doubleValue() * 0.42;
+        double spin = now * 0.0014 * module.temperature.get().doubleValue()
+                + effect.seed() * 0.017;
+        int segments = 36;
+
+        // A tapered helical plasma ribbon aligned to the impact direction.
+        // This replaces the old upright world-Y flame and floor ring.
+        for (int i = 0; i < segments; i++) {
+            double t0 = i / (double) segments;
+            double t1 = (i + 1) / (double) segments;
+            double a0 = spin + t0 * Math.PI * 4.2;
+            double a1 = spin + t1 * Math.PI * 4.2;
+            double r0 = radius * (0.24 + 0.76 * t0);
+            double r1 = radius * (0.24 + 0.76 * t1);
+            double axial0 = (t0 - 0.48) * length;
+            double axial1 = (t1 - 0.48) * length;
+            double c0 = Math.cos(a0), s0 = Math.sin(a0);
+            double c1 = Math.cos(a1), s1 = Math.sin(a1);
+
+            double x0 = cx + basis.nx * axial0 + basis.tx * c0 * r0 + basis.bx * s0 * r0;
+            double y0 = cy + basis.ny * axial0 + basis.ty * c0 * r0 + basis.by * s0 * r0;
+            double z0 = cz + basis.nz * axial0 + basis.tz * c0 * r0 + basis.bz * s0 * r0;
+            double x1 = cx + basis.nx * axial1 + basis.tx * c1 * r1 + basis.bx * s1 * r1;
+            double y1 = cy + basis.ny * axial1 + basis.ty * c1 * r1 + basis.by * s1 * r1;
+            double z1 = cz + basis.nz * axial1 + basis.tz * c1 * r1 + basis.bz * s1 * r1;
+
+            double side0x = -basis.tx * s0 + basis.bx * c0;
+            double side0y = -basis.ty * s0 + basis.by * c0;
+            double side0z = -basis.tz * s0 + basis.bz * c0;
+            double side1x = -basis.tx * s1 + basis.bx * c1;
+            double side1y = -basis.ty * s1 + basis.by * c1;
+            double side1z = -basis.tz * s1 + basis.bz * c1;
+            double width0 = 0.022 + 0.045 * (1.0 - t0);
+            double width1 = 0.022 + 0.045 * (1.0 - t1);
+
+            float brightness = module.brightness.get().floatValue();
+            int color0 = plasmaColor((float)t0, brightness, effect.color());
+            int color1 = plasmaColor((float)t1, brightness, effect.color());
+            float fade0 = (float)(0.60 + 0.40 * Math.sin(t0 * Math.PI));
+            float fade1 = (float)(0.60 + 0.40 * Math.sin(t1 * Math.PI));
+            int alpha0 = Math.round(220.0f * alpha * fade0);
+            int alpha1 = Math.round(220.0f * alpha * fade1);
+            int argb0 = (alpha0 << 24) | (color0 & 0x00FFFFFF);
+            int argb1 = (alpha1 << 24) | (color1 & 0x00FFFFFF);
+
+            out.add(new ColorVertex((float)(x0-side0x*width0),(float)(y0-side0y*width0),(float)(z0-side0z*width0),argb0));
+            out.add(new ColorVertex((float)(x0+side0x*width0),(float)(y0+side0y*width0),(float)(z0+side0z*width0),argb0));
+            out.add(new ColorVertex((float)(x1+side1x*width1),(float)(y1+side1y*width1),(float)(z1+side1z*width1),argb1));
+            out.add(new ColorVertex((float)(x1-side1x*width1),(float)(y1-side1y*width1),(float)(z1-side1z*width1),argb1));
+        }
+
+        int coreColor = (Math.round(150.0f * alpha) << 24) | (0x00EAF7FF);
+        appendOrientedRing(out, cx, cy, cz, basis, radius * 0.58, 0.014,
+                spin * 0.35, 0.018, coreColor, 56);
+    }
+
     private static int spectralColor(float t, int base) {
         float phase = t * 6.2831853f;
         int r = Math.round(128 + 110 * (float) Math.sin(phase));
