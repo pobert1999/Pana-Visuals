@@ -107,7 +107,7 @@ public final class InventoryHud extends HudElement {
                     HudDesign.drawRounderOutline(ctx, slotX + 0.55f * s, slotY + 0.55f * s,
                             slot * s - 1.1f * s, slot * s - 1.1f * s,
                             Math.max(2f, slot * 0.32f) * s, 0.8f * s,
-                            RenderUtil.withAlpha(HudDesign.accentLight(), cellAlpha * 0.58f));
+                            RenderUtil.withAlpha(RenderUtil.lighten(HudDesign.accent(), 0.25f), cellAlpha * 0.58f));
                 }
             }
         }
