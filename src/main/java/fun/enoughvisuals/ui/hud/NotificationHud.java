@@ -7,6 +7,9 @@ import fun.enoughvisuals.systems.hud.HudMotion;
 import fun.enoughvisuals.systems.hud.HudNotificationCenter;
 import fun.enoughvisuals.systems.hud.HudNotificationCenter.Notification;
 import fun.enoughvisuals.systems.hud.HudNotificationCenter.Type;
+import fun.enoughvisuals.systems.modules.api.ModuleManager;
+import fun.enoughvisuals.systems.modules.modules.client.HUD;
+import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
@@ -20,7 +23,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 
-/** Main/HUD notification stack (Figma node 151:204). */
+/** Main/HUD notification stack with independently configurable liquid-glass motion. */
 public final class NotificationHud extends HudElement {
     private static final float BASE_WIDTH = 170f;
     private static final float MAX_WIDTH = 310f;
@@ -36,6 +39,18 @@ public final class NotificationHud extends HudElement {
     );
 
     public final SliderSetting scale = addSetting(HudDesign.scaleSetting());
+    public final SliderSetting opacity = addSetting(new SliderSetting(
+            "Прозрачность", "opacity", "Прозрачность карточек уведомлений", 94, 45, 100, 5, "%"));
+    public final SliderSetting animationSpeed = addSetting(new SliderSetting(
+            "Скорость анимации", "animation_speed", "Скорость появления и перестановки карточек", 100, 50, 180, 10, "%"));
+    public final SliderSetting visibleCount = addSetting(new SliderSetting(
+            "Количество карточек", "visible_count", "Сколько последних уведомлений отображать одновременно", 4, 1, 5, 1));
+    public final BooleanSetting showIcons = addSetting(new BooleanSetting(
+            "Иконки", "show_icons", "Показывать иконки типов уведомлений", true));
+    public final BooleanSetting showModuleToggle = addSetting(new BooleanSetting(
+            "Переключатели модулей", "show_module_toggle", "Показывать состояние включения у уведомлений модулей", true));
+    public final BooleanSetting marqueeText = addSetting(new BooleanSetting(
+            "Бегущая строка", "marquee_text", "Прокручивать длинный текст вместо обрезания", true));
 
     private final HudListAnimator animator = new HudListAnimator();
     private final Map<String, Notification> visuals = new LinkedHashMap<>();
@@ -50,14 +65,24 @@ public final class NotificationHud extends HudElement {
         boolean chat = Minecraft.getInstance().gui.screen() instanceof ChatScreen;
         List<Notification> incoming = HudNotificationCenter.active();
         if (incoming.isEmpty() && chat) incoming = PREVIEW;
+        int limit = Math.max(1, Math.min(5, visibleCount.get().intValue()));
+        if (incoming.size() > limit) {
+            incoming = incoming.subList(incoming.size() - limit, incoming.size());
+        }
 
         List<String> keys = new ArrayList<>();
         for (Notification notification : incoming) {
             keys.add(notification.key());
             visuals.put(notification.key(), notification);
         }
+
         float frameDelta = RenderUtil.getFrameDelta();
-        animator.update(keys, ROW_STEP, frameDelta);
+        float speed = Math.max(0.5f, Math.min(1.8f, animationSpeed.get().floatValue() / 100f));
+        HUD hudModule = ModuleManager.getInstance().get(HUD.class);
+        boolean globalAnimations = hudModule == null || hudModule.notificationAnimations.get();
+        float animationDelta = globalAnimations ? frameDelta * speed : 1f;
+
+        animator.update(keys, ROW_STEP, animationDelta);
         visuals.keySet().removeIf(key -> animator.rows().stream()
                 .noneMatch(row -> row.key().equals(key)));
         List<HudListAnimator.Row> visualRows = orderedRows();
@@ -65,7 +90,7 @@ public final class NotificationHud extends HudElement {
             HudListAnimator.Row row = visualRows.get(index);
             float target = index * ROW_STEP;
             stackPositions.computeIfAbsent(row.key(), ignored -> new HudMotion.Spring(target))
-                    .step(target, frameDelta);
+                    .step(target, animationDelta);
         }
         stackPositions.keySet().removeIf(key -> visualRows.stream()
                 .noneMatch(row -> row.key().equals(key)));
@@ -88,12 +113,18 @@ public final class NotificationHud extends HudElement {
     protected void renderContent(GuiGraphicsExtractor ctx, float x, float y, float w, float h,
                                  float delta, float alpha) {
         float s = HudDesign.scale(scale, 0.90f);
+        float opacityAlpha = alpha * Math.max(0.45f,
+                Math.min(1f, opacity.get().floatValue() / 100f));
         float previousPosition = -ROW_STEP;
+
+        HUD hudModule = ModuleManager.getInstance().get(HUD.class);
+        boolean globalAnimations = hudModule == null || hudModule.notificationAnimations.get();
+
         for (HudListAnimator.Row row : orderedRows()) {
             Notification notification = visuals.get(row.key());
             if (notification == null) continue;
             float visibility = RenderUtil.easeOutQuart(row.visibility());
-            float rowAlpha = alpha * visibility;
+            float rowAlpha = opacityAlpha * visibility;
             HudMotion.Spring position = stackPositions.get(row.key());
             float springPosition = position == null ? previousPosition + ROW_STEP : position.value();
             float visualPosition = Math.max(springPosition, previousPosition + ROW_STEP);
@@ -106,12 +137,13 @@ public final class NotificationHud extends HudElement {
 
             ctx.pose().pushMatrix();
             ctx.pose().translate(centerX, centerY);
-            float scaleIn = row.present()
+            float scaleIn = !globalAnimations ? 1f : row.present()
                     ? 1.28f - 0.28f * visibility
                     : 0.96f + 0.04f * visibility;
             ctx.pose().scale(scaleIn, scaleIn);
             ctx.pose().translate(-centerX, -centerY);
-            drawNotification(ctx, notification, rowX, rowY, rowWidth, s, rowAlpha);
+            drawNotification(ctx, notification, rowX, rowY, rowWidth, s, rowAlpha,
+                    showIcons.get(), showModuleToggle.get(), marqueeText.get());
             ctx.pose().popMatrix();
         }
     }
@@ -129,12 +161,14 @@ public final class NotificationHud extends HudElement {
 
     private float requiredBaseWidth(List<HudListAnimator.Row> rows) {
         float required = BASE_WIDTH;
+        boolean icons = showIcons.get();
+        boolean moduleToggle = showModuleToggle.get();
         for (HudListAnimator.Row row : rows) {
             Notification notification = visuals.get(row.key());
             if (notification == null) continue;
             boolean moduleState = notification.type() == Type.MODULE_ENABLED
                     || notification.type() == Type.MODULE_DISABLED;
-            float chrome = moduleState ? 69f : 44f;
+            float chrome = (icons ? 44f : 14f) + (moduleToggle && moduleState ? 25f : 0f);
             float textWidth = CustomFontRenderer.getTextWidth(cleanText(notification.text()),
                     7f, FontWeight.MEDIUM);
             required = Math.max(required, chrome + textWidth + 4f);
@@ -144,54 +178,55 @@ public final class NotificationHud extends HudElement {
     }
 
     private static void drawNotification(GuiGraphicsExtractor ctx, Notification notification,
-                                         float x, float y, float width, float s, float alpha) {
+                                         float x, float y, float width, float s, float alpha,
+                                         boolean showIcons, boolean showModuleToggle, boolean marquee) {
         float radius = 9f * s;
         HudDesign.drawRounderPanel(ctx, x, y, width, ROW_HEIGHT * s, radius, alpha);
         HudDesign.drawRounderOutline(ctx, x, y, width, ROW_HEIGHT * s, radius,
                 0.5f * s, RenderUtil.withAlpha(HudDesign.DIVIDER, alpha));
-        HudDesign.drawRounderRect(ctx, x + 30f * s, y + 5f * s,
-                0.8f * s, 13f * s, 0.4f * s,
-                RenderUtil.withAlpha(HudDesign.DIVIDER, alpha * 0.82f));
 
-        int iconColor = notification.type() == Type.WARNING
-                ? HudDesign.DANGER : HudDesign.accent();
-        boolean compactModuleIcon = notification.type() == Type.MODULE_ENABLED
-                || notification.type() == Type.MODULE_DISABLED;
-        float iconSize = compactModuleIcon ? 11f * s : 14f * s;
-        float iconX = compactModuleIcon ? x + 9.5f * s : x + 8f * s;
-        float iconY = compactModuleIcon ? y + 6f * s : y + 4.5f * s;
-        CustomFontRenderer.drawText(ctx, icon(notification.type()),
-                iconX, iconY, iconSize,
-                RenderUtil.withAlpha(iconColor, alpha), FontWeight.HUD_ICONS);
-
-        String text = cleanText(notification.text());
-        float textX = x + 37f * s;
-        float textY = y + 7f * s;
-        float textSize = 7f * s;
         boolean moduleState = notification.type() == Type.MODULE_ENABLED
                 || notification.type() == Type.MODULE_DISABLED;
-        if (moduleState) {
+        if (showIcons) {
+            HudDesign.drawRounderRect(ctx, x + 30f * s, y + 5f * s,
+                    0.8f * s, 13f * s, 0.4f * s,
+                    RenderUtil.withAlpha(HudDesign.DIVIDER, alpha * 0.82f));
+            int iconColor = notification.type() == Type.WARNING
+                    ? HudDesign.DANGER : HudDesign.accent();
+            boolean compactModuleIcon = moduleState;
+            float iconSize = compactModuleIcon ? 11f * s : 14f * s;
+            float iconX = compactModuleIcon ? x + 9.5f * s : x + 8f * s;
+            float iconY = compactModuleIcon ? y + 6f * s : y + 4.5f * s;
+            CustomFontRenderer.drawText(ctx, icon(notification.type()),
+                    iconX, iconY, iconSize,
+                    RenderUtil.withAlpha(iconColor, alpha), FontWeight.HUD_ICONS);
+        }
+
+        String text = cleanText(notification.text());
+        float textX = x + (showIcons ? 37f : 8f) * s;
+        float textY = y + 7f * s;
+        float textSize = 7f * s;
+        boolean showToggle = moduleState && showModuleToggle;
+        if (showToggle) {
             drawToggle(ctx, x + width - 25f * s, y + 7f * s,
                     notification.type() == Type.MODULE_ENABLED, s, alpha);
         }
-        float maxWidth = moduleState
-                ? width - 69f * s
-                : width - 44f * s;
+        float reserved = (showIcons ? 44f : 14f) + (showToggle ? 29f : 0f);
+        float maxWidth = Math.max(8f * s, width - reserved * s);
         if (moduleState) {
             drawModuleStateText(ctx, text, textX, textY, maxWidth, textSize, alpha,
                     notification.type() == Type.MODULE_ENABLED);
             return;
         }
         if (notification.type() == Type.CONFIG) {
-            drawSplitText(ctx, text, textX, textY, maxWidth, textSize, alpha,
-                    notification.type());
+            drawSplitText(ctx, text, textX, textY, maxWidth, textSize, alpha, notification.type(), marquee);
             return;
         }
 
         int textColor = notification.type() == Type.WARNING
                 ? HudDesign.DANGER : HudDesign.TEXT;
         drawTextOrMarquee(ctx, text, textX, textY, maxWidth, textSize,
-                RenderUtil.withAlpha(textColor, alpha));
+                RenderUtil.withAlpha(textColor, alpha), marquee);
     }
 
     private static void drawToggle(GuiGraphicsExtractor ctx, float x, float y,
@@ -203,9 +238,6 @@ public final class NotificationHud extends HudElement {
                 RenderUtil.withAlpha(trackColor, alpha * (enabled ? 0.84f : 0.88f)));
         drawCapsuleOutline(ctx, x, y, width, height, 0.45f * s,
                 RenderUtil.withAlpha(0xFFFFFFFF, alpha * 0.07f));
-
-        // Deliberately wider than tall: the Figma/iOS core is a small white pill,
-        // not a circular dot floating in a rounded rectangle.
         float knobWidth = 7.25f * s;
         float knobHeight = 5.25f * s;
         float knobInset = 1.25f * s;
@@ -252,13 +284,10 @@ public final class NotificationHud extends HudElement {
     }
 
     private static void drawSplitText(GuiGraphicsExtractor ctx, String text, float x, float y,
-                                      float maxWidth, float size, float alpha, Type type) {
+                                      float maxWidth, float size, float alpha, Type type,
+                                      boolean marquee) {
         String prefix;
-        if (type == Type.MODULE_ENABLED && text.startsWith("Включено ")) {
-            prefix = "Включено ";
-        } else if (type == Type.MODULE_DISABLED && text.startsWith("Выключено ")) {
-            prefix = "Выключено ";
-        } else if (type == Type.CONFIG) {
+        if (type == Type.CONFIG) {
             int lastSpace = text.lastIndexOf(' ');
             prefix = lastSpace > 0 ? text.substring(0, lastSpace + 1) : text;
         } else {
@@ -268,7 +297,7 @@ public final class NotificationHud extends HudElement {
         float total = CustomFontRenderer.getTextWidth(text, size, FontWeight.MEDIUM);
         if (total > maxWidth) {
             drawTextOrMarquee(ctx, text, x, y, maxWidth, size,
-                    RenderUtil.withAlpha(HudDesign.TEXT, alpha));
+                    RenderUtil.withAlpha(HudDesign.TEXT, alpha), marquee);
             return;
         }
         CustomFontRenderer.drawText(ctx, prefix, x, y, size,
@@ -279,12 +308,13 @@ public final class NotificationHud extends HudElement {
     }
 
     private static void drawTextOrMarquee(GuiGraphicsExtractor ctx, String text, float x, float y,
-                                          float maxWidth, float size, int color) {
-        if (CustomFontRenderer.getTextWidth(text, size, FontWeight.MEDIUM) > maxWidth) {
+                                          float maxWidth, float size, int color, boolean marquee) {
+        if (marquee && CustomFontRenderer.getTextWidth(text, size, FontWeight.MEDIUM) > maxWidth) {
             RenderUtil.drawMarqueeText(ctx, text, x, y, maxWidth, size + 2f, size,
                     color, FontWeight.MEDIUM, 16f);
         } else {
-            CustomFontRenderer.drawText(ctx, text, x, y, size, color, FontWeight.MEDIUM);
+            String safe = CustomFontRenderer.trimToWidth(text, maxWidth, size, FontWeight.MEDIUM);
+            CustomFontRenderer.drawText(ctx, safe, x, y, size, color, FontWeight.MEDIUM);
         }
     }
 
