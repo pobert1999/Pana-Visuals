@@ -220,11 +220,14 @@ tasks.register("auditColorPlusPostEffects") {
                     throw new GradleException("Missing ColorPlus post-effect: ${effectFile}")
                 }
                 def effect = parser.parse(effectFile)
+                if (!(effect.targets instanceof Map)) {
+                    throw new GradleException("ColorPlus post-effect must declare a targets map: ${effectFile}")
+                }
                 if (!(effect.passes instanceof List) || effect.passes.size() != 1) {
                     throw new GradleException("ColorPlus effect must contain exactly one pass: ${effectFile}")
                 }
                 def pass = effect.passes[0]
-                if (pass.vertex_shader != "enoughvisuals:post/fullscreen"
+                if (pass.vertex_shader != "minecraft:core/screenquad"
                         || pass.fragment_shader != "enoughvisuals:post/colorplus_grade"
                         || pass.output != "minecraft:main"
                         || !(pass.inputs instanceof List) || pass.inputs.size() != 1
@@ -233,9 +236,13 @@ tasks.register("auditColorPlusPostEffects") {
                     throw new GradleException("Invalid ColorPlus pass wiring: ${effectFile}")
                 }
                 def values = pass.uniforms?.ColorPlusConfig
-                if (!(values instanceof List) || values.size() != 5
-                        || values.any { it.type != "vec4" || !(it.value instanceof List) || it.value.size() != 4 }) {
-                    throw new GradleException("ColorPlus uniform block must contain five vec4 values: ${effectFile}")
+                def uniformNames = ["Primary", "Secondary", "Lift", "GammaRgb", "Gain"]
+                if (!(values instanceof List) || values.size() != uniformNames.size()
+                        || values.withIndex().any { value, index ->
+                            value.name != uniformNames[index] || value.type != "vec4"
+                                    || !(value.value instanceof List) || value.value.size() != 4
+                        }) {
+                    throw new GradleException("ColorPlus uniform block must contain five named vec4 values: ${effectFile}")
                 }
             }
         }
@@ -247,7 +254,7 @@ tasks.register("auditColorPlusPostEffects") {
             throw new GradleException("ColorPlus post-effect set mismatch. Expected ${expected.size()}, found ${actual.size()}")
         }
 
-        ["fullscreen.vsh", "colorplus_grade.fsh"].each { shader ->
+        ["colorplus_grade.fsh"].each { shader ->
             def file = new File(shaderDir, shader)
             if (!file.isFile() || file.length() == 0L) {
                 throw new GradleException("Missing ColorPlus shader source: ${file}")
