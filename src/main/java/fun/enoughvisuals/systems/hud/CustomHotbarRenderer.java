@@ -96,7 +96,7 @@ public final class CustomHotbarRenderer {
                         RenderUtil.withAlpha(HudDesign.accent(), alpha * (0.10f + pulse * 0.045f)));
                 HudDesign.drawRounderOutline(context, selectionX + 0.45f, baseY + 0.45f,
                         slot - 0.9f, slot - 0.9f, Math.max(2f, radius - 0.45f),
-                        0.8f, RenderUtil.withAlpha(HudDesign.accentLight(),
+                        0.8f, RenderUtil.withAlpha(RenderUtil.lighten(HudDesign.accent(), 0.25f),
                                 alpha * (0.28f + pulse * 0.20f)));
             }
             context.nextStratum();
