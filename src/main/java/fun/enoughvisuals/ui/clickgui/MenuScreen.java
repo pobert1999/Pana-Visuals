@@ -614,21 +614,28 @@ public class MenuScreen extends Screen {
         float colW = colWidth();
         float[] colY = {0f, 0f};
 
-                StencilUtil.enableScissor(x - 2f * scale, y - 3f * scale, w + 4f * scale, h + 6f * scale);
-        for (ModuleCard card : cards) {
-            int column = card.column;
-            float cardX = x + column * (colW + GAP * scale);
-            float cardY = y + colY[column] + scrollOffset;
-            float cardH = card.currentHeight(scale);
-            card.setPosition(cardX, cardY, colW);
-            colY[column] += cardH + GAP * scale;
-            if (cardY + cardH < y - 28f * scale || cardY > y + h + 28f * scale) {
-                card.tickOffscreen();
-                continue;
+                // 26.3 GUI extraction is deferred: raw GL_SCISSOR_TEST state is not
+        // captured by GuiGraphicsExtractor and therefore cannot clip queued card draws.
+        // Use the extractor's scissor so expanded module cards remain inside the panel.
+        context.enableScissor(Math.round(x), Math.round(y),
+                Math.round(x + w), Math.round(y + h));
+        try {
+            for (ModuleCard card : cards) {
+                int column = card.column;
+                float cardX = x + column * (colW + GAP * scale);
+                float cardY = y + colY[column] + scrollOffset;
+                float cardH = card.currentHeight(scale);
+                card.setPosition(cardX, cardY, colW);
+                colY[column] += cardH + GAP * scale;
+                if (cardY + cardH < y - 28f * scale || cardY > y + h + 28f * scale) {
+                    card.tickOffscreen();
+                    continue;
+                }
+                card.render(context, scale, mx, my, alpha, now);
             }
-            card.render(context, scale, mx, my, alpha, now);
+        } finally {
+            context.disableScissor();
         }
-                StencilUtil.disableScissor();
 
         float tallest = Math.max(colY[0], colY[1]);
         maxScroll = Math.max(0f, tallest - h - GAP * scale + 3f * scale);
