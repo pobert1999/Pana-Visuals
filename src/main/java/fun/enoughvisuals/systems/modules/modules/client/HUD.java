@@ -19,7 +19,7 @@ public final class HUD extends Module {
     public final BooleanSetting targetHud = addElementSetting("Таргет HUD", "targethud", false);
     public final BooleanSetting effects = addElementSetting("Эффекты", "effects", false);
     public final BooleanSetting binds = addElementSetting("Бинды", "binds", false);
-    public final BooleanSetting cooldowns = addElementSetting("Кулдауны", "cooldowns", false);
+    public final BooleanSetting cooldowns = addElementSetting("Кулдауны", "cooldowns", true);
     public final BooleanSetting player = addElementSetting("Плеер", "player", false);
     public final BooleanSetting notifications = addElementSetting("Уведомления", "notifications", true);
     public final BooleanSetting armor = addElementSetting("Броня", "armor", false);

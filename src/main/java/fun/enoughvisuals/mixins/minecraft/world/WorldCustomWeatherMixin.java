@@ -1,6 +1,9 @@
 package fun.enoughvisuals.mixins.minecraft.world;
 
 import fun.enoughvisuals.systems.modules.modules.visual.WorldTweaks;
+import fun.enoughvisuals.systems.modules.modules.visual.Ambience;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,8 +18,13 @@ public class WorldCustomWeatherMixin {
         WorldTweaks wt = WorldTweaks.active();
         if (wt != null && wt.overridesWeather()) {
             float g = wt.rainGradient();
-            if (g >= 0f) cir.setReturnValue(g);
+            if (g >= 0f) {
+                cir.setReturnValue(g);
+                return;
+            }
         }
+        Ambience ambience = Ambience.INSTANCE;
+        if (ambience != null && ambience.shouldWeather()) cir.setReturnValue(1.0f);
     }
 
     @Inject(method = "getThunderLevel", at = @At("HEAD"), cancellable = true)
@@ -24,7 +32,24 @@ public class WorldCustomWeatherMixin {
         WorldTweaks wt = WorldTweaks.active();
         if (wt != null && wt.overridesWeather()) {
             float g = wt.thunderGradient();
-            if (g >= 0f) cir.setReturnValue(g);
+            if (g >= 0f) {
+                cir.setReturnValue(g);
+                return;
+            }
+        }
+        Ambience ambience = Ambience.INSTANCE;
+        if (ambience != null && ambience.shouldWeather()) cir.setReturnValue(0.0f);
+    }
+
+    @Inject(method = "precipitationAt", at = @At("HEAD"), cancellable = true)
+    private void enough$ambiencePrecipitation(BlockPos pos,
+            CallbackInfoReturnable<Biome.Precipitation> cir) {
+        Ambience ambience = Ambience.INSTANCE;
+        if (ambience == null || !ambience.shouldWeather()) return;
+        if (ambience.shouldSnow()) {
+            cir.setReturnValue(Biome.Precipitation.SNOW);
+        } else if (ambience.rain.get()) {
+            cir.setReturnValue(Biome.Precipitation.RAIN);
         }
     }
 }

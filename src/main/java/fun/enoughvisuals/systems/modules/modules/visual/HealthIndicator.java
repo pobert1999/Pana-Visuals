@@ -5,6 +5,11 @@ import fun.enoughvisuals.systems.modules.api.Category;
 import fun.enoughvisuals.systems.modules.api.Register;
 import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
+import fun.enoughvisuals.utils.font.CustomFontRenderer;
+import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
+import fun.enoughvisuals.utils.render.blur.GlassUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.player.Player;
 
 @Register(name = "Health Indicator", id = "health_indicator", description = "Отображает HP игрока, которого вы атаковали", category = Category.VISUAL)
@@ -34,7 +39,8 @@ public class HealthIndicator extends Module {
     }
 
     public void recordAttack(Player victim) {
-        if (victim == null) {
+        Minecraft client = Minecraft.getInstance();
+        if (!isEnabled() || victim == null || client.level == null || victim.level() != client.level) {
             return;
         }
         this.target = victim;
@@ -43,10 +49,10 @@ public class HealthIndicator extends Module {
 
     public boolean hasActiveTarget() {
         Player t = this.target;
-        if (t == null) {
-            return false;
-        }
-        if (!t.isAlive()) {
+        Minecraft client = Minecraft.getInstance();
+        if (!isEnabled() || t == null || !t.isAlive() || t.isRemoved()
+                || client.level == null || t.level() != client.level) {
+            target = null;
             return false;
         }
         long windowMs = targetDelay.get().longValue() * 1000L;
@@ -67,6 +73,32 @@ public class HealthIndicator extends Module {
 
     public String getPlaceholderText() {
         return hpPrefix.get() ? "HP 20" : "20";
+    }
+
+    public void clearTarget() {
+        target = null;
+        lastAttackMs = 0L;
+    }
+
+    public static void renderOverlay(GuiGraphicsExtractor context) {
+        HealthIndicator module = INSTANCE;
+        if (module == null || !module.isEnabled() || context == null || !module.hasActiveTarget()) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client == null || client.getWindow() == null) return;
+
+        String label = module.getDisplayText();
+        float textSize = 7.4f;
+        float textWidth = CustomFontRenderer.getTextWidth(label, textSize, FontWeight.SEMIBOLD);
+        float plateWidth = Math.max(34f, textWidth + 18f);
+        float plateHeight = 17f;
+        float x = (client.getWindow().getGuiScaledWidth() - plateWidth) * 0.5f;
+        float y = client.getWindow().getGuiScaledHeight() * 0.62f;
+
+        GlassUtil.drawLiquidGlassPanel(context, x, y, plateWidth, plateHeight, 5f,
+                0x121A26, 0.84f, 0f, 0.52f);
+        CustomFontRenderer.drawCenteredText(context, label, x + plateWidth * 0.5f,
+                y + (plateHeight - CustomFontRenderer.getTextHeight(textSize, FontWeight.SEMIBOLD)) * 0.5f,
+                textSize, module.getCurrentHpColor(), FontWeight.SEMIBOLD);
     }
 
     public int getCurrentHpColor() {
@@ -91,5 +123,10 @@ public class HealthIndicator extends Module {
             return COLOR_GREEN;
         }
         return COLOR_DARK_GREEN;
+    }
+
+    @Override
+    protected void onDisable() {
+        clearTarget();
     }
 }
