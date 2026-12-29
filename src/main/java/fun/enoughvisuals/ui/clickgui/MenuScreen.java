@@ -275,6 +275,8 @@ public class MenuScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        if (context == null) return;
+        GlassUtil.drawScreenBackgroundBlur(context, width, height);
     }
 
     private void updateLayout() {
