@@ -3,6 +3,7 @@ package fun.enoughvisuals;
 import fun.enoughvisuals.systems.config.ConfigSystem;
 import fun.enoughvisuals.systems.cosmetic.CosmeticCatalog;
 import fun.enoughvisuals.systems.hud.DragAndDrop;
+import fun.enoughvisuals.systems.modules.Module;
 import fun.enoughvisuals.systems.modules.api.ModuleManager;
 import fun.enoughvisuals.systems.modules.modules.client.*;
 import fun.enoughvisuals.systems.modules.modules.utils.*;
@@ -312,6 +313,14 @@ public final class EnoughCore {
         boolean loaded = configSystem.loadLastOrDefault();
 
         if (!loaded) {
+            // Apply declared module defaults on the first launch as well as on
+            // subsequent config loads. A clean config previously saved every
+            // module disabled, preventing the HUD controller from creating widgets.
+            for (Module module : manager.getAllModules()) {
+                if (module.isEnabledByDefault()) {
+                    module.enableSilent();
+                }
+            }
 
             dad.addElement("watermark", 0f, 0f);
 

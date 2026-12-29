@@ -25,6 +25,19 @@ final class ModuleRegistrationSafetyTest {
             "\\bclass\\s+(\\w+)\\s+extends\\s+[\\w.]+");
 
     @Test
+    void firstLaunchAppliesEnabledByDefaultModulesBeforeSavingDefaultConfig() throws IOException {
+        String core = Files.readString(CORE);
+        String hud = Files.readString(MODULE_ROOT.resolve("client/HUD.java"));
+        assertTrue(hud.contains("enabledByDefault = true"),
+                "The HUD controller should be available on a clean install");
+        int load = core.indexOf("boolean loaded = configSystem.loadLastOrDefault()");
+        int applyDefaults = core.indexOf("module.isEnabledByDefault()", load);
+        int save = core.indexOf("configSystem.save(\"default\")", load);
+        assertTrue(load >= 0 && applyDefaults > load && save > applyDefaults,
+                "First-run config must apply declared defaults before saving module states");
+    }
+
+    @Test
     void everyAnnotatedModuleIsRegisteredByEnoughCore() throws IOException {
         String core = Files.readString(CORE);
         List<String> missing = new ArrayList<>();

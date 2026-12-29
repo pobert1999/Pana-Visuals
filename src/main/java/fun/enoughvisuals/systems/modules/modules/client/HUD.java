@@ -9,7 +9,7 @@ import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import fun.enoughvisuals.ui.hud.HotbarHud;
 
-@Register(name = "HUD", id = "hud", description = "Управляет элементами нового HUD", category = Category.CLIENT)
+@Register(name = "HUD", id = "hud", description = "Управляет элементами нового HUD", category = Category.CLIENT, enabledByDefault = true)
 public final class HUD extends Module {
     private final DragAndDrop hud = DragAndDrop.getInstance();
     private boolean syncing;
