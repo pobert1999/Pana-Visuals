@@ -77,6 +77,12 @@ public final class ContainerScreenStyle {
                 || screen instanceof CraftingScreen;
     }
 
+    /** Whether the vanilla radial slot-highlight sprites should yield to our pearl outline. */
+    public static boolean replaceVanillaSlotHighlight() {
+        return CustomTheme.glassScreensEnabled()
+                && CustomTheme.containerSlotFramesEnabled();
+    }
+
     /**
      * Some handled screens render important extras (player preview, creative
      * tabs, furnace flames, rename fields) from extractBackground. Keep those
