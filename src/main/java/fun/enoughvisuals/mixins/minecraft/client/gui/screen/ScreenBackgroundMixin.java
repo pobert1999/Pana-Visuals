@@ -6,6 +6,7 @@ import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
@@ -61,7 +62,8 @@ public abstract class ScreenBackgroundMixin {
 
     private boolean enough$supportsSharedBackground(Screen screen) {
         if (screen instanceof AbstractContainerScreen<?>) return false;
-        return screen instanceof OptionsScreen
+        return screen instanceof PauseScreen
+                || screen instanceof OptionsScreen
                 || screen instanceof OptionsSubScreen
                 || screen instanceof JoinMultiplayerScreen
                 || screen instanceof SelectWorldScreen
