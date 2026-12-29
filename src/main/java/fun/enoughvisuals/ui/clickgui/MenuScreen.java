@@ -450,10 +450,14 @@ public class MenuScreen extends Screen {
 
     private void renderSidebar(GuiGraphicsExtractor context, int mx, int my, float alpha, long now) {
         float sw = SIDEBAR_W * scale;
-        StencilUtil.enableScissor(windowX, windowY, sw, windowH);
-        GlassUtil.drawGlassPanel(context, windowX, windowY + 0.5f * scale, sw + WINDOW_RADIUS * scale, windowH - scale,
-                WINDOW_RADIUS * scale, 0x030305, 0.82f * alpha, 0.94f * alpha);
-        StencilUtil.disableScissor();
+        context.enableScissor(Math.round(windowX), Math.round(windowY),
+                Math.round(windowX + sw), Math.round(windowY + windowH));
+        try {
+            GlassUtil.drawGlassPanel(context, windowX, windowY + 0.5f * scale, sw + WINDOW_RADIUS * scale, windowH - scale,
+                    WINDOW_RADIUS * scale, 0x030305, 0.82f * alpha, 0.94f * alpha);
+        } finally {
+            context.disableScissor();
+        }
         RenderUtil.drawRoundedRect(context, windowX, windowY, sw, windowH,
                 WINDOW_RADIUS * scale, 0f, 0f, WINDOW_RADIUS * scale,
                 RenderUtil.withAlpha(SIDEBAR_BG, 0.82f * alpha));
