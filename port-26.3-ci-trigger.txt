@@ -41,3 +41,5 @@ MSDF runtime texture path + linear sampling fix; glyph quad culling disabled at 
 CI checkpoint: align legacy Pulse/HUD test expectations and fix inclusive graffiti overlap boundary.
 
 MCEF Modern browser adapter + deferred 3D panel surface migration at branch port/26.3-webpanels-mcef-modern
+
+CI retry: preserve Minecraft 26.3 SDL keyboard event tuple and cast curved panel vertices at 49c3b3951a993db1732542cb404a94db1f67f2b9
