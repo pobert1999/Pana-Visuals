@@ -1,0 +1,65 @@
+{
+  "passes": [
+    {
+      "vertex_shader": "enoughvisuals:post/fullscreen",
+      "fragment_shader": "enoughvisuals:post/colorplus_grade",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "ColorPlusConfig": [
+          {
+            "type": "vec4",
+            "value": [
+              -0.01,
+              -0.01,
+              -0.04,
+              -0.02
+            ]
+          },
+          {
+            "type": "vec4",
+            "value": [
+              0.02,
+              0.05,
+              0.01,
+              0.08
+            ]
+          },
+          {
+            "type": "vec4",
+            "value": [
+              0.01,
+              0.005,
+              -0.01,
+              0
+            ]
+          },
+          {
+            "type": "vec4",
+            "value": [
+              0.01,
+              0.005,
+              -0.01,
+              0
+            ]
+          },
+          {
+            "type": "vec4",
+            "value": [
+              0.01,
+              0,
+              -0.02,
+              0
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
