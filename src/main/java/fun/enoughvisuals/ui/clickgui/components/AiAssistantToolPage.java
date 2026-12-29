@@ -42,8 +42,8 @@ public final class AiAssistantToolPage {
   field(g,ep,endpoint,focus==Focus.ENDPOINT,a);field(g,mo,model,focus==Focus.MODEL,a);
   float cy=fy+fh+6*s,py=y+h-31*s;
   GlassUtil.drawLiquidGlassPanel(g,x+7*s,cy,w-14*s,py-cy-5*s,6*s,MenuScreen.INSET_BG&0xFFFFFF,.84f*a,0,.2f*a);
-  int from=Math.max(0,messages.size()-5);
-  for(int i=from;i<messages.size();i++)draw(g,messages.get(i),x+13*s,cy+(i-from)*10*s,5.7f*s,MenuScreen.TEXT_GRAY,a);
+  int end=Math.max(0,messages.size()-scroll),from=Math.max(0,end-5);
+  for(int i=from;i<end;i++)draw(g,messages.get(i),x+13*s,cy+(i-from)*10*s,5.7f*s,MenuScreen.TEXT_GRAY,a);
   if(theme!=null){apply=new Hit(x+w-87*s,cy+3*s,76*s,16*s);button(g,apply,"Применить тему",a);}
   else apply=null;
   pr=new Hit(x+7*s,py,w-88*s,25*s);send=new Hit(x+w-76*s,py,69*s,25*s);
@@ -68,7 +68,7 @@ public final class AiAssistantToolPage {
   else if(apply!=null&&apply.has(a,b))applyTheme();else focus=Focus.NONE;
   return true;
  }
- public boolean mouseScrolled(float a,float b,double d){return a>=x&&a<=x+w&&b>=y&&b<=y+h;}
+ public boolean mouseScrolled(float a,float b,double d){if(a<x||a>x+w||b<y||b>y+h)return false;scroll=Math.max(0,Math.min(Math.max(0,messages.size()-5),scroll+(int)Math.signum(d)*2));return true;}
  private String value(){return switch(focus){case ENDPOINT->endpoint;case MODEL->model;case PROMPT->prompt;default->"";};}
  private void value(String v){switch(focus){case ENDPOINT->endpoint=v;case MODEL->model=v;case PROMPT->prompt=v;default->{}}}
  public boolean keyPressed(int k){
@@ -93,10 +93,11 @@ public final class AiAssistantToolPage {
  }
  private void applyTheme(){
   CustomTheme t=ModuleManager.getInstance().get(CustomTheme.class);if(t==null||theme==null)return;
+  ConfigSystem.getInstance().initialize();
   slider("glass_iridescence",t.glassIridescence);slider("liquid_metal",t.liquidMetal);slider("glass_transparency",t.glassTransparency);
   slider("glass_depth",t.glassDepth);slider("click_gui_radius",t.clickGuiRadius);slider("container_opacity",t.containerOpacity);
   bool("glass_screens",t.glassScreens);bool("glass_tooltips",t.glassTooltips);bool("container_slot_frames",t.containerSlotFrames);
-  bool("container_glass_background",t.containerGlassBackground);MenuScreen.syncTheme();ConfigSystem.getInstance().initialize();
+  bool("container_glass_background",t.containerGlassBackground);MenuScreen.syncTheme();
   status=ConfigSystem.getInstance().saveCurrent()?"Стиль применён и сохранён.":"Стиль применён, ошибка сохранения.";theme=null;
  }
  private void slider(String k,SliderSetting s){if(theme.has(k)&&theme.get(k).isJsonPrimitive()&&theme.getAsJsonPrimitive(k).isNumber()){double v=theme.get(k).getAsDouble();if(Double.isFinite(v))s.set(v);}}
