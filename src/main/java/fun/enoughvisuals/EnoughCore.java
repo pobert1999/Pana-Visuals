@@ -196,6 +196,7 @@ public final class EnoughCore {
             AttackEffect.renderInWorld(context);
             ShaderEspRenderer.renderInWorld(context);
             ShaderHandsRenderer.renderInWorld(context);
+            AtmoDawnFog.renderInWorld(context);
             WebPanels.renderInWorld(context);
         });
 
