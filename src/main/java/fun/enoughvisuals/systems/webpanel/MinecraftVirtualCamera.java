@@ -28,7 +28,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MinecraftVirtualCamera {
     public static final int WIDTH = 640;
     public static final int HEIGHT = 360;
-    private static final long FRAME_INTERVAL_NANOS = 83_333_333L; // 12 FPS
+    private static final long FRAME_INTERVAL_NANOS = 83_333_333L; // 12 FPS for WebPanels
+    private static final long BLUR_FRAME_INTERVAL_NANOS = 333_333_333L; // 3 FPS for the temporal ghost
 
     private static final ExecutorService ENCODER = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "Enough-Minecraft-Camera");
@@ -68,15 +69,22 @@ public final class MinecraftVirtualCamera {
         if (client == null || client.level == null || client.player == null
                 || (!streamNeeded && !blurNeeded)) return;
         if (streamNeeded && webPanels.streamVirtualCameraGui() != guiStage && !blurNeeded) return;
-        if (blurNeeded) MotionBlur.updateCameraMotion();
         if (!RenderSystem.isOnRenderThread() || !ENCODING.compareAndSet(false, true)) return;
 
         long now = System.nanoTime();
-        if (now - lastCaptureNanos < FRAME_INTERVAL_NANOS) {
+        long interval = streamNeeded ? FRAME_INTERVAL_NANOS : BLUR_FRAME_INTERVAL_NANOS;
+        if (now - lastCaptureNanos < interval) {
             ENCODING.set(false);
             return;
         }
         lastCaptureNanos = now;
+        if (blurNeeded) {
+            boolean moved = MotionBlur.updateCameraMotion();
+            if (!streamNeeded && !moved) {
+                ENCODING.set(false);
+                return;
+            }
+        }
 
         try {
             if (client.gameRenderer == null) {

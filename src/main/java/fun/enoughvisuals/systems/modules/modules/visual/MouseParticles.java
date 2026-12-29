@@ -19,7 +19,6 @@ import net.minecraft.util.Mth;
 @Register(name = "Mouse Particles", id = "mouse_particles", description = "Particles behind the cursor", category = Category.VISUAL)
 public class MouseParticles extends Module {
 
-    private static final Identifier BLOOM_TEXTURE = Identifier.fromNamespaceAndPath("enough", "textures/bloom.png");
     private static final Identifier STAR1_TEXTURE = Identifier.fromNamespaceAndPath("enough", "textures/particles/star1.png");
     private static final Identifier STAR2_TEXTURE = Identifier.fromNamespaceAndPath("enough", "textures/particles/star2.png");
     private static final Identifier HEART_TEXTURE = Identifier.fromNamespaceAndPath("enough", "textures/particles/heart.png");
@@ -36,15 +35,15 @@ public class MouseParticles extends Module {
             SNOWFLAKE_TEXTURE
     };
 
-    private static final int MAX_PARTICLES = 520;
+    private static final int MAX_PARTICLES = 64;
     private static final float MIN_MOUSE_MOVE = 0.35f;
 
     private static MouseParticles INSTANCE;
 
-    public final SliderSetting amount = add(new SliderSetting("Amount", "amount", "Particles per second while moving the cursor", 12.0, 1.0, 50.0, 1.0, "/s"));
+    public final SliderSetting amount = add(new SliderSetting("Amount", "amount", "Particles per second while moving the cursor", 8.0, 1.0, 24.0, 1.0, "/s"));
     public final SliderSetting spread = add(new SliderSetting("Spread", "spread", "How strongly particles fly away from the cursor", 1.0, 0.1, 4.0, 0.05));
     public final SliderSetting size = add(new SliderSetting("Size", "size", "Particle size", 8.0, 2.5, 32.0, 0.5, "px"));
-    public final SliderSetting lifetime = add(new SliderSetting("Lifetime", "lifetime", "Particle lifetime", 0.8, 0.1, 3.0, 0.1, "s"));
+    public final SliderSetting lifetime = add(new SliderSetting("Lifetime", "lifetime", "Particle lifetime", 0.7, 0.1, 1.5, 0.1, "s"));
     public final ModeSetting selectionMode = add(new ModeSetting("Mode", "selection_mode", "Particle selection mode", "Selected", "Selected", "Random"));
     public final ModeSetting type = add(new ModeSetting("Texture", "texture", "Particle texture", "Star 1", "Star 1", "Star 2", "Heart", "Crown", "Lightning", "Snowflake"));
 
@@ -249,7 +248,6 @@ public class MouseParticles extends Module {
             if (alpha <= 0.004f) continue;
 
             float sizeNow = particle.size * (0.72f + (1.0f - lifeRatio) * 0.42f);
-            drawTintedImage(ctx, BLOOM_TEXTURE, particle.x, particle.y, sizeNow * 1.85f, particle.color, alpha * 0.36f, particle.rotation * 0.35f);
             drawTintedImage(ctx, particle.texture, particle.x, particle.y, sizeNow, particle.color, alpha, particle.rotation);
         }
 

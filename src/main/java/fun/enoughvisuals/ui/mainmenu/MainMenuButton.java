@@ -5,6 +5,7 @@ import fun.enoughvisuals.systems.animations.Easing;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
 import fun.enoughvisuals.utils.render.RenderUtil;
+import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class MainMenuButton {
@@ -59,7 +60,8 @@ public final class MainMenuButton {
         ctx.pose().scale(grow, grow);
         ctx.pose().translate(-(x + width * 0.5f), -(y + height * 0.5f));
 
-        RenderUtil.drawRoundedRect(ctx, x, y, width, height, radius, bg);
+        GlassUtil.drawLiquidGlassButton(ctx, x, y, width, height, radius,
+                bg & 0x00FFFFFF, alpha * (active ? 0.98f : 0.92f), hoverValue);
 
         float textSize = 5.8f * scale;
         float textY = y + (height - CustomFontRenderer.getTextHeight(textSize, FontWeight.SEMIBOLD)) * 0.5f - 0.2f * scale;

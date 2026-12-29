@@ -107,10 +107,10 @@ public final class MotionBlur extends Module {
     }
 
     /** Sample the camera rotation once per world capture and derive a ghost offset. */
-    public static void updateCameraMotion() {
+    public static boolean updateCameraMotion() {
         MotionBlur module = active();
         Minecraft client = Minecraft.getInstance();
-        if (module == null || client == null || client.gameRenderer == null) return;
+        if (module == null || client == null || client.gameRenderer == null) return false;
         var camera = client.gameRenderer.mainCamera();
         float yaw = camera.yRot();
         float pitch = camera.xRot();
@@ -118,7 +118,7 @@ public final class MotionBlur extends Module {
             lastYaw = yaw;
             lastPitch = pitch;
             cameraInitialized = true;
-            return;
+            return false;
         }
         float yawDelta = wrapDegrees(yaw - lastYaw);
         float pitchDelta = wrapDegrees(pitch - lastPitch);
@@ -127,6 +127,7 @@ public final class MotionBlur extends Module {
         float gain = 2.8f + module.smoothness() * 10.0f;
         offsetX = Math.max(-18.0f, Math.min(18.0f, -yawDelta * gain));
         offsetY = Math.max(-14.0f, Math.min(14.0f, pitchDelta * gain));
+        return Math.abs(yawDelta) + Math.abs(pitchDelta) > 0.20f;
     }
 
     private static float wrapDegrees(float value) {
@@ -145,16 +146,11 @@ public final class MotionBlur extends Module {
         if (strength <= 0.005f) return;
         float width = client.getWindow().getGuiScaledWidth();
         float height = client.getWindow().getGuiScaledHeight();
-        float alpha = 0.045f + strength * 0.12f;
         float dx = offsetX;
         float dy = offsetY;
-        // Two low-opacity samples create a short temporal smear instead of a
-        // full opaque screenshot replacement.
+        if (Math.abs(dx) + Math.abs(dy) < 0.35f) return;
+        float alpha = 0.025f + strength * 0.055f;
         Draw.image(context, HISTORY_TEXTURE, dx, dy, width, height, 640, 360, alpha);
-        if (Math.abs(dx) + Math.abs(dy) > 1.0f) {
-            Draw.image(context, HISTORY_TEXTURE, dx * 0.45f, dy * 0.45f,
-                    width, height, 640, 360, alpha * 0.42f);
-        }
     }
 
     /** Legacy API retained for callers from older modules. */

@@ -2,7 +2,6 @@ package fun.enoughvisuals.mixins.minecraft.client.gui.screen;
 
 import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
 import fun.enoughvisuals.ui.mainmenu.MenuBackgroundManager;
-import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -39,7 +38,7 @@ public abstract class ScreenBackgroundMixin {
         MenuBackgroundManager.drawSelectedBackground(context,
                 client.getWindow().getGuiScaledWidth(),
                 client.getWindow().getGuiScaledHeight());
-        GlassUtil.requestBackdropBlur(context);
+
         ci.cancel();
     }
 
@@ -58,7 +57,7 @@ public abstract class ScreenBackgroundMixin {
         MenuBackgroundManager.drawSelectedBackground(context,
                 client.getWindow().getGuiScaledWidth(),
                 client.getWindow().getGuiScaledHeight());
-        GlassUtil.requestBackdropBlur(context);
+
         ci.cancel();
     }
 

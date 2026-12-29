@@ -72,9 +72,8 @@ public final class VanillaScreenStyle {
         RenderUtil.drawShadow(context, x, y + 0.8f, width, height, radius, 4.5f,
                 RenderUtil.withAlpha(0xFF000000, opacity * (0.16f + hover * 0.07f)));
         int surface = RenderUtil.lerpColor(BUTTON, BUTTON_HOVER, hover);
-        GlassUtil.drawLiquidGlassPanel(context, x, y, width, height, radius,
-                surface & 0x00FFFFFF, opacity * 0.91f, 0f,
-                opacity * (0.24f + hover * 0.43f));
+        GlassUtil.drawLiquidGlassButton(context, x, y, width, height, radius,
+                surface & 0x00FFFFFF, opacity, hover);
 
         // A tiny pearl accent on the left edge communicates hover/focus without RGB glow.
         fillRect(context, x + 2.2f, y + 4f, x + 3.05f, y + height - 4f,
