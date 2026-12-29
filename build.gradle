@@ -93,6 +93,9 @@ sourceSets.main.resources.setSrcDirs([])
 processResources {
     from("src/main/resources") {
         exclude "META-INF/jars/**"
+        // Atlases are loaded as textures from the runtime textures path below.
+        // Do not store a second copy in this non-standard source directory.
+        exclude "assets/enough/fonts/msdf/*.png"
     }
 
     // The JSON descriptors live beside the original atlas sources, but
@@ -153,14 +156,20 @@ tasks.register("auditMsdfRuntimeAssets") {
     description = "Checks that every MSDF/MTSDF atlas is packaged as a filtered Minecraft texture"
     dependsOn tasks.named("processResources")
     doLast {
+        def descriptorDir = layout.buildDirectory.dir("resources/main/assets/enough/fonts/msdf").get().asFile
         def textureDir = layout.buildDirectory.dir("resources/main/assets/enough/textures/fonts/msdf").get().asFile
         def atlasNames = [
                 "regular", "medium", "semibold", "bold", "extrabold",
                 "solar_icons", "hud_icons", "logo", "menu", "click_gui"
         ]
+        def jsonParser = new groovy.json.JsonSlurper()
         atlasNames.each { atlasName ->
+            def descriptor = new File(descriptorDir, atlasName + ".json")
             def texture = new File(textureDir, atlasName + ".png")
             def metadataFile = new File(textureDir, atlasName + ".png.mcmeta")
+            if (!descriptor.isFile()) {
+                throw new GradleException("Missing MSDF descriptor: ${descriptor}")
+            }
             if (!texture.isFile() || texture.length() == 0L) {
                 throw new GradleException("MSDF runtime texture was not packaged: ${texture}")
             }
@@ -169,8 +178,14 @@ tasks.register("auditMsdfRuntimeAssets") {
                     || !metadataFile.getText("UTF-8").contains('"clamp":true')) {
                 throw new GradleException("MSDF texture must use blur and clamp: ${metadataFile}")
             }
+            def atlas = jsonParser.parse(descriptor).atlas
+            def image = javax.imageio.ImageIO.read(texture)
+            if (image == null || image.width != atlas.width || image.height != atlas.height) {
+                throw new GradleException(
+                        "MSDF texture dimensions mismatch for ${atlasName}: expected ${atlas.width}x${atlas.height}")
+            }
         }
-        println("MSDF runtime texture audit passed: ${atlasNames.size()} atlases, PNG + blur/clamp metadata")
+        println("MSDF runtime texture audit passed: ${atlasNames.size()} descriptors, PNG dimensions, blur/clamp metadata")
     }
 }
 
