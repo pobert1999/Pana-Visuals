@@ -109,7 +109,7 @@ public class ItemLight extends Module {
         Vec3 playerPosition = mc.player.position();
         Set<String> selected = selectedItems.get();
         boolean showEveryItem = showAll.get();
-        boolean filterSelection = !showEveryItem && !selected.isEmpty();
+        boolean filterSelection = shouldFilterSelection(showEveryItem, selected);
         int selectionHash = filterSelection ? selected.hashCode() : 0;
 
         boolean moved = cachedCameraPosition == null || cachedPlayerPosition == null
@@ -171,6 +171,10 @@ public class ItemLight extends Module {
         cachedSelectionHash = selectionHash;
         lastScanNanos = now;
         hasCachedScan = true;
+    }
+
+    static boolean shouldFilterSelection(boolean showAll, Set<String> selected) {
+        return !showAll && selected != null && !selected.isEmpty();
     }
 
     static boolean shouldRefreshClusters(long elapsedNanos, boolean invalidated) {

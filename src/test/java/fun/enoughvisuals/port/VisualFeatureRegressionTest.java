@@ -51,7 +51,7 @@ final class VisualFeatureRegressionTest {
     void itemLightTreatsLegacyEmptySelectionAsShowAll() throws IOException {
         String source = Files.readString(JAVA.resolve(
                 "systems/modules/modules/visual/ItemLight.java"));
-        assertTrue(source.contains("boolean filterSelection = !INSTANCE.showAll.get() && !selected.isEmpty()"));
+        assertTrue(source.contains("boolean filterSelection = shouldFilterSelection(showEveryItem, selected)"));
         assertTrue(source.contains("if (filterSelection)"));
         assertTrue(source.contains("if (!selected.contains(itemId)) continue"));
     }
