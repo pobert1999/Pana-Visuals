@@ -24,7 +24,12 @@ public class BooleanSetting extends Setting<Boolean> {
         if (data instanceof Boolean b) {
             set(b);
         } else if (data instanceof String s) {
-            set(Boolean.parseBoolean(s));
+            String normalized = s.trim();
+            if ("true".equalsIgnoreCase(normalized)) {
+                set(true);
+            } else if ("false".equalsIgnoreCase(normalized)) {
+                set(false);
+            }
         }
     }
 }
