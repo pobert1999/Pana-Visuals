@@ -4,42 +4,21 @@ import fun.enoughvisuals.systems.modules.Module;
 import fun.enoughvisuals.systems.modules.api.Category;
 import fun.enoughvisuals.systems.modules.api.Register;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
-import fun.enoughvisuals.utils.render.images.Draw;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.FilterMode;
 import net.minecraft.resources.Identifier;
 
-import java.io.ByteArrayInputStream;
-import java.util.concurrent.atomic.AtomicLong;
-
 /**
- * Temporal camera ghost for Minecraft 26.3.
- *
- * The previous color buffer is copied through the async GPU readback already
- * used by the virtual camera, then drawn as a low-opacity shifted GUI texture
- * behind the normal HUD. This avoids the removed immediate framebuffer path.
+ * Temporal motion trail implemented entirely by Minecraft 26.3's PostChain.
+ * The previous frame lives in a persistent GPU render target; no CPU readback,
+ * JPEG encoding, NativeImage decode or per-frame DynamicTexture upload is used.
  */
 @Register(name = "MotionBlur", id = "motion_blur",
-        description = "Лёгкий шлейф движения камеры на основе предыдущего кадра, без полноценного motion-vector blur", category = Category.VISUAL)
+        description = "Нативный GPU-шлейф предыдущего кадра, без CPU readback", category = Category.VISUAL)
 public final class MotionBlur extends Module {
     private static MotionBlur INSTANCE;
-    private static final Identifier HISTORY_TEXTURE =
-            Identifier.fromNamespaceAndPath("enough", "motion_blur/history");
-    private static final AtomicLong FRAME_SEQUENCE = new AtomicLong();
-
-    private static volatile boolean textureReady;
-    private static volatile float offsetX;
-    private static volatile float offsetY;
-    private static float lastYaw;
-    private static float lastPitch;
-    private static boolean cameraInitialized;
 
     public final SliderSetting smoothness = add(new SliderSetting(
-            "Плавность", "smoothness", "", 0.68, 0.0, 1.0, 0.01));
+            "Плавность", "smoothness", "Сила смешивания предыдущего кадра с текущим",
+            0.68, 0.0, 1.0, 0.01));
 
     public MotionBlur() {
         INSTANCE = this;
@@ -53,112 +32,13 @@ public final class MotionBlur extends Module {
         return smoothness.get().floatValue();
     }
 
-    @Override
-    protected void onEnable() {
-        cameraInitialized = false;
-        textureReady = false;
-        offsetX = 0.0f;
-        offsetY = 0.0f;
-    }
-
-    @Override
-    protected void onDisable() {
-        cameraInitialized = false;
-        textureReady = false;
-        offsetX = 0.0f;
-        offsetY = 0.0f;
-        Minecraft client = Minecraft.getInstance();
-        if (client != null) {
-            client.execute(() -> client.getTextureManager().release(HISTORY_TEXTURE));
-        }
-    }
-
-    private static final class LinearHistoryTexture extends DynamicTexture {
-        private LinearHistoryTexture(NativeImage image) {
-            super(() -> HISTORY_TEXTURE.toString(), image);
-            // The history frame is captured at 640x360 and scaled to the GUI.
-            // Nearest sampling makes that low-resolution texture visibly blocky.
-            this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR);
-        }
-    }
-
-    /** Called by the GPU readback encoder after it has encoded a world frame. */
-    public static void acceptFrame(byte[] encodedJpeg) {
-        if (active() == null || encodedJpeg == null || encodedJpeg.length == 0) return;
-        byte[] copy = encodedJpeg.clone();
-        Minecraft client = Minecraft.getInstance();
-        if (client == null) return;
-        long sequence = FRAME_SEQUENCE.incrementAndGet();
-        client.execute(() -> {
-            if (active() == null || sequence != FRAME_SEQUENCE.get()) return;
-            NativeImage image = null;
-            try {
-                image = NativeImage.read(new ByteArrayInputStream(copy));
-                client.getTextureManager().release(HISTORY_TEXTURE);
-                DynamicTexture texture = new LinearHistoryTexture(image);
-                image = null; // DynamicTexture now owns the image.
-                client.getTextureManager().register(HISTORY_TEXTURE, texture);
-                textureReady = true;
-            } catch (Throwable error) {
-                if (image != null) image.close();
-                textureReady = false;
-            }
-        });
-    }
-
-    /** Sample the camera rotation once per world capture and derive a ghost offset. */
-    public static boolean updateCameraMotion() {
-        MotionBlur module = active();
-        Minecraft client = Minecraft.getInstance();
-        if (module == null || client == null || client.gameRenderer == null) return false;
-        var camera = client.gameRenderer.mainCamera();
-        float yaw = camera.yRot();
-        float pitch = camera.xRot();
-        if (!cameraInitialized) {
-            lastYaw = yaw;
-            lastPitch = pitch;
-            cameraInitialized = true;
-            return false;
-        }
-        float yawDelta = wrapDegrees(yaw - lastYaw);
-        float pitchDelta = wrapDegrees(pitch - lastPitch);
-        lastYaw = yaw;
-        lastPitch = pitch;
-        float gain = 2.8f + module.smoothness() * 10.0f;
-        offsetX = Math.max(-18.0f, Math.min(18.0f, -yawDelta * gain));
-        offsetY = Math.max(-14.0f, Math.min(14.0f, pitchDelta * gain));
-        return Math.abs(yawDelta) + Math.abs(pitchDelta) > 0.20f;
-    }
-
-    private static float wrapDegrees(float value) {
-        value %= 360.0f;
-        if (value >= 180.0f) value -= 360.0f;
-        if (value < -180.0f) value += 360.0f;
-        return value;
-    }
-
-    /** Draw previous-frame ghost images before the vanilla HUD is extracted. */
-    public static void renderHud(GuiGraphicsExtractor context) {
-        MotionBlur module = active();
-        Minecraft client = Minecraft.getInstance();
-        if (module == null || !textureReady || context == null || client == null) return;
-        float strength = module.smoothness();
-        if (strength <= 0.005f) return;
-        float width = client.getWindow().getGuiScaledWidth();
-        float height = client.getWindow().getGuiScaledHeight();
-        float dx = offsetX;
-        float dy = offsetY;
-        if (Math.abs(dx) + Math.abs(dy) < 0.35f) return;
-        float alpha = 0.025f + strength * 0.055f;
-        Draw.image(context, HISTORY_TEXTURE, dx, dy, width, height, 640, 360, alpha);
-    }
-
-    /** Legacy API retained for callers from older modules. */
-    public static void captureWorldMatrices(org.joml.Matrix4f position,
-                                             org.joml.Matrix4f projection) {
-    }
-
-    /** Legacy API retained for callers from older modules. */
-    public static void renderExact() {
+    /**
+     * Selects one of ten packaged uniform tiers. Zero disables the post effect;
+     * quantization keeps GPU chain count bounded and avoids dynamic UBO updates.
+     */
+    public Identifier postEffectId() {
+        int tier = Math.max(0, Math.min(10, Math.round(smoothness() * 10.0f)));
+        if (tier == 0) return null;
+        return Identifier.fromNamespaceAndPath("enoughvisuals", "motion_blur_" + (tier * 10));
     }
 }

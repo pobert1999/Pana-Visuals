@@ -2,6 +2,7 @@ package fun.enoughvisuals.mixins.minecraft.client.render;
 
 import fun.enoughvisuals.systems.webpanel.MinecraftVirtualCamera;
 import fun.enoughvisuals.systems.modules.modules.visual.ColorPlus;
+import fun.enoughvisuals.systems.modules.modules.visual.MotionBlur;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,11 +31,18 @@ public abstract class GameRendererMixin {
     }
 
     @Inject(method = "extract", at = @At("TAIL"))
-    private void enough$appendColorPlusPostEffect(CallbackInfo ci) {
+    private void enough$appendVisualPostEffects(CallbackInfo ci) {
+        GameRenderer renderer = (GameRenderer) (Object) this;
         ColorPlus colorPlus = ColorPlus.active();
-        if (colorPlus == null) return;
-        Identifier effect = colorPlus.postEffectId();
-        if (effect == null) return;
-        ((GameRenderer) (Object) this).gameRenderState().requestedPostEffects.add(effect);
+        if (colorPlus != null) {
+            Identifier colorEffect = colorPlus.postEffectId();
+            if (colorEffect != null) renderer.gameRenderState().requestedPostEffects.add(colorEffect);
+        }
+
+        MotionBlur motionBlur = MotionBlur.active();
+        if (motionBlur != null) {
+            Identifier blurEffect = motionBlur.postEffectId();
+            if (blurEffect != null) renderer.gameRenderState().requestedPostEffects.add(blurEffect);
+        }
     }
 }

@@ -7,7 +7,6 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import fun.enoughvisuals.systems.modules.modules.visual.WebPanels;
-import fun.enoughvisuals.systems.modules.modules.visual.MotionBlur;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.stb.STBIWriteCallback;
 import org.lwjgl.stb.STBImageWrite;
@@ -29,7 +28,6 @@ public final class MinecraftVirtualCamera {
     public static final int WIDTH = 640;
     public static final int HEIGHT = 360;
     private static final long FRAME_INTERVAL_NANOS = 83_333_333L; // 12 FPS for WebPanels
-    private static final long BLUR_FRAME_INTERVAL_NANOS = 333_333_333L; // 3 FPS for the temporal ghost
 
     private static final ExecutorService ENCODER = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "Enough-Minecraft-Camera");
@@ -65,27 +63,16 @@ public final class MinecraftVirtualCamera {
         Minecraft client = Minecraft.getInstance();
         WebPanels webPanels = WebPanels.getInstance();
         boolean streamNeeded = webPanels != null && webPanels.needsVirtualCameraFrames();
-        boolean blurNeeded = MotionBlur.active() != null && !guiStage;
-        if (client == null || client.level == null || client.player == null
-                || (!streamNeeded && !blurNeeded)) return;
-        if (streamNeeded && webPanels.streamVirtualCameraGui() != guiStage && !blurNeeded) return;
+        if (client == null || client.level == null || client.player == null || !streamNeeded) return;
+        if (webPanels.streamVirtualCameraGui() != guiStage) return;
         if (!RenderSystem.isOnRenderThread() || !ENCODING.compareAndSet(false, true)) return;
 
         long now = System.nanoTime();
-        long interval = streamNeeded ? FRAME_INTERVAL_NANOS : BLUR_FRAME_INTERVAL_NANOS;
-        if (now - lastCaptureNanos < interval) {
+        if (now - lastCaptureNanos < FRAME_INTERVAL_NANOS) {
             ENCODING.set(false);
             return;
         }
         lastCaptureNanos = now;
-        if (blurNeeded) {
-            boolean moved = MotionBlur.updateCameraMotion();
-            if (!streamNeeded && !moved) {
-                ENCODING.set(false);
-                return;
-            }
-        }
-
         try {
             if (client.gameRenderer == null) {
                 ENCODING.set(false);
@@ -198,7 +185,6 @@ public final class MinecraftVirtualCamera {
                 latestFrameDataUrl = "data:image/jpeg;base64,"
                         + Base64.getEncoder().encodeToString(encoded);
                 latestFrameSequence++;
-                MotionBlur.acceptFrame(encoded);
             }
         } catch (Throwable ignored) {
         } finally {
