@@ -31,6 +31,26 @@ public final class HudViewport {
         );
     }
 
+    /**
+     * Keeps a HUD element inside a viewport with a logical-pixel inset.
+     * Oversized elements are anchored to the leading edge because no valid
+     * trailing-edge position exists until the element is reduced in size.
+     */
+    public static float clampPosition(float position, float elementSize,
+                                      float viewportSize, float inset) {
+        if (!Float.isFinite(viewportSize) || viewportSize <= 0f) return 0f;
+
+        float safeViewport = Math.max(0f, viewportSize);
+        float safeInset = Math.min(Math.max(0f, Float.isFinite(inset) ? inset : 0f),
+                safeViewport * 0.5f);
+        float safeElementSize = Float.isFinite(elementSize)
+                ? Math.max(0f, elementSize) : 0f;
+        float maxPosition = Math.max(safeInset,
+                safeViewport - safeElementSize - safeInset);
+        float safePosition = Float.isFinite(position) ? position : safeInset;
+        return Math.max(safeInset, Math.min(maxPosition, safePosition));
+    }
+
     private static float travel(float elementSize, float viewportSize) {
         if (!Float.isFinite(elementSize) || !Float.isFinite(viewportSize)) return 0f;
         return Math.max(0f, viewportSize - Math.max(0f, elementSize));
