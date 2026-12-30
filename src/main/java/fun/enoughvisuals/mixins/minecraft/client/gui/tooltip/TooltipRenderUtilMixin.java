@@ -1,7 +1,6 @@
 package fun.enoughvisuals.mixins.minecraft.client.gui.tooltip;
 
 import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
-import fun.enoughvisuals.utils.render.RenderUtil;
 import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
@@ -22,17 +21,16 @@ public abstract class TooltipRenderUtilMixin {
             return;
         }
 
+        // Request Minecraft's shared GUI blur stage. GlassUtil respects the
+        // user's disable-blur setting and safely ignores duplicate requests.
+        GlassUtil.requestBackdropBlur(context);
+
         float alpha = CustomTheme.tooltipOpacity();
         float radius = Math.max(3f, Math.min(6f, height * 0.18f));
         GlassUtil.drawLiquidGlassPanel(context,
                 x - 4f, y - 4f,
                 width + 8f, height + 8f,
                 radius, 0x252B34, alpha * 0.78f, 0f, alpha * 0.92f);
-        RenderUtil.drawRoundedOutline(context,
-                x - 4f, y - 4f,
-                width + 8f, height + 8f,
-                radius, 0.65f,
-                RenderUtil.withAlpha(0xFFD8E0EA, alpha * 0.44f));
         ci.cancel();
     }
 }
