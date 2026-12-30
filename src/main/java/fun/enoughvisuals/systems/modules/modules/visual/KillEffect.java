@@ -43,7 +43,7 @@ public class KillEffect extends Module {
     public final SliderSetting lift = add(new SliderSetting(
             "Подлет", "lift", "Высота подъёма эффекта", 0.85, 0.0, 2.0, 0.05, "m"));
     public final SliderSetting beamHeight = add(new SliderSetting(
-            "Высота луча", "beam_height", "Высота светового столба", 5.2, 1.5, 12.0, 0.5));
+            "Высота луча", "beam_height", "Высота светового столба", 5.2, 1.5, 12.0, 0.1));
     public final SliderSetting beamWidth = add(new SliderSetting(
             "Ширина луча", "beam_width", "Ширина светового столба", 0.42, 0.08, 1.2, 0.02));
     public final SliderSetting beamDuration = add(new SliderSetting(
