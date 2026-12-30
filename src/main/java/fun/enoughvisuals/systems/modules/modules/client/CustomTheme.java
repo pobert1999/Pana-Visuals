@@ -46,12 +46,12 @@ public class CustomTheme extends Module {
 
     public final SliderSetting glassIridescence = add(new SliderSetting(
             "Перламутровые блики", "glass_iridescence",
-            "Интенсивность мягких голубых, лиловых и серебристых отражений", 78, 0, 100, 5, "%"
+            "Интенсивность мягких голубых, лиловых и серебристых отражений", 78, 0, 100, 1, "%"
     ));
 
     public final SliderSetting liquidMetal = add(new SliderSetting(
             "Liquid Metal", "liquid_metal",
-            "Сила металлической кромки и отражений", 72, 0, 100, 5, "%"
+            "Сила металлической кромки и отражений", 72, 0, 100, 1, "%"
     ));
 
     public final SliderSetting glassTransparency = add(new SliderSetting(
@@ -61,7 +61,7 @@ public class CustomTheme extends Module {
 
     public final SliderSetting glassDepth = add(new SliderSetting(
             "Глубина материала", "glass_depth",
-            "Контраст внутреннего слоя и внешнего стеклянного контура", 58, 0, 100, 5, "%"
+            "Контраст внутреннего слоя и внешнего стеклянного контура", 58, 0, 100, 1, "%"
     ));
 
     public final ColorSetting itemColor = add(new ColorSetting(
@@ -116,7 +116,7 @@ public class CustomTheme extends Module {
 
     public final SliderSetting tooltipOpacity = add(new SliderSetting(
             "Прозрачность подсказок", "tooltip_opacity",
-            "Прозрачность стеклянных карточек подсказок", 94, 55, 100, 5, "%"
+            "Прозрачность стеклянных карточек подсказок", 94, 55, 100, 1, "%"
     ));
 
     public CustomTheme() {
