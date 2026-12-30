@@ -59,6 +59,17 @@ final class SliderSettingValidationTest {
         assertEquals(68.0, setting.get(), 0.000001);
     }
 
+    @Test
+    void displayValueUsesTheExactStepPrecision() {
+        SliderSetting quarterStep = new SliderSetting(
+                "Offset", "offset", "Test slider", 2.25, 0.0, 4.0, 0.25);
+        SliderSetting milliStep = new SliderSetting(
+                "Refraction", "refraction", "Test slider", 0.065, 0.01, 0.16, 0.001);
+
+        assertEquals("2.25", quarterStep.getDisplayValue());
+        assertEquals("0.065", milliStep.getDisplayValue());
+    }
+
     private static SliderSetting aspectRatioSetting() {
         return new SliderSetting("Ratio", "ratio", "Aspect ratio", 1.77, 0.1, 4.0, 0.01);
     }
