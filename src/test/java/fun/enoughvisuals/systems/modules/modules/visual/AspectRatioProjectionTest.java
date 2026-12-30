@@ -27,6 +27,15 @@ final class AspectRatioProjectionTest {
                 0.00001f);
     }
 
+
+    @Test
+    void clampsLegacyExtremeRatiosToPracticalDisplayFormats() {
+        assertEquals(1.0f, AspectRatio.clampDesiredRatio(0.1f), 0.00001f);
+        assertEquals(2.4f, AspectRatio.clampDesiredRatio(4.0f), 0.00001f);
+        assertEquals(16.0f / 9.0f,
+                AspectRatio.clampDesiredRatio(Float.NaN), 0.00001f);
+    }
+
     @Test
     void invalidAspectValuesLeaveProjectionUnchanged() {
         assertEquals(1.0f, AspectRatio.projectionScale(Float.NaN, 1.77f));
