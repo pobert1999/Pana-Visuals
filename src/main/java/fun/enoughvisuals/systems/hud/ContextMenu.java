@@ -89,6 +89,12 @@ public class ContextMenu {
         return visible || anim > 0.01f;
     }
 
+    /** True only while the settings popover for the requested HUD element is open. */
+    public static boolean isEditingElement(String typeId) {
+        return typeId != null && isVisible() && targetElement != null
+                && typeId.equals(targetElement.getTypeId());
+    }
+
     public static void render(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         int hudMx = Math.round(HudElement.screenToHud(mx));
         int hudMy = Math.round(HudElement.screenToHud(my));
