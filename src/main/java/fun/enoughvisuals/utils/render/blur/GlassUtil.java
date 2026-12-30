@@ -3,6 +3,8 @@ package fun.enoughvisuals.utils.render.blur;
 import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
 import fun.enoughvisuals.utils.render.GuiRenderUtil26;
 import fun.enoughvisuals.utils.render.RenderUtil;
+import fun.enoughvisuals.ui.mainmenu.MenuBackgroundManager;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
@@ -55,12 +57,18 @@ public final class GlassUtil {
 
     public static void drawScreenBackgroundBlur(GuiGraphicsExtractor context, float width, float height) {
         if (context == null || width <= 0f || height <= 0f) return;
-        requestBackdropBlur(context);
-        RenderUtil.drawRect(context, 0f, 0f, width, height, 0x58050A12);
-        RenderUtil.drawGradientRect(context, 0f, 0f, width, height * 0.38f,
-                0x55050911, 0x08070A12);
-        RenderUtil.drawGradientRect(context, 0f, height * 0.68f, width, height * 0.32f,
-                0x00070A12, 0x65070A12);
+
+        // ClickGUI uses the same selected wallpaper as the main menu. Do not
+        // request Minecraft's one global blur stratum here: that blurs the
+        // entire scene (and everything behind every hovered control), which is
+        // not a local Liquid Glass surface and is especially expensive on 8 GB
+        // systems. The translucent panels below provide the glass treatment.
+        Minecraft client = Minecraft.getInstance();
+        if (client != null) {
+            MenuBackgroundManager.initialize(client);
+        }
+        MenuBackgroundManager.drawSelectedBackground(context,
+                Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
     }
 
     public static void drawGlassPanel(GuiGraphicsExtractor context, float x, float y,
@@ -92,20 +100,23 @@ public final class GlassUtil {
         float metal = CustomTheme.liquidMetal();
         float requestedTint = clamp01(tintAlpha);
         float requestedBlur = clamp01(blurAlpha);
-        float surfaceAlpha = clamp01(Math.max(requestedTint * (0.34f + transparency * 0.58f),
-                requestedBlur * 0.22f));
+        // glassTransparency is a transparency control, not an opacity control:
+        // higher values must reveal more of the selected wallpaper behind glass.
+        float surfaceOpacity = 0.16f + (1.0f - transparency) * 0.44f;
+        float surfaceAlpha = clamp01(Math.max(requestedTint * surfaceOpacity,
+                requestedBlur * 0.16f));
         float r = clampRadius(radius, width, height);
         float inset = Math.min(1.6f, Math.max(0.55f, r * 0.12f));
 
         // Deep internal graphite layer gives the material depth.
         drawRoundedLayer(context, x, y, width, height, r,
-                0xFF071A2A, Math.min(0.82f, surfaceAlpha * (0.38f + depth * 0.30f)));
+                0xFF071A2A, Math.min(0.30f, surfaceAlpha * (0.26f + depth * 0.22f)));
 
         // Main tinted transparent glass body.
         drawRoundedLayer(context, x + 0.45f, y + 0.45f,
                 Math.max(0f, width - 0.9f), Math.max(0f, height - 0.9f),
                 Math.max(0f, r - 0.35f), tintColor | 0xFF000000,
-                Math.min(0.88f, surfaceAlpha));
+                Math.min(0.38f, surfaceAlpha));
 
         // Soft internal vertical tint gradients create the holographic film.
         if (iridescence > 0.01f && width >= 18f && height >= 8f) {
