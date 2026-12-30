@@ -117,34 +117,34 @@ public class ContextMenu {
         ctx.pose().scale(hudScale, hudScale);
         float previousScissorScale = HudElement.setActiveScissorScale(hudScale);
         try {
-        ctx.pose().translate(panelX + panelW * 0.5f, panelY + panelH * 0.5f);
-        ctx.pose().scale(scale, scale);
-        ctx.pose().translate(-(panelX + panelW * 0.5f), -(panelY + panelH * 0.5f));
+            ctx.pose().translate(panelX + panelW * 0.5f, panelY + panelH * 0.5f);
+            ctx.pose().scale(scale, scale);
+            ctx.pose().translate(-(panelX + panelW * 0.5f), -(panelY + panelH * 0.5f));
 
-        GlassUtil.BLUR_OFFSET = CustomTheme.hudBlurLevel();
-        GlassUtil.drawGlassPanel(ctx, panelX, panelY, panelW, panelH, RADIUS, CustomTheme.hudPanelTint(),
-                alpha * CustomTheme.hudPanelTintAlpha(), alpha * alpha);
-        renderHeader(ctx, alpha);
+            GlassUtil.BLUR_OFFSET = CustomTheme.hudBlurLevel();
+            GlassUtil.drawGlassPanel(ctx, panelX, panelY, panelW, panelH, RADIUS, CustomTheme.hudPanelTint(),
+                    alpha * CustomTheme.hudPanelTintAlpha(), alpha * alpha);
+            renderHeader(ctx, alpha);
 
-        float previousScroll = scrollOffset;
-        scrollOffset = RenderUtil.animate(scrollOffset, scrollTarget, 0.22f, speed);
-        float scrollDelta = scrollOffset - previousScroll;
-        // Row springs must follow the scroll viewport immediately. Letting them
-        // animate the same offset a second time made the last setting briefly
-        // lag behind the scissor and look as if its plate disappeared.
-        if (view == View.SETTINGS && Math.abs(scrollDelta) > 0.0001f) {
-            VISUAL_Y.replaceAll((setting, visualY) -> visualY + scrollDelta);
-        }
+            float previousScroll = scrollOffset;
+            scrollOffset = RenderUtil.animate(scrollOffset, scrollTarget, 0.22f, speed);
+            float scrollDelta = scrollOffset - previousScroll;
+            // Row springs must follow the scroll viewport immediately. Letting them
+            // animate the same offset a second time made the last setting briefly
+            // lag behind the scissor and look as if its plate disappeared.
+            if (view == View.SETTINGS && Math.abs(scrollDelta) > 0.0001f) {
+                VISUAL_Y.replaceAll((setting, visualY) -> visualY + scrollDelta);
+            }
 
-        StencilUtil.enableScissor(panelX, contentY, panelW, contentH);
-        try {
-            if (view == View.ADD) renderAddContent(ctx, hudMx, hudMy, alpha);
-            else if (view == View.SETTINGS) renderSettingsContent(ctx, hudMx, hudMy, alpha, speed);
-        } finally {
-            StencilUtil.disableScissor();
-        }
+            StencilUtil.enableScissor(panelX, contentY, panelW, contentH);
+            try {
+                if (view == View.ADD) renderAddContent(ctx, hudMx, hudMy, alpha);
+                else if (view == View.SETTINGS) renderSettingsContent(ctx, hudMx, hudMy, alpha, speed);
+            } finally {
+                StencilUtil.disableScissor();
+            }
 
-        if (view == View.SETTINGS) renderFooter(ctx, hudMx, hudMy, alpha);
+            if (view == View.SETTINGS) renderFooter(ctx, hudMx, hudMy, alpha);
 
         } finally {
             HudElement.setActiveScissorScale(previousScissorScale);
