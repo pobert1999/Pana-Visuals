@@ -64,7 +64,7 @@ public class Animations extends Module {
     public float chatOpenProgress(boolean focused) {
         if (!chatInputAnimation.get()) return 1f;
         if (!focused || chatOpenedAtMs <= 0L) return 1f;
-        return progress(chatOpenedAtMs, 260f);
+        return progress(chatOpenedAtMs, 360f);
     }
 
     public float chatMessageProgress() {
