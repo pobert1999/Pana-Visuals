@@ -249,6 +249,11 @@ public final class ModuleCard {
         return 0.18f * pulse * (1f - hoverAmount * 0.72f) * opacity;
     }
 
+    static float toggleVisualAlpha(float alpha, boolean disabled) {
+        float opacity = Math.max(0f, Math.min(1f, alpha));
+        return opacity * (disabled ? 0.46f : 1f);
+    }
+
     private void renderPremiumShimmer(GuiGraphicsExtractor context, float height, float scale, float alpha, long now) {
         float phase = (now % 2_800L) / 2_800f;
         float travel = width + 76f * scale;
@@ -336,8 +341,9 @@ public final class ModuleCard {
                             Math.max(gearHover, expanded ? 0.72f : 0f)), FontWeight.SOLAR_ICONS);
         }
 
+        boolean disabled = !available && !module.isEnabled();
         renderAnimatedToggle(context, toggleX, toggleY, toggleW, toggleH, toggleAnimation,
-                module.isEnabled(), toggleChangedAt, scale, alpha);
+                module.isEnabled(), toggleChangedAt, scale, alpha, disabled);
     }
 
     private void renderDescription(GuiGraphicsExtractor context, String description, float x, float y, float available,
@@ -445,7 +451,7 @@ public final class ModuleCard {
         float tw = 18f * s, th = 9f * s;
         float tx = x + w - tw - 4f * s, ty = y + 8f * s;
         renderAnimatedToggle(context, tx, ty, tw, th, animation, setting.get(),
-                booleanChangedAt.getOrDefault(setting, 0L), s, alpha);
+                booleanChangedAt.getOrDefault(setting, 0L), s, alpha, false);
     }
 
     private static void drawCapsule(GuiGraphicsExtractor context, float x, float y,
@@ -472,19 +478,23 @@ public final class ModuleCard {
 
     private static void renderAnimatedToggle(GuiGraphicsExtractor context, float x, float y, float width, float height,
                                              float animation, boolean enabled, long changedAt,
-                                             float scale, float alpha) {
+                                             float scale, float alpha, boolean disabled) {
+        float stateAlpha = toggleVisualAlpha(alpha, disabled);
         float progress = RenderUtil.easeInOutCubic(clamp(animation));
         float switchProgress = changedAt == 0L ? 1f : clamp((System.currentTimeMillis() - changedAt) / 310f);
         float pulse = changedAt == 0L ? 0f
                 : (float) Math.sin(switchProgress * Math.PI) * (1f - switchProgress);
         float trackX = x - pulse * 0.18f * scale;
         float trackW = width + pulse * 0.36f * scale;
-        int offTrack = RenderUtil.withAlpha(MenuScreen.TOGGLE_OFF, 0.94f * alpha);
-        int onTrack = RenderUtil.withAlpha(0xFF8997A8, 0.84f * alpha);
+        int offTrack = RenderUtil.withAlpha(disabled ? 0xFF46515D : MenuScreen.TOGGLE_OFF,
+                (disabled ? 0.74f : 0.94f) * stateAlpha);
+        int onTrack = RenderUtil.withAlpha(disabled ? 0xFF75808C : 0xFF8997A8,
+                (disabled ? 0.62f : 0.84f) * stateAlpha);
         int track = RenderUtil.lerpColor(offTrack, onTrack, progress);
         drawCapsule(context, trackX, y, trackW, height, track);
         drawCapsuleOutline(context, trackX, y, trackW, height, 0.55f * scale,
-                RenderUtil.withAlpha(0xFFE6ECF3, alpha * (0.10f + progress * 0.12f)));
+                RenderUtil.withAlpha(disabled ? 0xFFB7C0CA : 0xFFE6ECF3,
+                        stateAlpha * (disabled ? 0.08f : 0.10f + progress * 0.12f)));
 
         // Compact pearl knob with a restrained shadow and metallic edge.
         float inset = Math.max(0.65f * scale, height * 0.12f);
@@ -495,12 +505,12 @@ public final class ModuleCard {
         float knobCenterY = y + height * 0.5f;
         RenderUtil.drawCircle(context, knobCenterX + 0.24f * scale,
                 knobCenterY + 0.36f * scale, knobRadius + 0.15f * scale,
-                RenderUtil.withAlpha(0xFF000000, 0.24f * alpha));
+                RenderUtil.withAlpha(0xFF000000, (disabled ? 0.12f : 0.24f) * stateAlpha));
         RenderUtil.drawCircle(context, knobCenterX, knobCenterY,
-                knobRadius, RenderUtil.withAlpha(0xFFE2E7EE, alpha));
+                knobRadius, RenderUtil.withAlpha(disabled ? 0xFFADB6C0 : 0xFFE2E7EE, stateAlpha));
         RenderUtil.drawCircle(context, knobCenterX - 0.24f * scale,
                 knobCenterY - 0.28f * scale, knobRadius * 0.58f,
-                RenderUtil.withAlpha(0xFFFFFFFF, alpha * 0.72f));
+                RenderUtil.withAlpha(0xFFFFFFFF, stateAlpha * (disabled ? 0.28f : 0.72f)));
     }
 
     private void renderSlider(GuiGraphicsExtractor context, SliderSetting setting, float x, float y, float w, float s,
