@@ -25,8 +25,11 @@ public class RangeSetting extends Setting<RangeSetting.Range> {
 
     @Override
     protected Range validate(Range value) {
-        double lo = Math.max(min, Math.min(max, value.low));
-        double hi = Math.max(min, Math.min(max, value.high));
+        Range defaults = getDefaultValue();
+        double low = Double.isNaN(value.low) ? defaults.low : value.low;
+        double high = Double.isNaN(value.high) ? defaults.high : value.high;
+        double lo = Math.max(min, Math.min(max, low));
+        double hi = Math.max(min, Math.min(max, high));
         if (step > 0) {
             lo = Math.round(lo / step) * step;
             hi = Math.round(hi / step) * step;
