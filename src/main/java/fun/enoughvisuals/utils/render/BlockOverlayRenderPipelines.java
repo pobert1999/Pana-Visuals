@@ -1,0 +1,118 @@
+package fun.enoughvisuals.utils.render;
+
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.oit.OitPipelineSet;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * RenderPearl pipelines used by Block Overlay's textured shader mode.
+ *
+ * The visible and through-walls variants share the same entity shader and
+ * vertex contract. The latter disables depth testing in both the classic
+ * pipeline and all three OIT phases.
+ */
+public final class BlockOverlayRenderPipelines {
+    private static final Identifier FRAGMENT_SHADER =
+            Identifier.fromNamespaceAndPath("enoughvisuals", "core/block_overlay");
+
+    private static final RenderPipeline DEPTH_CHECKED_PIPELINE =
+            RenderPipelines.register(RenderPipelines.ENTITY_TRANSLUCENT.toBuilder()
+                    .withLocation(id("pipeline/block_overlay"))
+                    .withFragmentShader(FRAGMENT_SHADER)
+                    .build());
+
+    private static final RenderPipeline THROUGH_WALL_PIPELINE =
+            RenderPipelines.register(RenderPipelines.ENTITY_TRANSLUCENT.toBuilder()
+                    .withLocation(id("pipeline/block_overlay_through_walls"))
+                    .withFragmentShader(FRAGMENT_SHADER)
+                    .withDepthStencilState(Optional.empty())
+                    .build());
+
+    private static final OitPipelineSet DEPTH_CHECKED_OIT =
+            registerEntityOit("block_overlay_oit", false);
+
+    private static final OitPipelineSet THROUGH_WALL_OIT =
+            registerEntityOit("block_overlay_through_walls_oit", true);
+
+    private static final RenderPipeline THROUGH_WALL_OUTLINE_PIPELINE =
+            RenderPipelines.register(RenderPipelines.LINES_TRANSLUCENT_NO_DEPTH_WRITE.toBuilder()
+                    .withLocation(id("pipeline/block_overlay_outline_through_walls"))
+                    .withDepthStencilState(Optional.empty())
+                    .build());
+
+    private static final OitPipelineSet THROUGH_WALL_OUTLINE_OIT =
+            RenderPipelines.register(OitPipelineSet.builder(
+                            id("block_overlay_outline_through_walls_oit"),
+                            RenderPipeline.builder(RenderPipelines.OIT_LINES_SNIPPET))
+                    .withoutDepthTest()
+                    .build());
+
+    private static final RenderType THROUGH_WALL_OUTLINE =
+            RenderType.create("enoughvisuals:block_overlay_outline_through_walls",
+                    RenderSetup.builder(THROUGH_WALL_OUTLINE_PIPELINE)
+                            .setOitPipelines(THROUGH_WALL_OUTLINE_OIT)
+                            .createRenderSetup());
+
+    private static final Map<Identifier, RenderType> DEPTH_CHECKED_TYPES = new HashMap<>();
+    private static final Map<Identifier, RenderType> THROUGH_WALL_TYPES = new HashMap<>();
+
+    private BlockOverlayRenderPipelines() {
+    }
+
+    /**
+     * Forces static registration during the client mod initializer, before the
+     * renderer starts compiling its pipeline registry.
+     */
+    public static void initialize() {
+        // Intentionally empty. Calling this method initializes the class.
+    }
+
+    public static RenderType shader(Identifier texture, boolean throughWalls) {
+        Map<Identifier, RenderType> cache = throughWalls
+                ? THROUGH_WALL_TYPES
+                : DEPTH_CHECKED_TYPES;
+        return cache.computeIfAbsent(texture, key -> createShaderType(key, throughWalls));
+    }
+
+    public static RenderType outline(boolean throughWalls) {
+        return throughWalls ? THROUGH_WALL_OUTLINE : RenderTypes.linesTranslucentNoDepthWrite();
+    }
+
+    private static RenderType createShaderType(Identifier texture, boolean throughWalls) {
+        RenderPipeline pipeline = throughWalls ? THROUGH_WALL_PIPELINE : DEPTH_CHECKED_PIPELINE;
+        OitPipelineSet oit = throughWalls ? THROUGH_WALL_OIT : DEPTH_CHECKED_OIT;
+        String suffix = throughWalls ? "through_walls/" : "depth_checked/";
+
+        RenderSetup setup = RenderSetup.builder(pipeline)
+                .withTexture("Sampler0", texture)
+                .useLightmap()
+                .useOverlay()
+                .sortOnUpload()
+                .setOitPipelines(oit)
+                .createRenderSetup();
+        return RenderType.create("enoughvisuals:block_overlay/" + suffix + texture, setup);
+    }
+
+    private static OitPipelineSet registerEntityOit(String suffix, boolean throughWalls) {
+        OitPipelineSet.Builder builder = OitPipelineSet.builder(
+                id(suffix),
+                RenderPipeline.builder(RenderPipelines.OIT_ENTITY_SNIPPET)
+                        .withFragmentShader(FRAGMENT_SHADER));
+        if (throughWalls) {
+            builder.withoutDepthTest();
+        }
+        return RenderPipelines.register(builder.build());
+    }
+
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath("enoughvisuals", path);
+    }
+}

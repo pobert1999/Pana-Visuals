@@ -11,6 +11,7 @@
   "license": "All rights reserved",
   "icon": "assets/enough/logo/icon.png",
   "environment": "client",
+  "accessWidener": "enoughvisuals.classtweaker",
   "entrypoints": {
     "client": [
       "fun.enoughvisuals.Enough"
