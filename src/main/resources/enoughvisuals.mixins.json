@@ -57,6 +57,7 @@
         "minecraft.client.particle.MixinParticleManager",
         "minecraft.client.sound.MixinSoundSystem",
         "minecraft.client.world.MixinClientWorld",
+        "minecraft.client.world.ClientLevelPrecipitationMixin",
         "minecraft.world.WorldCustomWeatherMixin",
         "minecraft.world.WorldAmbienceMixin",
         "minecraft.world.LeavesBlockOptimizationMixin",

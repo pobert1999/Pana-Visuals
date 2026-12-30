@@ -85,6 +85,26 @@ final class Minecraft263MixinSafetyTest {
                 "The render-state accessor must be guarded before use");
     }
 
+
+    @Test
+    void ambienceOverridesTheMinecraft263ClientLevelPrecipitationMethod() throws IOException {
+        JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+        List<String> entries = configuredMixins(config);
+        assertTrue(entries.contains("minecraft.client.world.ClientLevelPrecipitationMixin"),
+                "ClientLevel precipitation override must be registered");
+
+        String source = Files.readString(JAVA_ROOT.resolve(
+                "fun/enoughvisuals/mixins/minecraft/client/world/ClientLevelPrecipitationMixin.java"));
+        assertTrue(source.contains("@Mixin(ClientLevel.class)"));
+        assertTrue(source.contains("method = \"getPrecipitationAt\""),
+                "Minecraft 26.3 ClientLevel#getPrecipitationAt must be intercepted");
+        int noRender = source.indexOf("NoRender noRender");
+        int worldTweaks = source.indexOf("WorldTweaks worldTweaks");
+        int ambience = source.indexOf("Ambience ambience");
+        assertTrue(noRender >= 0 && noRender < worldTweaks && worldTweaks < ambience,
+                "Client weather precedence must remain NoRender, World Tweaks, then Ambience");
+    }
+
     @Test
     void ambienceWeatherOverridesAreRestrictedToTheClientLevel() throws IOException {
         String source = Files.readString(JAVA_ROOT.resolve(

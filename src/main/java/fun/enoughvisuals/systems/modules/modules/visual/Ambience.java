@@ -5,6 +5,7 @@ import fun.enoughvisuals.systems.modules.api.Category;
 import fun.enoughvisuals.systems.modules.api.Register;
 import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
+import net.minecraft.world.level.biome.Biome;
 
 @Register(name = "Ambience", id = "ambience", description = "Клиентская погода и время мира", category = Category.VISUAL)
 public class Ambience extends Module {
@@ -58,6 +59,15 @@ public class Ambience extends Module {
 
     public boolean shouldSnow() {
         return isEnabled() && snow.get();
+    }
+
+    static Biome.Precipitation precipitationFor(boolean rainEnabled, boolean snowEnabled) {
+        if (snowEnabled) return Biome.Precipitation.SNOW;
+        return rainEnabled ? Biome.Precipitation.RAIN : Biome.Precipitation.NONE;
+    }
+
+    public Biome.Precipitation precipitationType() {
+        return precipitationFor(rain.get(), snow.get());
     }
 
     public boolean shouldTime() {
