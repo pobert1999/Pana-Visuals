@@ -25,18 +25,18 @@ float luminance(vec3 color) {
 
 void main() {
     vec3 color = texture(InSampler, texCoord).rgb;
-    color *= exp2(Primary.x * 1.35);
-    color = (color - vec3(0.18)) * (1.0 + Primary.y * 2.0) + vec3(0.18);
+    color *= exp2(Primary.x * 1.8);
+    color = (color - vec3(0.18)) * (1.0 + Primary.y * 2.8) + vec3(0.18);
 
     float luma = luminance(color);
     float chroma = max(color.r, max(color.g, color.b)) - min(color.r, min(color.g, color.b));
-    float vibranceFactor = 1.0 + Primary.w * 2.1 * (1.0 - clamp(chroma, 0.0, 1.0));
-    color = mix(vec3(luma), color, max(0.0, 1.0 + Primary.z * 2.0) * vibranceFactor);
+    float vibranceFactor = 1.0 + Primary.w * 3.0 * (1.0 - clamp(chroma, 0.0, 1.0));
+    color = mix(vec3(luma), color, max(0.0, 1.0 + Primary.z * 2.75) * vibranceFactor);
 
     color += vec3(
-        Secondary.y * 0.12 + Secondary.z * 0.055,
-        -Secondary.z * 0.10,
-        -Secondary.y * 0.12 + Secondary.z * 0.055
+        Secondary.y * 0.16 + Secondary.z * 0.075,
+        -Secondary.z * 0.14,
+        -Secondary.y * 0.16 + Secondary.z * 0.075
     );
 
     color = max(color + Lift.rgb, vec3(0.0));
