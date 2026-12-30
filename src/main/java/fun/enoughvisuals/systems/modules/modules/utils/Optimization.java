@@ -160,21 +160,23 @@ public final class Optimization extends Module {
     private void captureOriginalOptions() {
         if (mc.options == null) return;
         if (originalViewDistance == null) originalViewDistance = mc.options.renderDistance().get();
-        if (originalAo == null) originalAo = mc.options.ambientOcclusion().get();
-        if (originalGraphicsPreset == null) originalGraphicsPreset = mc.options.graphicsPreset().get();
-        capturePresetOption(mc.options.biomeBlendRadius());
-        capturePresetOption(mc.options.prioritizeChunkUpdates());
-        capturePresetOption(mc.options.simulationDistance());
-        capturePresetOption(mc.options.cloudStatus());
-        capturePresetOption(mc.options.mipmapLevels());
-        capturePresetOption(mc.options.entityShadows());
-        capturePresetOption(mc.options.menuBackgroundBlurriness());
-        capturePresetOption(mc.options.cloudRange());
-        capturePresetOption(mc.options.cutoutLeaves());
-        capturePresetOption(mc.options.improvedTransparency());
-        capturePresetOption(mc.options.weatherRadius());
-        capturePresetOption(mc.options.maxAnisotropyBit());
-        capturePresetOption(mc.options.textureFiltering());
+        if (fastGraphics.get()) {
+            if (originalAo == null) originalAo = mc.options.ambientOcclusion().get();
+            if (originalGraphicsPreset == null) originalGraphicsPreset = mc.options.graphicsPreset().get();
+            capturePresetOption(mc.options.biomeBlendRadius());
+            capturePresetOption(mc.options.prioritizeChunkUpdates());
+            capturePresetOption(mc.options.simulationDistance());
+            capturePresetOption(mc.options.cloudStatus());
+            capturePresetOption(mc.options.mipmapLevels());
+            capturePresetOption(mc.options.entityShadows());
+            capturePresetOption(mc.options.menuBackgroundBlurriness());
+            capturePresetOption(mc.options.cloudRange());
+            capturePresetOption(mc.options.cutoutLeaves());
+            capturePresetOption(mc.options.improvedTransparency());
+            capturePresetOption(mc.options.weatherRadius());
+            capturePresetOption(mc.options.maxAnisotropyBit());
+            capturePresetOption(mc.options.textureFiltering());
+        }
         if (originalParticlesMode == null) originalParticlesMode = mc.options.particles().get();
         if (originalEntityDistance == null) originalEntityDistance = mc.options.entityDistanceScaling().get();
     }
@@ -197,6 +199,12 @@ public final class Optimization extends Module {
             restorePresetOption(entry.getKey(), entry.getValue());
         }
         if (originalAo != null) mc.options.ambientOcclusion().set(originalAo);
+
+        // FAST no longer owns these values after it is disabled. Clear the
+        // snapshots so later user changes are not reverted when the module exits.
+        originalPresetOptions.clear();
+        originalGraphicsPreset = null;
+        originalAo = null;
     }
 
     private void applyMinecraftSettings() {

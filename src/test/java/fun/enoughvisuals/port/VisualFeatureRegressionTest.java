@@ -259,6 +259,25 @@ final class VisualFeatureRegressionTest {
                 "Periodic updates must return before recapturing options when the setting toggle is disabled");
     }
 
+
+    @Test
+    void optimizationOnlySnapshotsFastGraphicsOptionsWhileFastGraphicsIsEnabled() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/utils/Optimization.java"));
+        int capture = source.indexOf("private void captureOriginalOptions()");
+        int fastGuard = source.indexOf("if (fastGraphics.get())", capture);
+        int originalAo = source.indexOf("originalAo == null", capture);
+        int restore = source.indexOf("private void restoreFastGraphicsSettings()");
+        int clearSnapshots = source.indexOf("originalPresetOptions.clear();", restore);
+        int resetPreset = source.indexOf("originalGraphicsPreset = null;", clearSnapshots);
+        int resetAo = source.indexOf("originalAo = null;", clearSnapshots);
+
+        assertTrue(capture >= 0 && fastGuard > capture && originalAo > fastGuard,
+                "FAST-only options must be captured only while Fast Graphics owns them");
+        assertTrue(restore >= 0 && clearSnapshots > restore && resetPreset > clearSnapshots && resetAo > resetPreset,
+                "Fast Graphics snapshots must be cleared immediately after restoring them");
+    }
+
     @Test
     void pushWorkflowBuildsTheActualHeadCommit() throws IOException {
         String workflow = Files.readString(Path.of(".github/workflows/port-26.3-compile.yml"));
