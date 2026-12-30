@@ -5,6 +5,7 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -20,12 +21,18 @@ import net.minecraft.resources.Identifier;
  * culling disabled and the secondary pass depth-tested but depth-write-free.
  */
 public final class ChinaHatRenderLayer {
+    private static final Identifier CHINA_HAT_SHADER = Identifier.fromNamespaceAndPath(
+            "enoughfx", "core/chinahat");
+
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(
             "minecraft", "textures/misc/white.png");
 
     private static final RenderPipeline SHELL_PIPELINE = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
                     .withLocation(id("pipeline/chinahat_shell"))
+                    .withVertexShader(CHINA_HAT_SHADER)
+                    .withFragmentShader(CHINA_HAT_SHADER)
+                    .withBindGroupLayout(BindGroupLayouts.GLOBALS)
                     .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
                     .withCull(false)
                     .build());
@@ -33,6 +40,9 @@ public final class ChinaHatRenderLayer {
     private static final RenderPipeline CORONA_PIPELINE = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
                     .withLocation(id("pipeline/chinahat_corona"))
+                    .withVertexShader(CHINA_HAT_SHADER)
+                    .withFragmentShader(CHINA_HAT_SHADER)
+                    .withBindGroupLayout(BindGroupLayouts.GLOBALS)
                     .withColorTargetState(new ColorTargetState(BlendFunction.ADDITIVE))
                     .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
                     .withCull(false)

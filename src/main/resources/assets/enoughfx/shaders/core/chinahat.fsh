@@ -1,14 +1,15 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
-uniform float GameTime;
-uniform vec4 ColorModulator;
+#include <minecraft:dynamictransforms.glsl>
+#include <minecraft:globals.glsl>
 
-in vec3 vViewPos;
-in vec3 vNormal;
-in vec2 vUv;
-in vec4 vColor;
+layout(location = 0) in vec3 vViewPos;
+layout(location = 1) in vec3 vNormal;
+layout(location = 2) in vec2 vUv;
+layout(location = 3) in vec4 vColor;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 vec3 srgb_to_linear(vec3 c) {
     return vec3(

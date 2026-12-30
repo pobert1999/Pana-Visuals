@@ -353,4 +353,24 @@ final class VisualFeatureRegressionTest {
                 "The material upgrade must preserve the shared optimized button renderer");
     }
 
+    @Test
+    void chinaHatUsesItsCustomShaderAnd26_3GlobalUniformsInBothPasses() throws IOException {
+        String pipeline = Files.readString(JAVA.resolve("port/ChinaHatRenderLayer.java"));
+        String vertex = Files.readString(Path.of(
+                "src/main/resources/assets/enoughfx/shaders/core/chinahat.vsh"));
+        String fragment = Files.readString(Path.of(
+                "src/main/resources/assets/enoughfx/shaders/core/chinahat.fsh"));
+
+        assertTrue(pipeline.contains("withVertexShader(CHINA_HAT_SHADER)"));
+        assertTrue(pipeline.contains("withFragmentShader(CHINA_HAT_SHADER)"));
+        assertTrue(pipeline.contains("withBindGroupLayout(BindGroupLayouts.GLOBALS)"));
+        assertTrue(vertex.contains("#include <minecraft:dynamictransforms.glsl>"));
+        assertTrue(vertex.contains("#include <minecraft:projection.glsl>"));
+        assertTrue(vertex.contains("layout(location = 5) in vec3 Normal;"));
+        assertTrue(fragment.contains("#include <minecraft:dynamictransforms.glsl>"));
+        assertTrue(fragment.contains("#include <minecraft:globals.glsl>"));
+        assertTrue(fragment.contains("float time = GameTime;"));
+        assertTrue(fragment.contains("* ColorModulator"));
+    }
+
 }
