@@ -1,14 +1,7 @@
 package fun.enoughvisuals.port;
 
 import fun.enoughvisuals.port.api.Module;
-import fun.enoughvisuals.port.api.ModuleRegister;
 
-@ModuleRegister(
-   name = "MotionBlur",
-   category = Category.Visuals,
-   description = "Физически основанный MotionBlur, очень сильно повышает плавность картинки.",
-   riskLevels = {ModuleRiskLevel.NEW}
-)
 public final class MotionBlur extends Module {
    public final NumberSetting plavnost = new NumberSetting("Плавность", 0.68F, 0.0F, 1.0F, 0.01F, true);
 
