@@ -150,25 +150,46 @@ public final class ContainerScreenStyle {
     }
 
     /** Draw a low-cost graphite glass tile before the vanilla item/icon layer. */
+    /**
+     * Draw a low-cost slot plate before the vanilla item/icon layer.
+     *
+     * <p>Slots are extracted every frame and a normal inventory can contain
+     * dozens of them. Do not use the full multi-layer glass renderer here:
+     * its antialiased scanline layers expand into many individual GUI fills
+     * per 16x16 slot. A compact body and four edge strips preserve the
+     * graphite/metal look at a fraction of that submission cost.</p>
+     */
     public static void renderSlotBackground(GuiGraphicsExtractor context,
-                                            AbstractContainerScreen<?> screen,
-                                            int x, int y, boolean hovered) {
-        if (!CustomTheme.glassScreensEnabled()
+                                             AbstractContainerScreen<?> screen,
+                                             int x, int y, boolean hovered) {
+        if (context == null || !CustomTheme.glassScreensEnabled()
                 || !CustomTheme.containerSlotFramesEnabled()) {
             return;
         }
         float alpha = CustomTheme.containerOpacity() * appearance(screen);
         if (alpha <= 0.002f) return;
 
-        int base = hovered ? 0xFF293747 : 0xFF111A24;
-        float tintAlpha = alpha * (hovered ? 0.46f : 0.33f);
-        float rimAlpha = alpha * (hovered ? 0.84f : 0.40f);
-        GlassUtil.drawLiquidGlassPanel(context, x, y, 16f, 16f, 2.45f,
-                base & 0x00FFFFFF, tintAlpha, 0f, rimAlpha);
+        int body = hovered ? 0xFF293747 : 0xFF111A24;
+        int edge = hovered ? 0xFFE2EAF3 : 0xFF8D9BAC;
+        float bodyAlpha = alpha * (hovered ? 0.38f : 0.27f);
+        float edgeAlpha = alpha * (hovered ? 0.60f : 0.22f);
+
+        // One interior fill plus four thin perimeter strips: five submissions
+        // for every slot, with one optional upper glint for the hovered slot.
+        context.fill(x + 1, y + 1, x + 15, y + 15,
+                RenderUtil.withAlpha(body, bodyAlpha));
+        context.fill(x, y, x + 16, y + 1,
+                RenderUtil.withAlpha(edge, edgeAlpha));
+        context.fill(x, y + 15, x + 16, y + 16,
+                RenderUtil.withAlpha(edge, edgeAlpha * 0.68f));
+        context.fill(x, y + 1, x + 1, y + 15,
+                RenderUtil.withAlpha(edge, edgeAlpha * 0.58f));
+        context.fill(x + 15, y + 1, x + 16, y + 15,
+                RenderUtil.withAlpha(edge, edgeAlpha * 0.58f));
+
         if (hovered) {
-            RenderUtil.drawRoundedRect(context, x + 2f, y + 0.60f,
-                    12f, 0.42f, 0.21f,
-                    RenderUtil.withAlpha(0xFFF4F8FC, alpha * 0.22f));
+            context.fill(x + 2, y + 1, x + 14, y + 2,
+                    RenderUtil.withAlpha(0xFFFFFFFF, alpha * 0.24f));
         }
     }
 
