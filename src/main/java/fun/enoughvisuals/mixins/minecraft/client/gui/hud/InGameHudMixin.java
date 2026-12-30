@@ -11,10 +11,8 @@ import fun.enoughvisuals.systems.modules.modules.visual.Animations;
 import fun.enoughvisuals.systems.modules.modules.visual.Cooldowns;
 import fun.enoughvisuals.systems.modules.modules.visual.HealthIndicator;
 import fun.enoughvisuals.systems.modules.modules.visual.ColorPlus;
-import fun.enoughvisuals.systems.modules.modules.visual.MotionBlur;
 import fun.enoughvisuals.systems.modules.modules.visual.Crosshair;
 import fun.enoughvisuals.systems.modules.modules.visual.WebPanels;
-import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
 import fun.enoughvisuals.systems.modules.modules.visual.ItemLight;
 import fun.enoughvisuals.systems.modules.modules.visual.MouseParticles;
 import fun.enoughvisuals.systems.modules.modules.visual.NoRender;
@@ -24,7 +22,6 @@ import fun.enoughvisuals.utils.render.RenderUtil;
 import fun.enoughvisuals.utils.render.ScreenScaleUtil;
 import fun.enoughvisuals.utils.render.ShaderHandsRenderer;
 import fun.enoughvisuals.utils.render.StencilUtil;
-import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
@@ -73,13 +70,6 @@ public abstract class InGameHudMixin {
         // Safety reset: prevents leaked scissor state from clipping vanilla HUD
         // (scoreboard/effect icons) after custom tab/watermark animations.
         StencilUtil.resetRenderState();
-        GlassUtil.BLUR_OFFSET = CustomTheme.hudBlurLevel();
-        if (CustomTheme.hudBlurEnabled()) {
-            GlassUtil.beginFrame();
-        } else {
-            GlassUtil.skipFrame();
-        }
-
         // Render hand post-effect before vanilla HUD/chat so it cannot cover
         // chat preview, scoreboard or our HUD widgets.
         ShaderHandsRenderer.render(ctx);
