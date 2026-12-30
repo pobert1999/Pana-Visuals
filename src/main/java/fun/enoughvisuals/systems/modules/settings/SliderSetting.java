@@ -1,5 +1,8 @@
 package fun.enoughvisuals.systems.modules.settings;
 
+import java.math.BigDecimal;
+import java.util.Locale;
+
 public class SliderSetting extends Setting<Double> {
 
     private final double min;
@@ -51,13 +54,14 @@ public class SliderSetting extends Setting<Double> {
     }
 
     public String getDisplayValue() {
-        if (step >= 1.0) {
-            return String.valueOf((int) get().doubleValue()) + suffix;
-        } else if (step >= 0.1) {
-            return String.format("%.1f%s", get(), suffix);
-        } else {
-            return String.format("%.2f%s", get(), suffix);
-        }
+        int decimals = decimalPlacesForStep(step);
+        return String.format(Locale.ROOT, "%." + decimals + "f%s", get(), suffix);
+    }
+
+    public static int decimalPlacesForStep(double step) {
+        if (!Double.isFinite(step) || step <= 0.0) return 2;
+        int decimals = BigDecimal.valueOf(step).stripTrailingZeros().scale();
+        return Math.max(0, Math.min(6, decimals));
     }
 
     public double getMin() { return min; }
