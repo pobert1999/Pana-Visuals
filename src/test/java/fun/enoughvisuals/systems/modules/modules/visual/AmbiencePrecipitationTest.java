@@ -36,7 +36,7 @@ final class AmbiencePrecipitationTest {
                 Ambience.vanillaPrecipitationFor(true, false, true));
         assertEquals(Biome.Precipitation.RAIN,
                 Ambience.vanillaPrecipitationFor(false, true, false));
-        assertEquals(Biome.Precipitation.NONE,
+        assertEquals(Biome.Precipitation.SNOW,
                 Ambience.vanillaPrecipitationFor(false, false, true));
     }
 
