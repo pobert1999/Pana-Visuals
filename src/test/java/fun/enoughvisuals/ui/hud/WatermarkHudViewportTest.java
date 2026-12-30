@@ -13,8 +13,8 @@ final class WatermarkHudViewportTest {
 
     @Test
     void preservesTheRequestedScaleWhenTheWatermarkFits() {
-        assertEquals(1.25f, HudViewport.fitScale(1.25f, 240f, 320f, 12f), 0.0001f);
-        assertEquals(0.75f, HudViewport.fitScale(0.75f, 240f, 320f, 12f), 0.0001f);
+        assertEquals(1.25f, HudViewport.fitScale(1.25f, 220f, 320f, 12f), 0.0001f);
+        assertEquals(0.75f, HudViewport.fitScale(0.75f, 220f, 320f, 12f), 0.0001f);
     }
 
     @Test
