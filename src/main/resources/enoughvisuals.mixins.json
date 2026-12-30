@@ -66,6 +66,9 @@
         "minecraft.entity.LivingEntityJumpMixin",
         "minecraft.client.network.ClientPlayerInteractionManagerMixin"
     ],
+    "client": [
+        "minecraft.entity.EntityTurnMixin"
+    ],
     "injectors": {
         "defaultRequire": 1
     },
