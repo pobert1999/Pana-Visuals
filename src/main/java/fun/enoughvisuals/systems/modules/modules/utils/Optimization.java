@@ -48,8 +48,6 @@ public final class Optimization extends Module {
 
     private Integer originalViewDistance;
     private Boolean originalAo;
-    private Integer originalMaxFps;
-    private Boolean originalVsync;
     private GraphicsPreset originalGraphicsPreset;
     private final Map<OptionInstance<?>, Object> originalPresetOptions = new IdentityHashMap<>();
     private ParticleStatus originalParticlesMode;
@@ -163,8 +161,6 @@ public final class Optimization extends Module {
         if (mc.options == null) return;
         if (originalViewDistance == null) originalViewDistance = mc.options.renderDistance().get();
         if (originalAo == null) originalAo = mc.options.ambientOcclusion().get();
-        if (originalMaxFps == null) originalMaxFps = mc.options.framerateLimit().get();
-        if (originalVsync == null) originalVsync = mc.options.enableVsync().get();
         if (originalGraphicsPreset == null) originalGraphicsPreset = mc.options.graphicsPreset().get();
         capturePresetOption(mc.options.biomeBlendRadius());
         capturePresetOption(mc.options.prioritizeChunkUpdates());
@@ -242,8 +238,6 @@ public final class Optimization extends Module {
             mc.options.renderDistance().set(originalViewDistance);
         }
         if (originalAo != null) mc.options.ambientOcclusion().set(originalAo);
-        if (originalMaxFps != null) mc.options.framerateLimit().set(originalMaxFps);
-        if (originalVsync != null) mc.options.enableVsync().set(originalVsync);
         if (originalGraphicsPreset != null) {
             mc.options.graphicsPreset().set(originalGraphicsPreset);
         }
@@ -256,8 +250,6 @@ public final class Optimization extends Module {
 
         originalViewDistance = null;
         originalAo = null;
-        originalMaxFps = null;
-        originalVsync = null;
         originalGraphicsPreset = null;
         originalParticlesMode = null;
         originalEntityDistance = null;

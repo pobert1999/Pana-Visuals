@@ -226,6 +226,21 @@ final class VisualFeatureRegressionTest {
                 "The setting description must explain its upper-bound behavior");
     }
 
+
+    @Test
+    void optimizationNeverCapturesOrRestoresPlayerOwnedFpsAndVsyncSettings() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/utils/Optimization.java"));
+        assertFalse(source.contains("originalMaxFps"),
+                "FPS limit is not changed by Optimization and must not be restored from a stale snapshot");
+        assertFalse(source.contains("originalVsync"),
+                "VSync is not changed by Optimization and must not be restored from a stale snapshot");
+        assertFalse(source.contains("framerateLimit().set("),
+                "Optimization must leave the player's frame-rate limit untouched");
+        assertFalse(source.contains("enableVsync().set("),
+                "Optimization must leave the player's VSync setting untouched");
+    }
+
     @Test
     void pushWorkflowBuildsTheActualHeadCommit() throws IOException {
         String workflow = Files.readString(Path.of(".github/workflows/port-26.3-compile.yml"));
