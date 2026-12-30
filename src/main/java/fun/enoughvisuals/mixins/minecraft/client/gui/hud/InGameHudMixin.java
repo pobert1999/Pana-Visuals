@@ -64,7 +64,7 @@ public abstract class InGameHudMixin {
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void enough$beginBlur(GuiGraphicsExtractor ctx, DeltaTracker counter, CallbackInfo ci) {
-        MotionBlur.renderExact();
+
         ColorPlus.renderExact();
         RenderUtil.beginFrame();
         HudBottomInset.beginFrame(minecraft.gui.screen() instanceof ChatScreen,

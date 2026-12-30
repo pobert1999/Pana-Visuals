@@ -29,7 +29,7 @@ public class MixinWorldRenderer {
                                                     GameRenderer gameRenderer, Matrix4f positionMatrix,
                                                     Matrix4f projectionMatrix, CallbackInfo ci) {
         AtmoDawnFog.captureWorldMatrices(positionMatrix, projectionMatrix);
-        MotionBlur.captureWorldMatrices(positionMatrix, projectionMatrix);
+
         AttackEffect.captureWorldMatrices(positionMatrix, projectionMatrix);
     }
 

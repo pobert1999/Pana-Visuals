@@ -5,6 +5,7 @@ import fun.enoughvisuals.systems.modules.modules.visual.Ambience;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.Level;
+import net.minecraft.client.multiplayer.ClientLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,6 +16,7 @@ public class WorldCustomWeatherMixin {
 
     @Inject(method = "getRainLevel", at = @At("HEAD"), cancellable = true)
     private void enough$customRainGradient(float delta, CallbackInfoReturnable<Float> cir) {
+        if (!((Object) this instanceof ClientLevel)) return;
         WorldTweaks wt = WorldTweaks.active();
         if (wt != null && wt.overridesWeather()) {
             float g = wt.rainGradient();
@@ -29,6 +31,7 @@ public class WorldCustomWeatherMixin {
 
     @Inject(method = "getThunderLevel", at = @At("HEAD"), cancellable = true)
     private void enough$customThunderGradient(float delta, CallbackInfoReturnable<Float> cir) {
+        if (!((Object) this instanceof ClientLevel)) return;
         WorldTweaks wt = WorldTweaks.active();
         if (wt != null && wt.overridesWeather()) {
             float g = wt.thunderGradient();
@@ -44,6 +47,7 @@ public class WorldCustomWeatherMixin {
     @Inject(method = "precipitationAt", at = @At("HEAD"), cancellable = true)
     private void enough$ambiencePrecipitation(BlockPos pos,
             CallbackInfoReturnable<Biome.Precipitation> cir) {
+        if (!((Object) this instanceof ClientLevel)) return;
         Ambience ambience = Ambience.INSTANCE;
         if (ambience == null || !ambience.shouldWeather()) return;
         if (ambience.shouldSnow()) {

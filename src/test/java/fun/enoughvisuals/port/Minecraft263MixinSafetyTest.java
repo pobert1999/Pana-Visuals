@@ -53,6 +53,8 @@ final class Minecraft263MixinSafetyTest {
                 "WeatherRenderingMixin targets the removed WeatherEffectRenderer#getPrecipitationAt API");
         assertFalse(entries.contains("minecraft.client.world.ClientWorldPropertiesMixin"),
                 "ClientWorldPropertiesMixin targets the obsolete ClientLevelData#getDayTime API");
+        assertFalse(entries.contains("minecraft.client.render.WeatherRenderingMixin"),
+                "WeatherRenderingMixin targets the obsolete weather renderer hook");
     }
 
 
@@ -83,6 +85,14 @@ final class Minecraft263MixinSafetyTest {
                 "Dropped-item extraction must not ClassCastException if the accessor is unavailable");
         assertFalse(renderer.contains("(ItemEntityPhysicsRenderStateAccess) (Object) state"),
                 "The render-state accessor must be guarded before use");
+    }
+
+    @Test
+    void ambienceWeatherOverridesAreRestrictedToTheClientLevel() throws IOException {
+        String source = Files.readString(JAVA_ROOT.resolve(
+                "fun/enoughvisuals/mixins/minecraft/world/WorldCustomWeatherMixin.java"));
+        assertTrue(source.contains("instanceof ClientLevel"));
+        assertTrue(count(source, "if (!((Object) this instanceof ClientLevel)) return;") >= 3);
     }
 
     @Test

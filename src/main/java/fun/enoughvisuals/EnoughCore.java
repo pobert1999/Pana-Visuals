@@ -225,7 +225,6 @@ public final class EnoughCore {
         // post-processing is intentionally dormant until migrated.
 
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("enoughvisuals", "motion_blur"), (drawContext, tickCounter) -> {
-            MotionBlur.renderHud(drawContext);
         });
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("enoughvisuals", "main_overlay"), (drawContext, tickCounter) -> {
