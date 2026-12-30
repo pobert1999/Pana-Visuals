@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Source-level regression guards for custom render types whose vertex formats
@@ -25,6 +26,22 @@ final class RenderVertexContractTest {
                 "fun/enoughvisuals/utils/render/ShaderEspRenderer.java",
                 ".setNormal(0.0f, 1.0f, 0.0f)",
                 ".setLineWidth(1.0f)");
+    }
+
+
+    @Test
+    void customHitboxesUseTheCurrentRenderTickDelta() throws IOException {
+        String source = Files.readString(ROOT.resolve(
+                "fun/enoughvisuals/systems/modules/modules/visual/CustomHitbox.java"));
+
+        assertTrue(source.contains("getGameTimeDeltaPartialTick(true)"),
+                "Hitbox geometry must use the current frame's partial tick");
+        assertTrue(source.contains("entity.getEyePosition(tickDelta)"),
+                "Look-line origin must use the same interpolated entity position as its box");
+        assertTrue(source.contains("entity.getViewVector(tickDelta)"),
+                "Look-line direction must use the same partial tick");
+        assertFalse(source.contains("float tickDelta = 1.0F;"),
+                "A fixed end-of-tick sample makes moving hitboxes visibly step");
     }
 
     @Test
