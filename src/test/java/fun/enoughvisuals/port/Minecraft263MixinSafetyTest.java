@@ -165,7 +165,7 @@ final class Minecraft263MixinSafetyTest {
         String entityTurnMixin = Files.readString(JAVA_ROOT.resolve(
                 "fun/enoughvisuals/mixins/minecraft/entity/EntityTurnMixin.java"));
         assertTrue(entityTurnMixin.contains("@Mixin(Entity.class)"));
-        assertTrue(entityTurnMixin.contains("method = \\"turn(DD)V\\""));
+        assertTrue(entityTurnMixin.contains("method = \"turn(DD)V\""));
         assertTrue(entityTurnMixin.contains("FreeLook.handleLookDelta(yawDelta, pitchDelta)"));
         assertTrue(entityTurnMixin.contains("ci.cancel()"));
     }
