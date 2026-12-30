@@ -8,28 +8,16 @@ import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.ColorSetting;
 import fun.enoughvisuals.systems.modules.settings.ModeSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.world.level.material.FogType;
-import org.joml.Matrix4f;
 
 @Register(name = "Atmosphere", id = "atmo_dawn_fog", description = "Кинематографичная атмосфера", category = Category.VISUAL)
 public final class AtmoDawnFog extends Module {
     private static AtmoDawnFog INSTANCE;
-    private static final Matrix4f WORLD_POSITION = new Matrix4f();
-    private static final Matrix4f WORLD_PROJECTION = new Matrix4f();
-    private static boolean matricesReady;
 
     public final ModeSetting mode = add(new ModeSetting("Режим", "mode", "", "Рассвет", "Рассвет", "Сумерки", "Тема"));
     public final SliderSetting density = add(new SliderSetting("Плотность", "density", "", 0.35, 0.05, 0.8, 0.01));
@@ -57,18 +45,6 @@ public final class AtmoDawnFog extends Module {
 
     @Override
     protected void onEnable() {
-    }
-
-    @Override
-    protected void onDisable() {
-        matricesReady = false;
-    }
-
-    public static void captureWorldMatrices(Matrix4f position, Matrix4f projection) {
-        if (active() == null || position == null || projection == null) return;
-        WORLD_POSITION.set(position);
-        WORLD_PROJECTION.set(projection);
-        matricesReady = true;
     }
 
     /**
