@@ -1,6 +1,9 @@
 package fun.enoughvisuals.utils.render;
 
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.oit.OitPipelineSet;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -15,42 +18,36 @@ import java.util.Optional;
 /**
  * RenderPearl pipelines used by Block Overlay's textured shader mode.
  *
- * The visible and through-walls variants share the same entity shader and
- * vertex contract. The latter disables depth testing in both the classic
- * pipeline and all three OIT phases.
+ * The visible and through-walls variants share Minecraft's entity/line
+ * snippets and the same vertex contract. The latter disables depth testing
+ * in both the regular and OIT render paths.
  */
 public final class BlockOverlayRenderPipelines {
     private static final Identifier FRAGMENT_SHADER =
             Identifier.fromNamespaceAndPath("enoughvisuals", "core/block_overlay");
 
     private static final RenderPipeline DEPTH_CHECKED_PIPELINE =
-            RenderPipelines.register(RenderPipelines.ENTITY_TRANSLUCENT.toBuilder()
-                    .withLocation(id("pipeline/block_overlay"))
-                    .withFragmentShader(FRAGMENT_SHADER)
-                    .build());
+            createEntityPipeline("pipeline/block_overlay", false);
 
     private static final RenderPipeline THROUGH_WALL_PIPELINE =
-            RenderPipelines.register(RenderPipelines.ENTITY_TRANSLUCENT.toBuilder()
-                    .withLocation(id("pipeline/block_overlay_through_walls"))
-                    .withFragmentShader(FRAGMENT_SHADER)
-                    .withDepthStencilState(Optional.empty())
-                    .build());
+            createEntityPipeline("pipeline/block_overlay_through_walls", true);
 
     private static final OitPipelineSet DEPTH_CHECKED_OIT =
-            registerEntityOit("block_overlay_oit", false);
+            registerEntityOit("block_overlay", false);
 
     private static final OitPipelineSet THROUGH_WALL_OIT =
-            registerEntityOit("block_overlay_through_walls_oit", true);
+            registerEntityOit("block_overlay_through_walls", true);
 
     private static final RenderPipeline THROUGH_WALL_OUTLINE_PIPELINE =
-            RenderPipelines.register(RenderPipelines.LINES_TRANSLUCENT_NO_DEPTH_WRITE.toBuilder()
+            RenderPipelines.register(RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
                     .withLocation(id("pipeline/block_overlay_outline_through_walls"))
+                    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
                     .withDepthStencilState(Optional.empty())
                     .build());
 
     private static final OitPipelineSet THROUGH_WALL_OUTLINE_OIT =
             RenderPipelines.register(OitPipelineSet.builder(
-                            id("block_overlay_outline_through_walls_oit"),
+                            "block_overlay_outline_through_walls",
                             RenderPipeline.builder(RenderPipelines.OIT_LINES_SNIPPET))
                     .withoutDepthTest()
                     .build());
@@ -86,6 +83,37 @@ public final class BlockOverlayRenderPipelines {
         return throughWalls ? THROUGH_WALL_OUTLINE : RenderTypes.linesTranslucentNoDepthWrite();
     }
 
+    private static RenderPipeline createEntityPipeline(String path, boolean throughWalls) {
+        RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+                .withLocation(id(path))
+                .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+                .withShaderDefine("PER_FACE_LIGHTING")
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+                .withFragmentShader(FRAGMENT_SHADER)
+                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                .withCull(false);
+        if (throughWalls) {
+            builder.withDepthStencilState(Optional.empty());
+        }
+        return RenderPipelines.register(builder.build());
+    }
+
+    private static OitPipelineSet registerEntityOit(String suffix, boolean throughWalls) {
+        OitPipelineSet.Builder builder = OitPipelineSet.builder(
+                        suffix,
+                        RenderPipeline.builder(RenderPipelines.OIT_ENTITY_SNIPPET)
+                                .withFragmentShader(FRAGMENT_SHADER)
+                                .withCull(false))
+                .withAccumulateModifier(accumulate -> accumulate
+                        .withShaderDefine("PER_FACE_LIGHTING")
+                        .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+                        .withBindGroupLayout(BindGroupLayouts.SAMPLER2));
+        if (throughWalls) {
+            builder.withoutDepthTest();
+        }
+        return RenderPipelines.register(builder.build());
+    }
+
     private static RenderType createShaderType(Identifier texture, boolean throughWalls) {
         RenderPipeline pipeline = throughWalls ? THROUGH_WALL_PIPELINE : DEPTH_CHECKED_PIPELINE;
         OitPipelineSet oit = throughWalls ? THROUGH_WALL_OIT : DEPTH_CHECKED_OIT;
@@ -99,17 +127,6 @@ public final class BlockOverlayRenderPipelines {
                 .setOitPipelines(oit)
                 .createRenderSetup();
         return RenderType.create("enoughvisuals:block_overlay/" + suffix + texture, setup);
-    }
-
-    private static OitPipelineSet registerEntityOit(String suffix, boolean throughWalls) {
-        OitPipelineSet.Builder builder = OitPipelineSet.builder(
-                id(suffix),
-                RenderPipeline.builder(RenderPipelines.OIT_ENTITY_SNIPPET)
-                        .withFragmentShader(FRAGMENT_SHADER));
-        if (throughWalls) {
-            builder.withoutDepthTest();
-        }
-        return RenderPipelines.register(builder.build());
     }
 
     private static Identifier id(String path) {

@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class BlockOverlayPipelineRegressionTest {
@@ -27,12 +28,22 @@ final class BlockOverlayPipelineRegressionTest {
                 "Shader outlines must use the same depth mode as the fill");
         assertTrue(pipelines.contains("RenderPipelines.register("),
                 "Custom pipelines must be registered with Minecraft");
-        assertTrue(pipelines.contains("RenderPipelines.ENTITY_TRANSLUCENT.toBuilder()"));
-        assertTrue(pipelines.contains("RenderPipelines.OIT_ENTITY_SNIPPET"));
-        assertTrue(pipelines.contains("RenderPipelines.LINES_TRANSLUCENT_NO_DEPTH_WRITE"));
-        assertTrue(pipelines.contains("RenderPipelines.OIT_LINES_SNIPPET"));
+        assertTrue(pipelines.contains("RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)"),
+                "The regular pipeline must be built from the Minecraft 26.3 entity snippet");
+        assertTrue(pipelines.contains("RenderPipeline.builder(RenderPipelines.OIT_ENTITY_SNIPPET)"),
+                "The OIT pipeline must use the Minecraft entity OIT contract");
+        assertTrue(pipelines.contains("RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)"),
+                "The through-walls outline must use the Minecraft line vertex contract");
+        assertTrue(pipelines.contains("RenderPipeline.builder(RenderPipelines.OIT_LINES_SNIPPET)"),
+                "The through-walls outline OIT path must use the line OIT contract");
+        assertTrue(pipelines.contains(".withFragmentShader(FRAGMENT_SHADER)"),
+                "Both entity paths must use the custom Block Overlay fragment shader");
+        assertTrue(pipelines.contains(".withAccumulateModifier(accumulate -> accumulate"),
+                "The OIT accumulation path must declare the entity lightmap and overlay bindings");
         assertTrue(pipelines.contains("computeIfAbsent(texture"),
                 "RenderTypes must be cached rather than recreated every frame");
+        assertFalse(pipelines.contains(".toBuilder()"),
+                "Minecraft 26.3 RenderPipeline has builder(snippet), not toBuilder()");
     }
 
     @Test
@@ -62,7 +73,7 @@ final class BlockOverlayPipelineRegressionTest {
 
         assertTrue(initializer.contains("BlockOverlayRenderPipelines.initialize()"),
                 "Pipelines must initialize before the renderer is constructed");
-        assertTrue(gradle.contains("accessWidenerPath = file(\"src/main/resources/enoughvisuals.classtweaker\")"));
+        assertTrue(gradle.contains("accessWidenerPath = file("src/main/resources/enoughvisuals.classtweaker")"));
         assertTrue(metadata.get("accessWidener").getAsString().equals("enoughvisuals.classtweaker"));
         assertTrue(tweaker.startsWith("classTweaker v1 official"));
         assertTrue(tweaker.contains("register (Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)"));
