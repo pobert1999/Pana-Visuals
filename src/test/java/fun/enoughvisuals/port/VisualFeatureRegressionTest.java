@@ -215,6 +215,17 @@ final class VisualFeatureRegressionTest {
     }
 
     @Test
+    void optimizationNeverRaisesRenderDistanceAboveThePlayersOriginalValue() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/utils/Optimization.java"));
+        assertTrue(source.contains("int baselineViewDistance = originalViewDistance != null"));
+        assertTrue(source.contains("int viewDistance = Math.min(baselineViewDistance, chunkDistance.get().intValue())"),
+                "Optimization must only lower render distance, never increase the user's chosen value");
+        assertTrue(source.contains("не повышает значение, выставленное игроком"),
+                "The setting description must explain its upper-bound behavior");
+    }
+
+    @Test
     void pushWorkflowBuildsTheActualHeadCommit() throws IOException {
         String workflow = Files.readString(Path.of(".github/workflows/port-26.3-compile.yml"));
         assertTrue(workflow.contains("github.event.pull_request.head.sha || github.sha"),
