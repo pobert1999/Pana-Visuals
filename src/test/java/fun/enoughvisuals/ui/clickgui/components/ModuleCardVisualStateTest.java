@@ -18,6 +18,19 @@ final class ModuleCardVisualStateTest {
     }
 
     @Test
+    void focusedCardUsesASeparateSubtleAccentOutline() {
+        assertEquals(0.0f, ModuleCard.focusedOutlineAlpha(1.0f, 0.0f), 0.00001f);
+        assertEquals(0.28f, ModuleCard.focusedOutlineAlpha(1.0f, 1.0f), 0.00001f);
+        assertEquals(0.07f, ModuleCard.focusedOutlineAlpha(0.5f, 0.5f), 0.00001f);
+    }
+
+    @Test
+    void focusedOutlineAlphaIsBounded() {
+        assertEquals(0.0f, ModuleCard.focusedOutlineAlpha(-1.0f, 2.0f), 0.00001f);
+        assertEquals(0.28f, ModuleCard.focusedOutlineAlpha(2.0f, 2.0f), 0.00001f);
+    }
+
+    @Test
     void unavailableModuleToggleUsesASeparateDisabledOpacity() {
         assertEquals(1.0f, ModuleCard.toggleVisualAlpha(1.0f, false), 0.00001f);
         assertEquals(0.46f, ModuleCard.toggleVisualAlpha(1.0f, true), 0.00001f);
