@@ -1,6 +1,7 @@
 package fun.enoughvisuals.mixins.minecraft.client.gui.screen;
 
 import fun.enoughvisuals.systems.modules.modules.utils.LockSlot;
+import fun.enoughvisuals.mixins.accessors.HandledScreenAccessor;
 import fun.enoughvisuals.ui.screen.ContainerScreenStyle;
 import fun.enoughvisuals.systems.modules.modules.visual.Cooldowns;
 import fun.enoughvisuals.systems.modules.modules.visual.MouseParticles;
@@ -172,14 +173,27 @@ public abstract class HandledScreenMixin {
         module.renderPreview(context, mouseX, mouseY, container, stack);
     }
 
-    // Отрисовка текстовой подсказки на экране
+    // Keep the slot-lock hint anchored to the active container instead of a
+    // fixed 515x220 coordinate that disappears at common GUI scales.
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void onRender(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void enough$renderResponsiveLockHint(GuiGraphicsExtractor context,
+                                                   int mouseX, int mouseY, float delta,
+                                                   CallbackInfo ci) {
         LockSlot module = LockSlot.getInstance();
-        if (module != null && module.isEnabled()) {
-            Minecraft mc = Minecraft.getInstance();
-            String text = "§fНажми §eСКМ §fпо слоту, чтобы заблокировать его";
-            context.text(mc.font, text, 515, 220, 0xFFFFFFFF);
+        if (context == null || module == null || !module.isEnabled()) {
+            return;
         }
+
+        Minecraft mc = Minecraft.getInstance();
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
+        HandledScreenAccessor accessor = (HandledScreenAccessor) screen;
+        int textWidth = mc.font.width("СКМ — блокировка слота");
+        int x = ContainerScreenStyle.centeredHintX(
+                mc.getWindow().getGuiScaledWidth(),
+                accessor.enough$getX(), accessor.enough$getImageWidth(), textWidth);
+        int y = ContainerScreenStyle.boundedHintY(
+                mc.getWindow().getGuiScaledHeight(),
+                accessor.enough$getY(), accessor.enough$getImageHeight(), mc.font.lineHeight);
+        context.text(mc.font, "СКМ — блокировка слота", x, y, 0xFFE5EBF2);
     }
 }
