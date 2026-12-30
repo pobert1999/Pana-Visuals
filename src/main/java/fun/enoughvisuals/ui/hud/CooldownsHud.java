@@ -6,6 +6,7 @@ import fun.enoughvisuals.systems.hud.HudDesign;
 import fun.enoughvisuals.systems.hud.HudElement;
 import fun.enoughvisuals.systems.hud.HudListAnimator;
 import fun.enoughvisuals.systems.hud.HudMotion;
+import fun.enoughvisuals.systems.hud.HudViewport;
 import fun.enoughvisuals.systems.hud.HudRollingText;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
@@ -81,8 +82,14 @@ public final class CooldownsHud extends HudElement {
             targetH = FIGMA_BASE_HEIGHT * u
                     + animatedRows.get(animatedRows.size() - 1).position();
         }
+        float viewportWidth = HudElement.hudScreenWidth();
+        float viewportHeight = HudElement.hudScreenHeight();
+        float maxHeight = Math.max(collapsedH, viewportHeight - 12f);
+        targetH = Math.min(targetH, maxHeight);
         setWidth(HudMotion.damp(getWidth(), FIGMA_WIDTH * u, 0.22f, frameDelta));
         setHeight(HudMotion.damp(getHeight(), targetH, 0.22f, frameDelta));
+        setX(HudViewport.clampPosition(getX(), getWidth(), viewportWidth, 6f));
+        setY(HudViewport.clampPosition(getY(), getHeight(), viewportHeight, 6f));
         setContentVisibleTarget(hasRows || getHeight() > collapsedH + 0.6f * u);
     }
 
