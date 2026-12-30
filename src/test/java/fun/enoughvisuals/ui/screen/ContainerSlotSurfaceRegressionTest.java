@@ -17,7 +17,7 @@ final class ContainerSlotSurfaceRegressionTest {
         String handledScreen = Files.readString(Path.of(
                 "src/main/java/fun/enoughvisuals/mixins/minecraft/client/gui/screen/HandledScreenMixin.java"));
         int start = source.indexOf("public static void renderSlotBackground(");
-        int end = source.indexOf("public static void renderSlot(", start);
+        int end = source.indexOf("static int centeredHintX(", start);
 
         assertTrue(start >= 0 && end > start);
         String method = source.substring(start, end);
