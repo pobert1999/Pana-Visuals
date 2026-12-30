@@ -33,6 +33,7 @@ public final class AttackEffect extends Module {
     private static AttackEffect INSTANCE;
     private static final List<HitEffect> EFFECTS = new CopyOnWriteArrayList<>();
     private static final int MAX_EFFECTS = 12;
+    private static final int MAX_VERTICES_PER_EFFECT = 696;
 
     public final ModeSetting mode = add(new ModeSetting("Режим", "mode", "",
             "Торус", "Торус", "Плазма"));
@@ -118,7 +119,7 @@ public final class AttackEffect extends Module {
         if (EFFECTS.isEmpty()) return;
 
         Vec3 camera = client.gameRenderer.mainCamera().position();
-        List<ColorVertex> vertices = new ArrayList<>(EFFECTS.size() * 1024);
+        List<ColorVertex> vertices = new ArrayList<>(EFFECTS.size() * MAX_VERTICES_PER_EFFECT);
         for (HitEffect effect : EFFECTS) {
             float progress = Mth.clamp((now - effect.startedAt()) / (float) effect.lifetimeMs(), 0.0f, 1.0f);
             float fadeIn = Mth.clamp(progress * 7.0f, 0.0f, 1.0f);
