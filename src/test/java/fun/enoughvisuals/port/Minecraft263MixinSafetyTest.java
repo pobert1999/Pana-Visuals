@@ -97,6 +97,16 @@ final class Minecraft263MixinSafetyTest {
     }
 
     @Test
+    void noRenderWeatherIsAppliedOnlyOnClientAndWinsOverAmbience() throws IOException {
+        String source = Files.readString(JAVA_ROOT.resolve(
+                "fun/enoughvisuals/mixins/minecraft/world/WorldCustomWeatherMixin.java"));
+        assertTrue(source.contains("noRender.weather.get()"));
+        assertTrue(source.contains("Biome.Precipitation.NONE"));
+        assertTrue(source.contains("cir.setReturnValue(0.0f)"));
+        assertTrue(source.contains("if (!((Object) this instanceof ClientLevel)) return;"));
+    }
+
+    @Test
     void configuredMixinNamesAreUnique() throws IOException {
         JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
         List<String> entries = configuredMixins(config);

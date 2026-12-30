@@ -2,6 +2,7 @@ package fun.enoughvisuals.mixins.minecraft.world;
 
 import fun.enoughvisuals.systems.modules.modules.visual.WorldTweaks;
 import fun.enoughvisuals.systems.modules.modules.visual.Ambience;
+import fun.enoughvisuals.systems.modules.modules.visual.NoRender;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.Level;
@@ -17,6 +18,11 @@ public class WorldCustomWeatherMixin {
     @Inject(method = "getRainLevel", at = @At("HEAD"), cancellable = true)
     private void enough$customRainGradient(float delta, CallbackInfoReturnable<Float> cir) {
         if (!((Object) this instanceof ClientLevel)) return;
+        NoRender noRender = NoRender.INSTANCE;
+        if (noRender != null && noRender.isEnabled() && noRender.weather.get()) {
+            cir.setReturnValue(0.0f);
+            return;
+        }
         WorldTweaks wt = WorldTweaks.active();
         if (wt != null && wt.overridesWeather()) {
             float g = wt.rainGradient();
@@ -32,6 +38,11 @@ public class WorldCustomWeatherMixin {
     @Inject(method = "getThunderLevel", at = @At("HEAD"), cancellable = true)
     private void enough$customThunderGradient(float delta, CallbackInfoReturnable<Float> cir) {
         if (!((Object) this instanceof ClientLevel)) return;
+        NoRender noRender = NoRender.INSTANCE;
+        if (noRender != null && noRender.isEnabled() && noRender.weather.get()) {
+            cir.setReturnValue(0.0f);
+            return;
+        }
         WorldTweaks wt = WorldTweaks.active();
         if (wt != null && wt.overridesWeather()) {
             float g = wt.thunderGradient();
@@ -48,6 +59,11 @@ public class WorldCustomWeatherMixin {
     private void enough$ambiencePrecipitation(BlockPos pos,
             CallbackInfoReturnable<Biome.Precipitation> cir) {
         if (!((Object) this instanceof ClientLevel)) return;
+        NoRender noRender = NoRender.INSTANCE;
+        if (noRender != null && noRender.isEnabled() && noRender.weather.get()) {
+            cir.setReturnValue(Biome.Precipitation.NONE);
+            return;
+        }
         Ambience ambience = Ambience.INSTANCE;
         if (ambience == null || !ambience.shouldWeather()) return;
         if (ambience.shouldSnow()) {
