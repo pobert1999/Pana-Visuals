@@ -27,6 +27,9 @@ public class SliderSetting extends Setting<Double> {
 
     @Override
     protected Double validate(Double value) {
+        if (Double.isNaN(value)) {
+            value = getDefaultValue();
+        }
 
         value = Math.max(min, Math.min(max, value));
 
