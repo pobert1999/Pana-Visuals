@@ -73,7 +73,7 @@ final class BlockOverlayPipelineRegressionTest {
 
         assertTrue(initializer.contains("BlockOverlayRenderPipelines.initialize()"),
                 "Pipelines must initialize before the renderer is constructed");
-        assertTrue(gradle.contains("accessWidenerPath = file(")\n                && gradle.contains("src/main/resources/enoughvisuals.classtweaker"));
+        assertTrue(gradle.contains("accessWidenerPath = file(") && gradle.contains("src/main/resources/enoughvisuals.classtweaker"));
         assertTrue(metadata.get("accessWidener").getAsString().equals("enoughvisuals.classtweaker"));
         assertTrue(tweaker.startsWith("classTweaker v1 official"));
         assertTrue(tweaker.contains("register (Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)"));
