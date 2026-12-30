@@ -70,6 +70,15 @@ final class SliderSettingValidationTest {
         assertEquals("0.065", milliStep.getDisplayValue());
     }
 
+    @Test
+    void nullValueRestoresTheDefault() {
+        SliderSetting setting = aspectRatioSetting();
+
+        setting.set(null);
+
+        assertEquals(1.77, setting.get(), 0.000001);
+    }
+
     private static SliderSetting aspectRatioSetting() {
         return new SliderSetting("Ratio", "ratio", "Aspect ratio", 1.77, 0.1, 4.0, 0.01);
     }
