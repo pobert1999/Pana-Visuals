@@ -278,6 +278,26 @@ final class VisualFeatureRegressionTest {
                 "Fast Graphics snapshots must be cleared immediately after restoring them");
     }
 
+
+    @Test
+    void optimizationOnlySnapshotsParticleModeWhileMinimumParticlesIsEnabled() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/utils/Optimization.java"));
+        int capture = source.indexOf("private void captureOriginalOptions()");
+        int particleSnapshot = source.indexOf(
+                "if (minimalParticles.get() && originalParticlesMode == null)", capture);
+        int particleHandler = source.indexOf("minimalParticles.onChange");
+        int particleRestore = source.indexOf("mc.options.particles().set(originalParticlesMode)", particleHandler);
+        int snapshotClear = source.indexOf("originalParticlesMode = null;", particleHandler);
+        int nextSetting = source.indexOf("chunkDistance.onChange", particleHandler);
+
+        assertTrue(capture >= 0 && particleSnapshot > capture,
+                "Particle mode must only be snapshotted while Minimum Particles owns the setting");
+        assertTrue(particleHandler >= 0 && particleRestore > particleHandler
+                        && snapshotClear > particleRestore && snapshotClear < nextSetting,
+                "Disabling Minimum Particles must restore and immediately release its snapshot");
+    }
+
     @Test
     void pushWorkflowBuildsTheActualHeadCommit() throws IOException {
         String workflow = Files.readString(Path.of(".github/workflows/port-26.3-compile.yml"));

@@ -87,9 +87,13 @@ public final class Optimization extends Module {
         });
         minimalParticles.onChange((oldValue, newValue) -> {
             if (!isEnabled() || !minecraftSettings.get()) return;
-            if (!newValue && originalParticlesMode != null && mc.options != null) {
-                mc.options.particles().set(originalParticlesMode);
-            } else if (newValue) {
+            if (!newValue) {
+                if (originalParticlesMode != null && mc.options != null) {
+                    mc.options.particles().set(originalParticlesMode);
+                    // The particle limiter no longer owns this setting.
+                    originalParticlesMode = null;
+                }
+            } else {
                 applyMinecraftSettings();
             }
         });
@@ -177,7 +181,9 @@ public final class Optimization extends Module {
             capturePresetOption(mc.options.maxAnisotropyBit());
             capturePresetOption(mc.options.textureFiltering());
         }
-        if (originalParticlesMode == null) originalParticlesMode = mc.options.particles().get();
+        if (minimalParticles.get() && originalParticlesMode == null) {
+            originalParticlesMode = mc.options.particles().get();
+        }
         if (originalEntityDistance == null) originalEntityDistance = mc.options.entityDistanceScaling().get();
     }
 
