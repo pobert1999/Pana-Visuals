@@ -16,10 +16,20 @@ final class ActiveModulesHudRegressionTest {
 
         assertTrue(source.contains("ModuleManager.getInstance().getEnabledModules()"));
         assertTrue(source.contains("new HudListAnimator()"));
-        assertTrue(source.contains("animator.update(keys"));
+        assertTrue(source.contains("animator.update(activeKeys"));
         assertTrue(source.contains("HudDesign.drawRounderPanel"));
         assertTrue(source.contains("HudElement.hudScreenWidth()"));
         assertTrue(source.contains("HudElement.hudScreenHeight()"));
+    }
+
+    @Test
+    void moduleSnapshotIsCachedInsteadOfRebuiltEveryRenderFrame() throws IOException {
+        String source = Files.readString(Path.of(
+                "src/main/java/fun/enoughvisuals/ui/hud/ActiveModulesHud.java"));
+
+        assertTrue(source.contains("REFRESH_INTERVAL_MS = 100L"));
+        assertTrue(source.contains("now >= nextRefreshMs"));
+        assertTrue(source.contains("activeKeys = List.copyOf(next.keySet())"));
     }
 
     @Test
