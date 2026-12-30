@@ -12,7 +12,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.level.material.FogType;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -35,22 +34,35 @@ public abstract class CameraMixin {
         }
     }
 
-    @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void enough$applyCameraOnlyFreeLookAndAspect(CameraRenderState cameraState,
-                                                         DeltaTracker deltaTracker,
-                                                         CallbackInfo ci) {
-        if (FreeLook.isActive()) {
-            float yaw = FreeLook.cameraYaw();
-            float pitch = FreeLook.cameraPitch();
-            Quaternionf orientation = new Quaternionf().rotationYXZ(
-                    (float) Math.PI - yaw * ((float) Math.PI / 180.0f),
-                    -pitch * ((float) Math.PI / 180.0f), 0.0f);
-            cameraState.yRot = yaw;
-            cameraState.xRot = pitch;
-            cameraState.orientation.set(orientation);
-            cameraState.viewRotationMatrix.rotation(new Quaternionf(orientation).conjugate());
-        }
+    /**
+     * Apply FreeLook before Camera.alignWithEntity computes the third-person
+     * offset. Changing only CameraRenderState.orientation after extraction
+     * rotates the rendered view in place and leaves the camera position at the
+     * vanilla yaw/pitch, which is not the expected F5 orbit.
+     *
+     * Modifying both arguments at the camera's own rotation call lets vanilla
+     * calculate the orbit and run its normal obstruction/zoom checks using the
+     * FreeLook angles. EntityTurnMixin keeps the local player's body rotation
+     * untouched while the key is held.
+     */
+    @ModifyArg(method = "alignWithEntity",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V"),
+            index = 0)
+    private float enough$useFreeLookCameraYaw(float vanillaYaw) {
+        return FreeLook.isActive() ? FreeLook.cameraYaw() : vanillaYaw;
+    }
 
+    @ModifyArg(method = "alignWithEntity",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V"),
+            index = 1)
+    private float enough$useFreeLookCameraPitch(float vanillaPitch) {
+        return FreeLook.isActive() ? FreeLook.cameraPitch() : vanillaPitch;
+    }
+
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void enough$applyAspectProjection(CameraRenderState cameraState,
+                                               DeltaTracker deltaTracker,
+                                               CallbackInfo ci) {
         enough$applyAspectProjection(cameraState.projectionMatrix);
     }
 
