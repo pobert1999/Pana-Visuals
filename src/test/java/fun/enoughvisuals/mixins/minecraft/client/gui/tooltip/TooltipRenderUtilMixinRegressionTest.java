@@ -35,12 +35,24 @@ final class TooltipRenderUtilMixinRegressionTest {
         String glass = Files.readString(Path.of(
                 "src/main/java/fun/enoughvisuals/utils/render/blur/GlassUtil.java"));
 
-        assertTrue(theme.contains("public static boolean blurDisabled() {\\n        return true;"));
-        assertTrue(theme.contains("public static boolean hudBlurEnabled() {\\n        return false;"));
-        assertTrue(theme.contains("public static boolean clickGuiBlurEnabled() {\\n        return false;"));
+        assertTrue(methodBody(theme, "public static boolean blurDisabled()",
+                "public static boolean hudBlurEnabled()").contains("return true;"));
+        assertTrue(methodBody(theme, "public static boolean hudBlurEnabled()",
+                "public static boolean clickGuiBlurEnabled()").contains("return false;"));
+        assertTrue(methodBody(theme, "public static boolean clickGuiBlurEnabled()",
+                "public static boolean glassScreensEnabled()").contains("return false;"));
         assertFalse(theme.contains("disable_blur"));
         assertFalse(glass.contains("blurBeforeThisStratum"));
         assertTrue(glass.contains("drawLiquidGlassPanel"));
         assertTrue(glass.contains("MenuBackgroundManager.drawSelectedBackground"));
     }
+    private static String methodBody(String source, String signature, String nextSignature) {
+        int start = source.indexOf(signature);
+        int end = source.indexOf(nextSignature, start);
+        if (start < 0 || end <= start) {
+            throw new AssertionError("Missing method boundary: " + signature);
+        }
+        return source.substring(start, end);
+    }
+
 }
