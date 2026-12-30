@@ -64,6 +64,11 @@ public class WorldCustomWeatherMixin {
             cir.setReturnValue(Biome.Precipitation.NONE);
             return;
         }
+        WorldTweaks worldTweaks = WorldTweaks.active();
+        if (worldTweaks != null && worldTweaks.overridesWeather()) {
+            cir.setReturnValue(worldTweaks.precipitationType());
+            return;
+        }
         Ambience ambience = Ambience.INSTANCE;
         if (ambience == null || !ambience.shouldWeather()) return;
         if (ambience.shouldSnow()) {
