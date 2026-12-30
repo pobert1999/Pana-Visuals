@@ -122,10 +122,10 @@ final class AiAndColorPlusRegressionTest {
     @Test
     void colorPlusGradeUsesAVisibleButClampedResponse() throws IOException {
         String shader = Files.readString(ASSETS.resolve("shaders/post/colorplus_grade.fsh"));
-        assertTrue(shader.contains("Primary.x * 1.35"));
-        assertTrue(shader.contains("Primary.y * 2.0"));
-        assertTrue(shader.contains("Primary.w * 2.1"));
-        assertTrue(shader.contains("Primary.z * 2.0"));
+        assertTrue(shader.contains("Primary.x * 1.8"));
+        assertTrue(shader.contains("Primary.y * 2.8"));
+        assertTrue(shader.contains("Primary.w * 3.0"));
+        assertTrue(shader.contains("Primary.z * 2.75"));
         assertTrue(shader.contains("clamp(color, 0.0, 1.0)"),
                 "The stronger grade must still clamp the final color safely");
     }
