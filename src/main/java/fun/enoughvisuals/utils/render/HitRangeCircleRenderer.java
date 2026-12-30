@@ -27,6 +27,10 @@ public final class HitRangeCircleRenderer {
     );
 
     private static final List<Angle> angles = new ArrayList<>();
+    private static int cachedSegments = -1;
+    private static float cachedRadius = Float.NaN;
+    private static float cachedThickness = Float.NaN;
+    private static HitRange.Mode cachedMode;
 
     static {
         computeAngles();
@@ -36,26 +40,31 @@ public final class HitRangeCircleRenderer {
     }
 
     public static void drawCircle(PoseStack poseStack, SubmitNodeCollector collector, AvatarRenderState state) {
-        HitRange config = HitRange.getInstance();
-        if (config == null || !config.isEnabled() || state == null) {
-            return;
-        }
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
-            return;
-        }
+        if (state == null) return;
+        drawCircleAt(poseStack, collector, new Vec3(state.x, state.y, state.z), state.id,
+                state.nameTag == null ? null : state.nameTag.getString(), state.isDiscrete);
+    }
 
-        Vec3 entityPos = new Vec3(state.x, state.y, state.z);
+    /** Draw from an extracted entity state or from the live local player when first-person culling omits its model. */
+    public static void drawCircleAt(PoseStack poseStack, SubmitNodeCollector collector,
+                                    Vec3 entityPos, int entityId, String nameTag, boolean discrete) {
+        HitRange config = HitRange.getInstance();
+        if (config == null || !config.isEnabled() || entityPos == null
+                || poseStack == null || collector == null) return;
+        ensureAnglesCurrent();
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+
         int color = config.color.get();
         if (config.randomColors.get()) {
-            color = (state.nameTag == null ? 0 : state.nameTag.getString().hashCode()) | 0xFF000000;
+            color = (nameTag == null ? 0 : nameTag.hashCode()) | 0xFF000000;
         } else if (config.colorWhenInRange.get()
-                && state.id != player.getId()
+                && entityId != player.getId()
                 && entityPos.closerThan(player.position(), config.radius.get())) {
             color = config.inRangeColor.get();
         }
 
-        float y = (state.isDiscrete ? 0.125f : 0.0f) + config.height.get().floatValue();
+        float y = (discrete ? 0.125f : 0.0f) + config.height.get().floatValue();
         final int circleColor = color;
         HitRange.Mode mode = config.mode();
 
@@ -122,6 +131,19 @@ public final class HitRangeCircleRenderer {
         vertices.addVertex(matrix, x, y, z).setColor(argb);
     }
 
+    private static void ensureAnglesCurrent() {
+        HitRange config = HitRange.getInstance();
+        if (config == null) return;
+        int segments = Math.max(3, config.circleSegments.get().intValue());
+        float radius = config.radius.get().floatValue();
+        float thickness = config.thickness.get().floatValue();
+        HitRange.Mode mode = config.mode();
+        if (segments != cachedSegments || Float.compare(radius, cachedRadius) != 0
+                || Float.compare(thickness, cachedThickness) != 0 || mode != cachedMode) {
+            computeAngles();
+        }
+    }
+
     public static void computeAngles() {
         angles.clear();
         HitRange config = HitRange.getInstance();
@@ -130,6 +152,10 @@ public final class HitRangeCircleRenderer {
         int segments = Math.max(3, config.circleSegments.get().intValue());
         float radius = config.radius.get().floatValue();
         HitRange.Mode mode = config.mode();
+        cachedSegments = segments;
+        cachedRadius = radius;
+        cachedThickness = config.thickness.get().floatValue();
+        cachedMode = mode;
 
         if (mode == HitRange.Mode.THICK) {
             float thickness = Math.max(0.001f, config.thickness.get().floatValue());

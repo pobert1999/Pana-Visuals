@@ -121,26 +121,33 @@ public final class CustomFontRenderer {
     }
 
     public static synchronized void init() {
-        if (initialized || failedInit) return;
+        if (initialized) return;
 
-        Map<FontWeight, MsdfAtlas> loaded = new EnumMap<>(FontWeight.class);
-        try {
-            for (FontWeight weight : FontWeight.values()) {
+        ATLASES.clear();
+        int loadedCount = 0;
+        for (FontWeight weight : FontWeight.values()) {
+            try {
                 MsdfAtlas atlas = loadAtlas(weight);
                 if (atlas == null) {
-                    throw new IllegalStateException("Missing MSDF atlas: " + weight.atlasName);
+                    LOGGER.warn("MSDF atlas '{}' is unavailable; only this atlas will use vanilla fallback",
+                            weight.atlasName);
+                    continue;
                 }
-                loaded.put(weight, atlas);
+                ATLASES.put(weight, atlas);
+                loadedCount++;
+            } catch (Exception exception) {
+                LOGGER.error("MSDF atlas '{}' failed to load; continuing with the remaining atlases",
+                        weight.atlasName, exception);
             }
+        }
 
-            ATLASES.clear();
-            ATLASES.putAll(loaded);
-            initialized = true;
-            LOGGER.info("Loaded {} MSDF/MTSDF atlases for the 26.3 GUI pipeline", ATLASES.size());
-        } catch (Exception exception) {
-            ATLASES.clear();
-            failedInit = true;
-            LOGGER.error("MSDF font initialization failed; vanilla text fallback will be used", exception);
+        initialized = true;
+        failedInit = loadedCount == 0;
+        if (loadedCount == 0) {
+            LOGGER.error("No MSDF/MTSDF atlases could be loaded; vanilla text fallback will be used");
+        } else {
+            LOGGER.info("Loaded {}/{} MSDF/MTSDF atlases for the 26.3 GUI pipeline",
+                    loadedCount, FontWeight.values().length);
         }
     }
 
@@ -209,6 +216,11 @@ public final class CustomFontRenderer {
 
             if (glyphs.isEmpty()) return null;
 
+            String texturePath = "/assets/enough/textures/fonts/msdf/" + weight.atlasName + ".png";
+            if (!hasValidPngSignature(texturePath)) {
+                LOGGER.warn("MSDF texture is missing or invalid; only atlas {} will use fallback", weight.atlasName);
+                return null;
+            }
             Identifier textureId = Identifier.fromNamespaceAndPath("enough", "fonts/msdf/" + weight.atlasName + ".png");
             RenderPipeline pipeline = createPipeline(weight, distanceRange, isMtsdf, iconAtlas);
             return new MsdfAtlas(textureId, pipeline, distanceRange, ascender, lineHeight,
@@ -216,6 +228,22 @@ public final class CustomFontRenderer {
         } catch (Exception exception) {
             LOGGER.error("Could not load MSDF atlas '{}'", weight.atlasName, exception);
             return null;
+        }
+    }
+
+    /** Validates the PNG signature without keeping the atlas image in heap memory. */
+    private static boolean hasValidPngSignature(String path) {
+        try (InputStream texture = CustomFontRenderer.class.getResourceAsStream(path)) {
+            if (texture == null) return false;
+            byte[] signature = texture.readNBytes(8);
+            return signature.length == 8
+                    && signature[0] == (byte) 0x89
+                    && signature[1] == 0x50 && signature[2] == 0x4E && signature[3] == 0x47
+                    && signature[4] == 0x0D && signature[5] == 0x0A
+                    && signature[6] == 0x1A && signature[7] == 0x0A;
+        } catch (Exception exception) {
+            LOGGER.warn("Could not read MSDF texture {}", path, exception);
+            return false;
         }
     }
 
@@ -287,20 +315,18 @@ public final class CustomFontRenderer {
     }
 
     private static MsdfAtlas getAtlas(FontWeight weight) {
-        if (!initialized && !failedInit) init();
-        if (!initialized) return null;
+        if (!initialized) init();
 
         FontWeight safe = safeWeight(weight);
         MsdfAtlas atlas = ATLASES.get(safe);
-        return atlas != null ? atlas : ATLASES.get(FontWeight.REGULAR);
+        if (atlas != null) return atlas;
+
+        // A missing icon atlas must never silently use the regular text atlas:
+        // the font's question mark or arbitrary glyphs can look like broken UI icons.
+        if (isIconAtlas(safe)) return null;
+        return ATLASES.get(FontWeight.REGULAR);
     }
 
-    /**
-     * Resolve/compile this atlas pipeline before recording glyph quads.
-     * RenderSystem's 26.3 pipeline cache compiles custom pipelines on demand.
-     * Doing this during extraction lets us fall back before the GUI frame is
-     * submitted if a driver or shader compiler rejects the custom shader.
-     */
     private static boolean ensurePipelineReady(MsdfAtlas atlas) {
         if (atlas.pipelineBroken) return false;
         try {
@@ -312,6 +338,19 @@ public final class CustomFontRenderer {
                     atlas.pipeline.getLocation(), exception);
             return false;
         }
+    }
+
+    private static MsdfAtlas getUsableAtlas(FontWeight weight) {
+        MsdfAtlas atlas = getAtlas(weight);
+        return atlas != null && ensurePipelineReady(atlas) ? atlas : null;
+    }
+
+    static float fallbackTextWidth(FontWeight weight, float vanillaWidth, float size) {
+        return isIconAtlas(safeWeight(weight)) ? 0.0f : vanillaWidth * (size / 9.0f);
+    }
+
+    static float fallbackTextHeight(FontWeight weight, float size) {
+        return isIconAtlas(safeWeight(weight)) ? 0.0f : size;
     }
 
     public static void drawText(GuiGraphicsExtractor ctx, String text, float x, float y,
@@ -326,9 +365,13 @@ public final class CustomFontRenderer {
         String value = prepare(text);
         if (value.isEmpty()) return;
 
-        MsdfAtlas atlas = getAtlas(weight);
-        if (atlas == null || !ensurePipelineReady(atlas)) {
-            drawVanillaFallback(ctx, value, x, y, size, color, shadow);
+        FontWeight safe = safeWeight(weight);
+        MsdfAtlas atlas = getUsableAtlas(safe);
+        if (atlas == null) {
+            // Private-use icon glyphs have no vanilla equivalent; do not emit tofu.
+            if (!isIconAtlas(safe)) {
+                drawVanillaFallback(ctx, value, x, y, size, color, shadow);
+            }
             return;
         }
 
@@ -515,9 +558,12 @@ public final class CustomFontRenderer {
         String value = prepare(text);
         if (value.isEmpty() || size <= 0.0f) return 0.0f;
 
-        MsdfAtlas atlas = getAtlas(weight);
+        MsdfAtlas atlas = getUsableAtlas(weight);
         if (atlas == null) {
-            return Minecraft.getInstance().font.width(value) * (size / 9.0f);
+            if (isIconAtlas(safeWeight(weight))) return 0.0f;
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft == null || minecraft.font == null) return 0.0f;
+            return fallbackTextWidth(weight, minecraft.font.width(value), size);
         }
 
         float maxWidth = 0.0f;
@@ -556,8 +602,10 @@ public final class CustomFontRenderer {
     }
 
     public static float getTextHeight(float size, FontWeight weight) {
-        MsdfAtlas atlas = getAtlas(weight);
-        return atlas == null ? size : atlas.lineHeight * size;
+        MsdfAtlas atlas = getUsableAtlas(weight);
+        return atlas == null
+                ? fallbackTextHeight(weight, size)
+                : atlas.lineHeight * size;
     }
 
     public static float getTextHeight(float size) {

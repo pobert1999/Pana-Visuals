@@ -3,6 +3,7 @@ package fun.enoughvisuals.systems.modules.settings;
 import fun.enoughvisuals.utils.system.ClientLanguage;
 
 import java.util.ArrayList;
+import java.util.Objects;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -33,8 +34,9 @@ public abstract class Setting<T> {
 
     public void set(T value) {
         T old = this.value;
-        this.value = validate(value);
-        if (!this.value.equals(old)) {
+        T validated = validate(value);
+        this.value = validated == null ? defaultValue : validated;
+        if (!Objects.equals(this.value, old)) {
             for (SettingChangeListener<T> listener : listeners) {
                 listener.onChange(old, this.value);
             }

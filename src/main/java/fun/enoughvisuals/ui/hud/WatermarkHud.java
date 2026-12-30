@@ -4,6 +4,7 @@ import fun.enoughvisuals.systems.hud.HudDesign;
 import fun.enoughvisuals.systems.hud.HudElement;
 import fun.enoughvisuals.systems.hud.HudRollingText;
 import fun.enoughvisuals.systems.hud.HudTopInset;
+import fun.enoughvisuals.systems.hud.HudViewport;
 import fun.enoughvisuals.systems.hud.HudSpeedMeter;
 import fun.enoughvisuals.systems.modules.modules.utils.NameProtect;
 import fun.enoughvisuals.systems.modules.modules.utils.StreamerMode;
@@ -56,6 +57,7 @@ public final class WatermarkHud extends HudElement {
     private float topInset;
     private float fpsExtraWidth;
     private float pingExtraWidth;
+    private float layoutScale = 0.95f;
     private Boolean lastStreamerMode;
 
     public WatermarkHud(float x, float y) {
@@ -67,11 +69,6 @@ public final class WatermarkHud extends HudElement {
         Minecraft client = Minecraft.getInstance();
         updateStats(client);
         syncStreamerMode();
-        float s = HudDesign.scale(scale, 0.95f);
-        setWidth(BASE_WIDTH * s);
-        setHeight(BASE_HEIGHT * s);
-        setX((HudElement.hudScreenWidth() - getWidth()) * 0.5f);
-        setY(5f * s + stepAsideOffset(s));
         // Frame-rate-independent fade; reaches the new state in roughly 0.2 s.
         float hideTarget = hideCoordinates.get() ? 1f : 0f;
         float fadeStep = 1f - (float) Math.exp(-Math.max(0f, RenderUtil.getFrameDelta()) / 4.2f);
@@ -100,10 +97,27 @@ public final class WatermarkHud extends HudElement {
         lowerWidth = targetDivider + targetTail;
         fpsExtraWidth = Math.max(0f, fpsValue.layoutWidth(FONT_SIZE, FontWeight.MEDIUM) - 23f);
         pingExtraWidth = Math.max(0f, pingValue.layoutWidth(FONT_SIZE, FontWeight.MEDIUM) - 14f);
-        serverExtraWidth = Math.max(0f, CustomFontRenderer.getTextWidth(
-                serverName(client), FONT_SIZE, FontWeight.MEDIUM) - 49f);
-        setWidth(Math.max(BASE_WIDTH + serverExtraWidth + fpsExtraWidth + pingExtraWidth, lowerWidth) * s);
-        setX((HudElement.hudScreenWidth() - getWidth()) * 0.5f);
+        serverExtraWidth = Math.min(72f, Math.max(0f, CustomFontRenderer.getTextWidth(
+                serverName(client), FONT_SIZE, FontWeight.MEDIUM) - 49f));
+
+        // Keep the full label model, but let long server addresses scroll
+        // inside a bounded region instead of growing the watermark off-screen.
+        float contentWidth = Math.max(
+                BASE_WIDTH + serverExtraWidth + fpsExtraWidth + pingExtraWidth,
+                lowerWidth);
+        float viewportWidth = HudElement.hudScreenWidth();
+        float viewportHeight = HudElement.hudScreenHeight();
+        float requestedScale = HudDesign.scale(scale, 0.95f);
+        layoutScale = Math.min(
+                HudViewport.fitScale(requestedScale, contentWidth, viewportWidth, 12f),
+                HudViewport.fitScale(requestedScale, BASE_HEIGHT, viewportHeight, 12f));
+
+        setWidth(contentWidth * layoutScale);
+        setHeight(BASE_HEIGHT * layoutScale);
+        setX(HudViewport.clampPosition(
+                (viewportWidth - getWidth()) * 0.5f, getWidth(), viewportWidth, 6f));
+        float desiredY = 5f * layoutScale + stepAsideOffset(layoutScale);
+        setY(HudViewport.clampPosition(desiredY, getHeight(), viewportHeight, 6f));
     }
 
     /**
@@ -153,7 +167,7 @@ public final class WatermarkHud extends HudElement {
     protected void renderContent(GuiGraphicsExtractor ctx, float x, float y, float w, float h,
                                  float delta, float alpha) {
         Minecraft client = Minecraft.getInstance();
-        float s = HudDesign.scale(scale, 0.95f);
+        float s = layoutScale;
         float topWidth = BASE_WIDTH + serverExtraWidth + fpsExtraWidth + pingExtraWidth;
         x += (w - topWidth * s) * 0.5f;
 
@@ -171,8 +185,8 @@ public final class WatermarkHud extends HudElement {
                 35f * s, FONT_SIZE * s, alpha);
 
         drawIcon(ctx, HudIcons.SERVER, x + 76f * s, y + 7.25f * s, 8f * s, alpha);
-        drawText(ctx, serverName(client), x + 86f * s, y + 6.75f * s,
-                FONT_SIZE * s, HudDesign.TEXT, alpha);
+        drawClippedText(ctx, serverName(client), x + 86f * s, y + 6.75f * s,
+                (49f + serverExtraWidth) * s, FONT_SIZE * s, alpha);
 
         drawVerticalDivider(ctx, x + (138f + serverExtraWidth) * s, y + 6f * s, 10f * s, s, alpha);
 

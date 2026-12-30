@@ -9,8 +9,6 @@ import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.ColorSetting;
 import fun.enoughvisuals.systems.modules.settings.ModeSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
-import java.util.ArrayList;
-import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -21,6 +19,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import net.minecraft.world.entity.player.Player;
 
 @Register(
         name = "Target ESP",
@@ -39,6 +40,7 @@ public class TargetESP extends Module {
     private static final int MAX_PENDING_CUBE_TURNS = 8;
     private static TargetESP INSTANCE;
     private static boolean renderEventRegistered;
+    private static final Logger LOGGER = LoggerFactory.getLogger("EnoughVisuals/TargetESP");
 
     public static LivingEntity globalTarget = null;
 
@@ -136,6 +138,20 @@ public class TargetESP extends Module {
     @Override
     public void onTick() {
         confirmPendingHit();
+
+        if (mc.level == null || mc.player == null
+                || (logicTarget != null && logicTarget.level() != mc.level)) {
+            clearPendingHit();
+            logicTarget = null;
+            displayTarget = null;
+            prevTarget = null;
+            displayAlpha = 0f;
+            prevAlpha = 0f;
+            globalTarget = null;
+            lastCubeCenter = null;
+            lastCubeEntityId = -1;
+            return;
+        }
 
         if (logicTarget != null && (!logicTarget.isAlive() || logicTarget.isRemoved() || logicTarget.isInvisible()
                 || mc.player == null || (!throughWalls.get() && !mc.player.hasLineOfSight(logicTarget)))) {
@@ -251,7 +267,17 @@ public class TargetESP extends Module {
                 || context == null || context.poseStack() == null || context.submitNodeCollector() == null) {
             return;
         }
-        module.submitTarget(context);
+        try {
+            if ((module.logicTarget != null && module.logicTarget.level() != mc.level)
+                    || (module.displayTarget != null && module.displayTarget.level() != mc.level)) {
+                module.onDisable();
+                return;
+            }
+            module.submitTarget(context);
+        } catch (RuntimeException | LinkageError error) {
+            LOGGER.error("Target ESP render failed; disabling this module instead of crashing the frame", error);
+            module.disableSilent();
+        }
     }
 
     private void submitTarget(LevelRenderContext context) {
@@ -289,26 +315,43 @@ public class TargetESP extends Module {
         float z2 = (float) (box.maxZ - camera.z);
         int a = Math.max(0, Math.min(255, Math.round(((color >>> 24) & 255) * alpha)));
         int argb = (color & 0x00FFFFFF) | (a << 24);
-        List<Segment> edges = new ArrayList<>(12);
-        line(edges,x1,y1,z1,x2,y1,z1,argb); line(edges,x2,y1,z1,x2,y1,z2,argb);
-        line(edges,x2,y1,z2,x1,y1,z2,argb); line(edges,x1,y1,z2,x1,y1,z1,argb);
-        line(edges,x1,y2,z1,x2,y2,z1,argb); line(edges,x2,y2,z1,x2,y2,z2,argb);
-        line(edges,x2,y2,z2,x1,y2,z2,argb); line(edges,x1,y2,z2,x1,y2,z1,argb);
-        line(edges,x1,y1,z1,x1,y2,z1,argb); line(edges,x2,y1,z1,x2,y2,z1,argb);
-        line(edges,x2,y1,z2,x2,y2,z2,argb); line(edges,x1,y1,z2,x1,y2,z2,argb);
+
         collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucentNoDepthWrite(),
-                (pose, vertices) -> emit(pose.pose(), vertices, edges));
+                (pose, vertices) -> emitBox(pose.pose(), vertices,
+                        x1, y1, z1, x2, y2, z2, argb));
     }
 
-    private static void line(List<Segment> out,float x1,float y1,float z1,float x2,float y2,float z2,int color) {
-        out.add(new Segment(x1,y1,z1,x2,y2,z2,color));
+    /** Emits the twelve AABB edges directly; no per-edge objects are allocated per frame. */
+    private static void emitBox(Matrix4f matrix, VertexConsumer vertices,
+                                float x1, float y1, float z1,
+                                float x2, float y2, float z2, int color) {
+        emitLine(matrix, vertices, x1,y1,z1, x2,y1,z1, color);
+        emitLine(matrix, vertices, x2,y1,z1, x2,y1,z2, color);
+        emitLine(matrix, vertices, x2,y1,z2, x1,y1,z2, color);
+        emitLine(matrix, vertices, x1,y1,z2, x1,y1,z1, color);
+
+        emitLine(matrix, vertices, x1,y2,z1, x2,y2,z1, color);
+        emitLine(matrix, vertices, x2,y2,z1, x2,y2,z2, color);
+        emitLine(matrix, vertices, x2,y2,z2, x1,y2,z2, color);
+        emitLine(matrix, vertices, x1,y2,z2, x1,y2,z1, color);
+
+        emitLine(matrix, vertices, x1,y1,z1, x1,y2,z1, color);
+        emitLine(matrix, vertices, x2,y1,z1, x2,y2,z1, color);
+        emitLine(matrix, vertices, x2,y1,z2, x2,y2,z2, color);
+        emitLine(matrix, vertices, x1,y1,z2, x1,y2,z2, color);
     }
 
-    private static void emit(Matrix4f matrix, VertexConsumer vertices, List<Segment> edges) {
-        for (Segment edge : edges) {
-            vertices.addVertex(matrix,edge.x1,edge.y1,edge.z1).setColor(edge.color);
-            vertices.addVertex(matrix,edge.x2,edge.y2,edge.z2).setColor(edge.color);
-        }
+    private static void emitLine(Matrix4f matrix, VertexConsumer vertices,
+                                 float x1, float y1, float z1,
+                                 float x2, float y2, float z2, int color) {
+        vertices.addVertex(matrix, x1, y1, z1)
+                .setColor(color)
+                .setNormal(0.0f, 1.0f, 0.0f)
+                .setLineWidth(1.5f);
+        vertices.addVertex(matrix, x2, y2, z2)
+                .setColor(color)
+                .setNormal(0.0f, 1.0f, 0.0f)
+                .setLineWidth(1.5f);
     }
 
     private static int blendColor(int from, int to, float amount) {

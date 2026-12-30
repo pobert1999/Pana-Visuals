@@ -32,9 +32,9 @@ public class ShaderHands extends Module {
     ));
 
     public final SliderSetting glassBlur = add(new SliderSetting(
-            "Размытие стекла",
+            "Размытие стекла (неактивно в 26.3)",
             "glass_blur",
-            "Сила размытия фона внутри рук и предметов",
+            "Фоновый blur ещё не перенесён на GPU texture views",
             4.0,
             0.0,
             30.0,
@@ -44,7 +44,7 @@ public class ShaderHands extends Module {
     public final SliderSetting glassZoom = add(new SliderSetting(
             "Увеличение стекла",
             "glass_zoom",
-            "Увеличивает картинку внутри стеклянного предмета",
+            "Меняет размер стеклянной поверхности и блика",
             0.0,
             0.0,
             10.0,
@@ -52,9 +52,9 @@ public class ShaderHands extends Module {
     ));
 
     public final SliderSetting glowStrength = add(new SliderSetting(
-            "Сила обводки",
+            "Интенсивность",
             "glow_strength",
-            "Яркость внешней обводки",
+            "Сила частиц и свечения; для Glass также регулирует яркость рамки.",
             0.8,
             0.1,
             1.0,
@@ -82,16 +82,16 @@ public class ShaderHands extends Module {
     ));
 
     public final BooleanSetting itemColor = add(new BooleanSetting(
-            "Цвет от предмета",
+            "Цвет от предмета (неактивно в 26.3)",
             "item_color",
-            "Брать цвет обводки из текстуры предмета",
+            "Сэмплирование текстуры руки/предмета пока не подключено; настройка сохранена для совместимости.",
             false
     ));
 
     public final ColorSetting glassColor = add(new ColorSetting(
             "Цвет стекла",
             "glass_color",
-            "Цвет тонировки размытия внутри предмета",
+            "Цвет полупрозрачной стеклянной поверхности",
             0x2438E6FF
     ));
 
@@ -104,14 +104,14 @@ public class ShaderHands extends Module {
 
     public ShaderHands() {
         INSTANCE = this;
-        glassBlur.visibleWhen(this::isGlassMode);
+        glassBlur.visibleWhen(() -> false);
         glassZoom.visibleWhen(this::isGlassMode);
-        glowStrength.visibleWhen(this::isGlassMode);
-        itemColor.visibleWhen(this::isGlassMode);
+        glowStrength.visibleWhen(() -> !isWebMode());
+        itemColor.visibleWhen(() -> false);
         glassColor.visibleWhen(this::isGlassMode);
         webOpacity.visibleWhen(this::isWebMode);
         webGlow.visibleWhen(this::isWebMode);
-        color.visibleWhen(() -> !isGlassMode() || !itemColor.get());
+
     }
 
     @Override

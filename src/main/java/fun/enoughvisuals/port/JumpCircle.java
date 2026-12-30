@@ -105,10 +105,10 @@ public class JumpCircle extends Module {
    private void invoke(VertexConsumer vertexConsumer, Matrix4f matrix4f, float f, float g, float h, float i, int j, int k, int l, int m) {
       float floatValue5 = f + h;
       float floatValue6 = g + i;
-      vertexConsumer.addVertex(matrix4f, f, g, 0.0F).setUv(0.0F, 0.0F).setColor(j, k, l, m).setNormal(0.0F, 0.0F, 1.0F);
-      vertexConsumer.addVertex(matrix4f, floatValue5, g, 0.0F).setUv(1.0F, 0.0F).setColor(j, k, l, m).setNormal(0.0F, 0.0F, 1.0F);
-      vertexConsumer.addVertex(matrix4f, floatValue5, floatValue6, 0.0F).setUv(1.0F, 1.0F).setColor(j, k, l, m).setNormal(0.0F, 0.0F, 1.0F);
-      vertexConsumer.addVertex(matrix4f, f, floatValue6, 0.0F).setUv(0.0F, 1.0F).setColor(j, k, l, m).setNormal(0.0F, 0.0F, 1.0F);
+      vertexConsumer.addVertex(matrix4f, f, g, 0.0F).setUv(0.0F, 0.0F).setUv1(0, 0).setUv2(0xF000, 0xF000).setColor(j, k, l, m).setNormal(0.0F, 0.0F, 1.0F);
+      vertexConsumer.addVertex(matrix4f, floatValue5, g, 0.0F).setUv(1.0F, 0.0F).setUv1(0, 0).setUv2(0xF000, 0xF000).setColor(j, k, l, m).setNormal(0.0F, 0.0F, 1.0F);
+      vertexConsumer.addVertex(matrix4f, floatValue5, floatValue6, 0.0F).setUv(1.0F, 1.0F).setUv1(0, 0).setUv2(0xF000, 0xF000).setColor(j, k, l, m).setNormal(0.0F, 0.0F, 1.0F);
+      vertexConsumer.addVertex(matrix4f, f, floatValue6, 0.0F).setUv(0.0F, 1.0F).setUv1(0, 0).setUv2(0xF000, 0xF000).setColor(j, k, l, m).setNormal(0.0F, 0.0F, 1.0F);
    }
 
    private static float measure(float f) {

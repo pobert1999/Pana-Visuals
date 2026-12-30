@@ -53,7 +53,7 @@ public final class CustomHitbox extends Module {
 
     private void renderHitboxes(PoseStack poseStack, SubmitNodeCollector collector) {
         Vec3 camera = mc.gameRenderer.mainCamera().position();
-        float tickDelta = 1.0F;
+        float tickDelta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         double maxDistance = Math.max(24.0, mc.options.renderDistance().get() * 16.0 + 8.0);
         double maxDistanceSqr = maxDistance * maxDistance;
         AABB searchBox = mc.player.getBoundingBox().inflate(maxDistance + 2.0);
@@ -65,14 +65,15 @@ public final class CustomHitbox extends Module {
             int color = redInReach.get() && isCrosshairTarget(entity) ? reachColor.get() : hitboxColor.get();
             addBox(segments, box, camera, color);
             if (showLookLine.get()) {
-                Vec3 eye = new Vec3(entity.getX(), entity.getEyeHeight() + entity.getY(), entity.getZ());
-                addLine(segments, eye.subtract(camera), eye.add(entity.getViewVector(tickDelta).scale(2.0)).subtract(camera), color);
+                Vec3 eye = entity.getEyePosition(tickDelta).subtract(camera);
+                addLine(segments, eye, eye.add(entity.getViewVector(tickDelta).scale(2.0)), color);
             }
         }
 
         if (!segments.isEmpty()) {
+            float lineWidth = outlineThickness.get().floatValue();
             collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucentNoDepthWrite(),
-                    (pose, vertices) -> emit(pose.pose(), vertices, segments));
+                    (pose, vertices) -> emit(pose.pose(), vertices, segments, lineWidth));
         }
     }
 
@@ -122,10 +123,17 @@ public final class CustomHitbox extends Module {
         out.add(new Segment(x1,y1,z1,x2,y2,z2,color));
     }
 
-    private static void emit(Matrix4f matrix, VertexConsumer vertices, List<Segment> segments) {
+    private static void emit(Matrix4f matrix, VertexConsumer vertices,
+                              List<Segment> segments, float lineWidth) {
         for (Segment line : segments) {
-            vertices.addVertex(matrix,line.x1,line.y1,line.z1).setColor(line.color);
-            vertices.addVertex(matrix,line.x2,line.y2,line.z2).setColor(line.color);
+            vertices.addVertex(matrix, line.x1, line.y1, line.z1)
+                    .setColor(line.color)
+                    .setNormal(0.0f, 1.0f, 0.0f)
+                    .setLineWidth(lineWidth);
+            vertices.addVertex(matrix, line.x2, line.y2, line.z2)
+                    .setColor(line.color)
+                    .setNormal(0.0f, 1.0f, 0.0f)
+                    .setLineWidth(lineWidth);
         }
     }
 

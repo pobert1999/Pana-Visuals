@@ -24,23 +24,43 @@ public class NoRender extends Module {
     public final BooleanSetting weatherSound = add(new BooleanSetting("Звуки погоды", "weather_sound", "Заглушает звуки дождя и грома", false));
     public final BooleanSetting nausea = add(new BooleanSetting("Тошнота", "nausea", "Отключает эффект тошноты", true));
 
-    private double oldFovScale = 1.0;
+    private Double oldFovScale;
 
     public NoRender() {
         INSTANCE = this;
+        fov.onChange((oldValue, newValue) -> {
+            if (!isEnabled()) return;
+            if (newValue) {
+                applyFovSuppression();
+            } else {
+                restoreFovScale();
+            }
+        });
     }
 
     @Override
     public void onEnable() {
-        if (mc.options != null) {
-            oldFovScale = mc.options.fovEffectScale().get();
-        }
+        if (fov.get()) applyFovSuppression();
     }
 
     @Override
     public void onDisable() {
-        if (mc.options != null) {
-            mc.options.fovEffectScale().set(oldFovScale);
+        restoreFovScale();
+    }
+
+    private void applyFovSuppression() {
+        if (mc.options == null) return;
+        if (oldFovScale == null) {
+            oldFovScale = mc.options.fovEffectScale().get();
+        }
+        mc.options.fovEffectScale().set(0.0);
+    }
+
+    private void restoreFovScale() {
+        Double savedScale = oldFovScale;
+        oldFovScale = null;
+        if (savedScale != null && mc.options != null) {
+            mc.options.fovEffectScale().set(savedScale);
         }
     }
 
@@ -49,7 +69,7 @@ public class NoRender extends Module {
         if (mc.player == null) return;
 
         if (fov.get()) {
-            mc.options.fovEffectScale().set(0.0);
+            applyFovSuppression();
         }
 
         if (nausea.get()) {

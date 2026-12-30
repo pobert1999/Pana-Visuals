@@ -9,6 +9,7 @@ import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
 import fun.enoughvisuals.utils.font.SolarIcons;
 import fun.enoughvisuals.utils.render.RenderUtil;
+import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import fun.enoughvisuals.utils.render.StencilUtil;
 import fun.enoughvisuals.utils.sound.EnoughSoundPlayer;
 import fun.enoughvisuals.utils.system.ClientLanguage;
@@ -89,8 +90,8 @@ public final class EventsToolPage {
         maxScroll = Math.max(0f, rows * (cardH + gapY) - gapY - cardsHeight);
         scrollTarget = Math.max(-maxScroll, Math.min(0f, scrollTarget));
 
-        RenderUtil.drawRoundedRect(context, panelX, panelY, panelWidth, panelHeight, 11f * scale,
-                RenderUtil.withAlpha(MenuScreen.CARD_BG, 0.89f * pageAlpha));
+        GlassUtil.drawLiquidGlassPanel(context, panelX, panelY, panelWidth, panelHeight, 11f * scale,
+                MenuScreen.CARD_BG & 0x00FFFFFF, 0.91f * pageAlpha, 0f, 0.36f * pageAlpha);
         renderServerHeader(context, panelX, panelY, panelWidth, scale, pageAlpha);
 
         StencilUtil.enableScissor(cardsX, cardsY, cardsWidth, cardsHeight);
@@ -118,8 +119,8 @@ public final class EventsToolPage {
         float tabsH = TAB_HEIGHT * scale;
         headerWidth = Math.max(0f, width - 8f * scale);
         headerX = x + 4f * scale;
-        RenderUtil.drawRoundedRect(context, headerX, y, headerWidth, tabsH, 9f * scale,
-                RenderUtil.withAlpha(MenuScreen.CARD_BG, 0.89f * alpha));
+        GlassUtil.drawLiquidGlassPanel(context, headerX, y, headerWidth, tabsH, 9f * scale,
+                MenuScreen.CARD_BG & 0x00FFFFFF, 0.90f * alpha, 0f, 0.34f * alpha);
         float tabW = headerWidth / TAB_KINDS.length;
         for (int index = 0; index < TAB_KINDS.length; index++) {
             float center = headerX + tabW * (index + 0.5f);
@@ -174,16 +175,11 @@ public final class EventsToolPage {
                 0.25f, RenderUtil.getFrameDelta());
         hoverAnimations.put(item.key(), hover);
         int accent = eventColor(item);
-        int cardTop = RenderUtil.lerpColor(MenuScreen.INSET_BG, MenuScreen.CARD_HOVER,
+        int cardTint = RenderUtil.lerpColor(MenuScreen.INSET_BG, MenuScreen.CARD_HOVER,
                 0.10f + hover * 0.62f);
-        int cardBottom = RenderUtil.lerpColor(MenuScreen.INSET_BG, accent,
-                0.010f + hover * 0.018f);
-        RenderUtil.drawRoundedGradientV(context, x, y, width, height, 13f * scale,
-                RenderUtil.withAlpha(cardTop, alpha), RenderUtil.withAlpha(cardBottom, alpha));
-        if (hover > 0.01f) {
-            RenderUtil.drawRoundedRect(context, x, y, width, height, 13f * scale,
-                    RenderUtil.withAlpha(MenuScreen.TEXT_WHITE, 0.020f * hover * alpha));
-        }
+        GlassUtil.drawLiquidGlassPanel(context, x, y, width, height, 13f * scale,
+                cardTint & 0x00FFFFFF, alpha * (0.90f + hover * 0.035f), 0f,
+                alpha * (0.24f + hover * 0.22f));
 
         long now = System.currentTimeMillis();
         int secondsLeft = item.secondsLeft(now);

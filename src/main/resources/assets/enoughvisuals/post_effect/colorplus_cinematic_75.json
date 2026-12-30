@@ -1,0 +1,71 @@
+{
+  "targets": {},
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "enoughvisuals:post/colorplus_grade",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "ColorPlusConfig": [
+          {
+            "name": "Primary",
+            "type": "vec4",
+            "value": [
+              0.0225,
+              0.06,
+              0.045,
+              0.075
+            ]
+          },
+          {
+            "name": "Secondary",
+            "type": "vec4",
+            "value": [
+              -0.015,
+              0.0375,
+              -0.015,
+              0.06
+            ]
+          },
+          {
+            "name": "Lift",
+            "type": "vec4",
+            "value": [
+              -0.015,
+              -0.0075,
+              0.015,
+              0
+            ]
+          },
+          {
+            "name": "GammaRgb",
+            "type": "vec4",
+            "value": [
+              0.0075,
+              0,
+              -0.0075,
+              0
+            ]
+          },
+          {
+            "name": "Gain",
+            "type": "vec4",
+            "value": [
+              0.0225,
+              0.0075,
+              -0.015,
+              0
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

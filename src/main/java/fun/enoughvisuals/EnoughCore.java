@@ -3,6 +3,7 @@ package fun.enoughvisuals;
 import fun.enoughvisuals.systems.config.ConfigSystem;
 import fun.enoughvisuals.systems.cosmetic.CosmeticCatalog;
 import fun.enoughvisuals.systems.hud.DragAndDrop;
+import fun.enoughvisuals.systems.modules.Module;
 import fun.enoughvisuals.systems.modules.api.ModuleManager;
 import fun.enoughvisuals.systems.modules.modules.client.*;
 import fun.enoughvisuals.systems.modules.modules.utils.*;
@@ -13,6 +14,7 @@ import fun.enoughvisuals.systems.events.EventFeedService;
 import fun.enoughvisuals.ui.gate.GateScreen;
 import fun.enoughvisuals.ui.mainmenu.WindowTitleAnimator;
 import fun.enoughvisuals.ui.hud.BindsHud;
+import fun.enoughvisuals.ui.hud.ActiveModulesHud;
 import fun.enoughvisuals.ui.hud.CooldownsHud;
 import fun.enoughvisuals.ui.hud.EffectsHud;
 import fun.enoughvisuals.ui.hud.TargetHud;
@@ -22,8 +24,10 @@ import fun.enoughvisuals.ui.hud.NotificationHud;
 import fun.enoughvisuals.ui.hud.ArmorHud;
 import fun.enoughvisuals.ui.hud.InventoryHud;
 import fun.enoughvisuals.ui.hud.HotbarHud;
+import fun.enoughvisuals.ui.hud.VitalsHud;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.render.ShaderEspRenderer;
+import fun.enoughvisuals.utils.render.ShaderHandsRenderer;
 import fun.enoughvisuals.utils.sound.CombatSoundService;
 import fun.enoughvisuals.utils.system.FuntimeEventSystem;
 import fun.enoughvisuals.utils.system.NowPlayingService;
@@ -50,10 +54,27 @@ import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class EnoughCore {
 
     private static boolean windowIconApplied;
+    private static final Logger RENDER_LOGGER = LoggerFactory.getLogger("EnoughVisuals/RenderSafety");
+    private static final Set<String> FAILED_RENDER_STAGES = ConcurrentHashMap.newKeySet();
+
+    private static void safeRender(String stage, Runnable render) {
+        if (FAILED_RENDER_STAGES.contains(stage)) return;
+        try {
+            render.run();
+        } catch (RuntimeException | LinkageError error) {
+            if (FAILED_RENDER_STAGES.add(stage)) {
+                RENDER_LOGGER.error("Disabled unstable visual render stage '{}'", stage, error);
+            }
+        }
+    }
 
     private EnoughCore() {
     }
@@ -76,6 +97,7 @@ public final class EnoughCore {
                     }
                 });
         ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, world) -> {
+            FAILED_RENDER_STAGES.clear();
             IntegratedToolPage.invalidateCosmeticPreviewCache();
             GraffitiManager.getInstance().clearWorld();
         });
@@ -95,6 +117,7 @@ public final class EnoughCore {
                 new Cooldowns(),
                 new Crosshair(),
                 new Animations(),
+                new Ambience(),
                 new WorldTweaks(),
                 new SkyBox(),
                 new BlockOverlay(),
@@ -108,6 +131,7 @@ public final class EnoughCore {
                 new HUD(),
                 new HitParticles(),
                 new JumpCircle(),
+                new JumpEffect(),
                 new ChinaHat(),
                 new KillEffect(),
                 new Particles(),
@@ -125,8 +149,6 @@ public final class EnoughCore {
                 new ViewModel(),
                 new ShaderHands(),
                 new ShaderPlayer(),
-                new JumpCube(),
-                new Svetoch(),
                 new FreeLook(),
                 new Emotions(),
                 new Graffiti(),
@@ -181,18 +203,20 @@ public final class EnoughCore {
         manager.init();
 
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
-            Particles.renderInWorld(context);
-            JumpCircle.renderInWorld(context);
-            JumpEffect.renderInWorld(context);
-            WorldCubes.renderInWorld(context);
-            JumpCube.renderInWorld(context);
-            Svetoch.renderInWorld(context);
-            FriendMarker.renderInWorld(context);
-            Trails.renderInWorld(context);
-            BlockOverlay.renderInWorld(context);
-            GraffitiManager.getInstance().renderWorld(context);
-            KillEffect.renderInWorld(context);
-            WebPanels.renderInWorld(context);
+            safeRender("particles", () -> Particles.renderInWorld(context));
+            safeRender("jump-circle", () -> JumpCircle.renderInWorld(context));
+            safeRender("jump-effect", () -> JumpEffect.renderInWorld(context));
+            safeRender("world-cubes", () -> WorldCubes.renderInWorld(context));
+            safeRender("friend-marker", () -> FriendMarker.renderInWorld(context));
+            safeRender("trails", () -> Trails.renderInWorld(context));
+            safeRender("block-overlay", () -> BlockOverlay.renderInWorld(context));
+            safeRender("graffiti", () -> GraffitiManager.getInstance().renderWorld(context));
+            safeRender("kill-effect", () -> KillEffect.renderInWorld(context));
+            safeRender("attack-effect", () -> AttackEffect.renderInWorld(context));
+            safeRender("shader-player", () -> ShaderEspRenderer.renderInWorld(context));
+            safeRender("shader-hands", () -> ShaderHandsRenderer.renderInWorld(context));
+            safeRender("atmosphere", () -> AtmoDawnFog.renderInWorld(context));
+            safeRender("web-panels", () -> WebPanels.renderInWorld(context));
         });
 
         // Do not register legacy post-processing callbacks on Minecraft 26.3.
@@ -200,6 +224,9 @@ public final class EnoughCore {
         // RenderPearl graph and can leave the entire world framebuffer black.
         // AtmoDawnFog and AttackEffect remain visible in ClickGUI but their
         // post-processing is intentionally dormant until migrated.
+
+        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("enoughvisuals", "motion_blur"), (drawContext, tickCounter) -> {
+        });
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("enoughvisuals", "main_overlay"), (drawContext, tickCounter) -> {
             Prediction.renderOverlay2D(drawContext, tickCounter.getGameTimeDeltaPartialTick(true));
@@ -270,6 +297,7 @@ public final class EnoughCore {
         dad.register("effects", "Эффекты", null, EffectsHud::new);
 
         dad.register("binds", "Бинды", null, BindsHud::new);
+        dad.register("active_modules", "Активные модули", null, ActiveModulesHud::new);
 
         dad.register("cooldowns", "Кулдауны", null, CooldownsHud::new);
         dad.register("player", "Плеер", null, PlayerHud::new);
@@ -277,6 +305,7 @@ public final class EnoughCore {
         dad.register("armor", "Броня", null, ArmorHud::new);
         dad.register("inventory", "Инвентарь", null, InventoryHud::new);
         dad.register("custom_hotbar", "Кастомный хотбар", null, HotbarHud::new);
+        dad.register("vitals", "Показатели игрока", null, VitalsHud::new);
 
         ConfigSystem configSystem = ConfigSystem.getInstance();
 
@@ -285,6 +314,14 @@ public final class EnoughCore {
         boolean loaded = configSystem.loadLastOrDefault();
 
         if (!loaded) {
+            // Apply declared module defaults on the first launch as well as on
+            // subsequent config loads. A clean config previously saved every
+            // module disabled, preventing the HUD controller from creating widgets.
+            for (Module module : manager.getAllModules()) {
+                if (module.isEnabledByDefault()) {
+                    module.enableSilent();
+                }
+            }
 
             dad.addElement("watermark", 0f, 0f);
 

@@ -26,10 +26,10 @@ public final class ShaderPlayer extends Module {
             new LinkedHashSet<>(Set.of(PLAYERS)), PLAYERS, MOBS, SELF));
     public final SliderSetting distance = add(new SliderSetting("Дистанция", "distance", "", 96, 8, 256, 1));
     public final BooleanSetting glow = add(new BooleanSetting("Свечение", "glow", "Мягкое внешнее свечение", true));
-    public final SliderSetting glowStrength = add(new SliderSetting("Сила свечения", "glow_strength", "Радиус размытия свечения", 12, 4, 20, 0.5));
+    public final SliderSetting glowStrength = add(new SliderSetting("Сила свечения", "glow_strength", "Размер и интенсивность частиц ореола", 12, 4, 20, 0.5));
     public final SliderSetting intensity = add(new SliderSetting("Интенсивность", "intensity", "Яркость эффекта", 0.85, 0.2, 1.5, 0.05));
     public final SliderSetting speed = add(new SliderSetting("Скорость", "speed", "Скорость анимации дыма и градиента", 1, 0, 3, 0.05));
-    public final BooleanSetting thinOutline = add(new BooleanSetting("Тонкий контур", "thin_outline", "Чёткая линия по краю модели", false));
+    public final BooleanSetting thinOutline = add(new BooleanSetting("Контур хитбокса", "thin_outline", "Рисует тонкий контур AABB вокруг сущности, не точную маску модели", false));
     public final SliderSetting opacity = add(new SliderSetting("Прозрачность", "opacity", "", 0.92, 0.05, 1, 0.01));
     public final ModeSetting colorMode = add(new ModeSetting("Режим цвета", "color_mode", "", "Градиент", "Градиент", "Статичный"));
     public final ModeSetting colorSource = add(new ModeSetting("Источник цвета", "color_source", "", "Тема", "Тема", "Свой"));

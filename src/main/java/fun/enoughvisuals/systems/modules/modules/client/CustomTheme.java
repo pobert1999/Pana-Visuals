@@ -43,6 +43,27 @@ public class CustomTheme extends Module {
 
     public final SliderSetting clickGuiRadius = add(new SliderSetting(
             "Закругление ClickGUI", "click_gui_radius", 14.0, 3.0, 28.0, 0.5));
+
+    public final SliderSetting glassIridescence = add(new SliderSetting(
+            "Перламутровые блики", "glass_iridescence",
+            "Интенсивность мягких голубых, лиловых и серебристых отражений", 78, 0, 100, 1, "%"
+    ));
+
+    public final SliderSetting liquidMetal = add(new SliderSetting(
+            "Liquid Metal", "liquid_metal",
+            "Сила металлической кромки и отражений", 72, 0, 100, 1, "%"
+    ));
+
+    public final SliderSetting glassTransparency = add(new SliderSetting(
+            "Прозрачность стекла", "glass_transparency",
+            "Насколько хорошо виден фон сквозь панели Liquid Glass", 82, 55, 96, 1, "%"
+    ));
+
+    public final SliderSetting glassDepth = add(new SliderSetting(
+            "Глубина материала", "glass_depth",
+            "Контраст внутреннего слоя и внешнего стеклянного контура", 58, 0, 100, 1, "%"
+    ));
+
     public final ColorSetting itemColor = add(new ColorSetting(
             "Цвет предметов",
             "item_color",
@@ -56,6 +77,46 @@ public class CustomTheme extends Module {
             "disable_blur",
             "Полностью отключает blur-проходы и выгружает framebuffer блюра для слабых устройств",
             false
+    ));
+
+    public final BooleanSetting glassScreens = add(new BooleanSetting(
+            "Стеклянные игровые меню", "glass_screens",
+            "Оформляет меню паузы, настройки, выбор мира и списки серверов в графитовом стекле", true
+    ));
+
+    public final BooleanSetting screenAnimations = add(new BooleanSetting(
+            "Анимации игровых меню", "screen_animations",
+            "Плавное появление экранов, кнопок и ползунков", true
+    ));
+
+    public final SliderSetting screenAnimationSpeed = add(new SliderSetting(
+            "Скорость анимаций меню", "screen_animation_speed",
+            "Скорость плавных переходов в игровых меню", 100, 50, 180, 10, "%"
+    ));
+
+    public final BooleanSetting containerSlotFrames = add(new BooleanSetting(
+            "Стеклянные рамки слотов", "container_slot_frames",
+            "Добавляет тонкие серебристые рамки слотам сундуков, инвентаря и верстака", true
+    ));
+
+    public final SliderSetting containerOpacity = add(new SliderSetting(
+            "Прозрачность рамок слотов", "container_opacity",
+            "Интенсивность графитовых рамок контейнеров", 90, 45, 100, 5, "%"
+    ));
+
+    public final BooleanSetting containerGlassBackground = add(new BooleanSetting(
+            "Стеклянный фон контейнеров", "container_glass_background",
+            "Заменяет ванильную текстуру сундуков, инвентаря и верстака графитовой стеклянной панелью", true
+    ));
+
+    public final BooleanSetting glassTooltips = add(new BooleanSetting(
+            "Стеклянные подсказки", "glass_tooltips",
+            "Оформляет фон подсказок предметов и виджетов в серебристом Liquid Glass", true
+    ));
+
+    public final SliderSetting tooltipOpacity = add(new SliderSetting(
+            "Прозрачность подсказок", "tooltip_opacity",
+            "Прозрачность стеклянных карточек подсказок", 94, 55, 100, 1, "%"
     ));
 
     public CustomTheme() {
@@ -77,7 +138,8 @@ public class CustomTheme extends Module {
     public void onTick() {
         if (!isEnabled()) enableSilent();
         if (!menu.get()) menu.set(true);
-        if (accent.get() == LEGACY_PURPLE_ACCENT || accent.get() == PREVIOUS_DEFAULT_ACCENT) {
+        if (accent.get() == LEGACY_PURPLE_ACCENT || accent.get() == PREVIOUS_DEFAULT_ACCENT
+                || accent.get() == 0xFF7F94DD) {
             accent.set(MenuScreen.DEFAULT_ACCENT);
         }
         MenuScreen.syncTheme();
@@ -142,6 +204,49 @@ public class CustomTheme extends Module {
         return theme != null && !theme.disableBlur.get() && DEFAULT_CLICK_GUI_BLUR > 0.01f;
     }
 
+    public static boolean glassScreensEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.glassScreens.get();
+    }
+
+    public static boolean screenAnimationsEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.screenAnimations.get();
+    }
+
+    public static float screenAnimationSpeed() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 1f : Math.max(0.5f, Math.min(1.8f,
+                theme.screenAnimationSpeed.get().floatValue() / 100f));
+    }
+
+    public static boolean containerSlotFramesEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.containerSlotFrames.get();
+    }
+
+    public static boolean containerGlassBackgroundEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.containerGlassBackground.get();
+    }
+
+    public static boolean glassTooltipsEnabled() {
+        CustomTheme theme = activeTheme();
+        return theme == null || theme.glassTooltips.get();
+    }
+
+    public static float tooltipOpacity() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.94f : Math.max(0.55f, Math.min(1f,
+                theme.tooltipOpacity.get().floatValue() / 100f));
+    }
+
+    public static float containerOpacity() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.90f : Math.max(0.45f, Math.min(1f,
+                theme.containerOpacity.get().floatValue() / 100f));
+    }
+
     public static int hudSliderBg() {
         return darken(hudAccent(), 0.60f);
     }
@@ -168,6 +273,27 @@ public class CustomTheme extends Module {
     public static int guiAccent() {
         CustomTheme theme = activeTheme();
         return theme == null ? MenuScreen.DEFAULT_ACCENT : theme.guiAccentColor();
+    }
+
+
+    public static float glassIridescence() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.78f : Math.max(0f, Math.min(1f, theme.glassIridescence.get().floatValue() / 100f));
+    }
+
+    public static float liquidMetal() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.72f : Math.max(0f, Math.min(1f, theme.liquidMetal.get().floatValue() / 100f));
+    }
+
+    public static float glassTransparency() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.82f : Math.max(0.55f, Math.min(0.96f, theme.glassTransparency.get().floatValue() / 100f));
+    }
+
+    public static float glassDepth() {
+        CustomTheme theme = activeTheme();
+        return theme == null ? 0.58f : Math.max(0f, Math.min(1f, theme.glassDepth.get().floatValue() / 100f));
     }
 
     public static float clickGuiRadius() {

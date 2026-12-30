@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -41,6 +42,22 @@ public abstract class LivingEntityRendererHitColorMixin {
     ) {
         enough$hitColorHurt = false;
         HitColor.setEntityHurt(false);
+    }
+
+    @ModifyArg(
+            method = "submit",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/texture/UvMapping;I)V"
+            ),
+            index = 5
+    )
+    private int enough$removeVanillaRedOverlay(int overlayCoords) {
+        HitColor module = HitColor.active();
+        if (module == null || !module.shouldColorBody() || !enough$hitColorHurt) return overlayCoords;
+        // Keep the white-overlay U coordinate (e.g. potion flash) but replace
+        // the vanilla red hurt-overlay V coordinate with the neutral row.
+        return OverlayTexture.pack(overlayCoords & 0xFFFF, OverlayTexture.WHITE_OVERLAY_V);
     }
 
     @ModifyArg(

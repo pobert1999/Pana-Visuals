@@ -1,0 +1,63 @@
+{
+  "targets": {
+    "enoughvisuals:swap": { "width": 960, "height": 540 },
+    "enoughvisuals:history": {
+      "width": 960,
+      "height": 540,
+      "persistent": true,
+      "clear_color": 0
+    }
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "enoughvisuals:post/motion_blur_accumulate",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "History",
+          "target": "enoughvisuals:history",
+          "bilinear": true
+        }
+      ],
+      "output": "enoughvisuals:swap",
+      "uniforms": {
+        "MotionBlurConfig": [
+          {
+            "name": "Blend",
+            "type": "float",
+            "value": 0.076
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "enoughvisuals:post/motion_blur_copy",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "enoughvisuals:swap",
+          "bilinear": true
+        }
+      ],
+      "output": "minecraft:main"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "enoughvisuals:post/motion_blur_copy",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "enoughvisuals:swap",
+          "bilinear": true
+        }
+      ],
+      "output": "enoughvisuals:history"
+    }
+  ]
+}

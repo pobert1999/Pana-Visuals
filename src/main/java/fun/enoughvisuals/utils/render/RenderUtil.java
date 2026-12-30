@@ -111,15 +111,89 @@ public final class RenderUtil {
     public static void drawRoundedRect(GuiGraphicsExtractor ctx, float x, float y, float width, float height,
                                        float topLeft, float topRight, float bottomRight, float bottomLeft,
                                        int color) {
+        // Route every rounded GUI primitive through the coverage-based path.
+        // The integer-aligned scanline fill made small HUD cards, keycaps and
+        // ClickGUI dropdowns visibly stair-stepped at GUI scale 2.
+        drawRoundedRectAntialiased(ctx, x, y, width, height,
+                topLeft, topRight, bottomRight, bottomLeft, color);
+    }
+
+    /**
+     * Draws a rounded rectangle with sub-pixel coverage on its perimeter.
+     *
+     * <p>The ordinary 26.3 GUI fill API is integer-aligned. HUD widgets are
+     * small, so their one-pixel stair steps are very noticeable at GUI scale 2.
+     * This path estimates four vertical sub-pixel samples and applies coverage
+     * to the boundary pixels while keeping the interior to one fill per row.</p>
+     */
+    public static void drawRoundedRectAntialiased(GuiGraphicsExtractor ctx,
+                                                   float x, float y, float width, float height,
+                                                   float radius, int color) {
+        drawRoundedRectAntialiased(ctx, x, y, width, height,
+                radius, radius, radius, radius, color);
+    }
+
+    public static void drawRoundedRectAntialiased(GuiGraphicsExtractor ctx,
+                                                   float x, float y, float width, float height,
+                                                   float topLeft, float topRight,
+                                                   float bottomRight, float bottomLeft, int color) {
         if (ctx == null || width <= 0f || height <= 0f || (color >>> 24) == 0) return;
         float max = Math.min(width, height) * 0.5f;
-        float tl = clampRadius(topLeft, max), tr = clampRadius(topRight, max);
-        float br = clampRadius(bottomRight, max), bl = clampRadius(bottomLeft, max);
-        int rows = Math.max(1, Math.min(1024, (int) Math.ceil(height)));
-        for (int row = 0; row < rows; row++) {
-            float py = Math.min(height, row + 0.5f);
-            float inset = cornerInset(py, width, height, tl, tr, br, bl);
-            fill(ctx, x + inset, y + row, Math.max(0f, width - inset * 2f), 1.05f, color);
+        float tl = clampRadius(topLeft, max);
+        float tr = clampRadius(topRight, max);
+        float br = clampRadius(bottomRight, max);
+        float bl = clampRadius(bottomLeft, max);
+        int firstRow = (int) Math.floor(y);
+        int lastRow = (int) Math.ceil(y + height);
+        final int samples = 4;
+        float sourceAlpha = getAlpha(color);
+
+        for (int pixelY = firstRow; pixelY < lastRow; pixelY++) {
+            float sampleTop = Math.max(y, pixelY);
+            float sampleBottom = Math.min(y + height, pixelY + 1f);
+            float verticalCoverage = sampleBottom - sampleTop;
+            if (verticalCoverage <= 0f) continue;
+
+            float insetSum = 0f;
+            for (int sample = 0; sample < samples; sample++) {
+                float sampleY = sampleTop + (sample + 0.5f) * verticalCoverage / samples;
+                insetSum += cornerInset(sampleY - y, width, height, tl, tr, br, bl);
+            }
+
+            float inset = insetSum / samples;
+            float left = x + inset;
+            float right = x + width - inset;
+            if (right <= left) continue;
+
+            int leftPixel = (int) Math.floor(left);
+            int rightPixel = (int) Math.floor(right);
+            if (leftPixel == rightPixel) {
+                float coverage = (right - left) * verticalCoverage;
+                fill(ctx, leftPixel, pixelY, 1f, 1f,
+                        withAlpha(color, sourceAlpha * coverage));
+                continue;
+            }
+
+            int fullStart = (int) Math.ceil(left);
+            int fullEnd = (int) Math.floor(right);
+            int rowColor = withAlpha(color, sourceAlpha * verticalCoverage);
+            if (fullEnd > fullStart) {
+                fill(ctx, fullStart, pixelY, fullEnd - fullStart, 1f, rowColor);
+            }
+
+            float leftFraction = left - leftPixel;
+            if (leftFraction > 0.0001f) {
+                float coverage = (1f - leftFraction) * verticalCoverage;
+                fill(ctx, leftPixel, pixelY, 1f, 1f,
+                        withAlpha(color, sourceAlpha * coverage));
+            }
+
+            float rightFraction = right - rightPixel;
+            if (rightFraction > 0.0001f) {
+                float coverage = rightFraction * verticalCoverage;
+                fill(ctx, rightPixel, pixelY, 1f, 1f,
+                        withAlpha(color, sourceAlpha * coverage));
+            }
         }
     }
 
@@ -236,12 +310,12 @@ public final class RenderUtil {
 
     public static void drawCrispCircle(GuiGraphicsExtractor ctx, float cx, float cy,
                                        float radius, int color) {
-        drawCircle(ctx, cx, cy, radius, color);
+        drawSupersampledRing(ctx, cx, cy, radius, radius, 0f, 360f, color);
     }
 
     public static void drawCrispCircleOutline(GuiGraphicsExtractor ctx, float cx, float cy,
                                               float radius, float lineWidth, int color) {
-        drawCircleOutline(ctx, cx, cy, radius, lineWidth, color);
+        drawSupersampledRing(ctx, cx, cy, radius, lineWidth, 0f, 360f, color);
     }
 
     public static void drawEllipse(GuiGraphicsExtractor ctx, float cx, float cy,
@@ -344,10 +418,15 @@ public final class RenderUtil {
         drawShadowOffset(ctx, x, y, width, height, radius, shadowSize, 0f, 0f, shadowColor);
     }
 
+    static int shadowLayerCount(float shadowSize) {
+        if (!Float.isFinite(shadowSize) || shadowSize <= 0f) return 1;
+        return Math.max(1, Math.min(8, (int) Math.ceil(shadowSize * 0.5f)));
+    }
+
     public static void drawShadowOffset(GuiGraphicsExtractor ctx, float x, float y, float width,
                                         float height, float radius, float shadowSize,
                                         float offsetX, float offsetY, int shadowColor) {
-        int layers = Math.max(1, Math.min(12, (int) Math.ceil(shadowSize)));
+        int layers = shadowLayerCount(shadowSize);
         int alpha = shadowColor >>> 24;
         int rgb = shadowColor & 0x00FFFFFF;
         for (int i = layers; i >= 1; i--) {
@@ -371,16 +450,29 @@ public final class RenderUtil {
     public static void drawRoundedCheckerboard(GuiGraphicsExtractor ctx, float x, float y,
                                                float width, float height, float radius,
                                                float cellSize, float opacity) {
-        if (ctx == null || cellSize <= 0f) return;
+        if (ctx == null || width <= 0f || height <= 0f || cellSize <= 0f || opacity <= 0f) return;
+        float corner = clampRadius(radius, Math.min(width, height) * 0.5f);
         int c0 = withAlpha(0xFFB8B8B8, opacity);
         int c1 = withAlpha(0xFF777777, opacity);
         int cols = Math.max(1, Math.min(128, (int) Math.ceil(width / cellSize)));
         int rows = Math.max(1, Math.min(128, (int) Math.ceil(height / cellSize)));
-        for (int row = 0; row < rows; row++) for (int col = 0; col < cols; col++) {
-            fill(ctx, x + col * cellSize, y + row * cellSize,
-                    Math.min(cellSize, width - col * cellSize),
-                    Math.min(cellSize, height - row * cellSize),
-                    ((row + col) & 1) == 0 ? c0 : c1);
+        for (int row = 0; row < rows; row++) {
+            float cellY = y + row * cellSize;
+            float cellHeight = Math.min(cellSize, y + height - cellY);
+            float inset = cornerInset(cellY + cellHeight * 0.5f - y,
+                    width, height, corner, corner, corner, corner);
+            float visibleLeft = x + inset;
+            float visibleRight = x + width - inset;
+            if (visibleRight <= visibleLeft) continue;
+
+            for (int col = 0; col < cols; col++) {
+                float cellX = x + col * cellSize;
+                float left = Math.max(visibleLeft, cellX);
+                float right = Math.min(visibleRight, cellX + Math.min(cellSize, x + width - cellX));
+                if (right <= left) continue;
+                fill(ctx, left, cellY, right - left, cellHeight,
+                        ((row + col) & 1) == 0 ? c0 : c1);
+            }
         }
     }
 
@@ -456,21 +548,84 @@ public final class RenderUtil {
     }
 
     public static void drawCrispArc(GuiGraphicsExtractor ctx, float cx, float cy, float radius,
-                                    float lineWidth, int color, float progress) {
-        drawArcInternal(ctx, cx, cy, radius, lineWidth, color, progress, 0f);
+                                     float lineWidth, int color, float progress) {
+        drawSupersampledRing(ctx, cx, cy, radius, lineWidth,
+                -90f, 360f * clamp01(progress), color);
     }
 
     public static void drawCrispArcSegment(GuiGraphicsExtractor ctx, float cx, float cy,
                                            float radius, float lineWidth,
                                            float startDegrees, float sweepDegrees, int color) {
-        int steps = Math.max(1, Math.min(180, (int) Math.ceil(Math.abs(sweepDegrees) / 4f)));
-        for (int i = 0; i < steps; i++) {
-            float a0 = startDegrees + sweepDegrees * i / steps;
-            float a1 = startDegrees + sweepDegrees * (i + 1) / steps;
-            float r0 = (float) Math.toRadians(a0), r1 = (float) Math.toRadians(a1);
-            drawLine(ctx, cx + (float) Math.cos(r0) * radius, cy + (float) Math.sin(r0) * radius,
-                    cx + (float) Math.cos(r1) * radius, cy + (float) Math.sin(r1) * radius,
-                    lineWidth, color);
+        drawSupersampledRing(ctx, cx, cy, radius, lineWidth,
+                startDegrees, sweepDegrees, color);
+    }
+
+    /**
+     * Coverage-sampled HUD circles/arcs. GUI fills are integer-aligned in 26.3;
+     * drawing a fractional arc as short 1px rectangles creates visible stair
+     * steps at the exact sizes used by the crosshair. 4x4 sub-pixel coverage
+     * keeps the edge smooth with a bounded number of tiny GUI fill commands.
+     */
+    /**
+     * Small HUD rings are rendered at only a few logical pixels. Use denser
+     * coverage sampling there to avoid the visible polygonal edge; larger HUD
+     * arcs retain the cheaper 4x4 path.
+     */
+    public static int antialiasSamplesForRadius(float radius) {
+        if (!Float.isFinite(radius) || radius <= 0f) return 4;
+        return radius <= 5.0f ? 8 : radius <= 14.0f ? 6 : 4;
+    }
+
+    private static void drawSupersampledRing(GuiGraphicsExtractor ctx, float cx, float cy,
+                                             float radius, float lineWidth,
+                                             float startDegrees, float sweepDegrees, int color) {
+        if (ctx == null || radius <= 0f || lineWidth <= 0f
+                || ((color >>> 24) & 0xFF) == 0 || !Float.isFinite(radius)
+                || !Float.isFinite(lineWidth) || !Float.isFinite(startDegrees)
+                || !Float.isFinite(sweepDegrees)) return;
+
+        float sweep = Math.min(360f, Math.abs(sweepDegrees));
+        if (sweep <= 0.0001f) return;
+        float direction = Math.signum(sweepDegrees);
+        float outerSquared = radius * radius;
+        float inner = Math.max(0f, radius - lineWidth);
+        float innerSquared = inner * inner;
+        float sourceAlpha = getAlpha(color);
+        int samples = antialiasSamplesForRadius(radius);
+        float sampleWeight = 1f / (samples * samples);
+
+        int minX = (int) Math.floor(cx - radius - 1f);
+        int maxX = (int) Math.ceil(cx + radius + 1f);
+        int minY = (int) Math.floor(cy - radius - 1f);
+        int maxY = (int) Math.ceil(cy + radius + 1f);
+
+        for (int py = minY; py < maxY; py++) {
+            for (int px = minX; px < maxX; px++) {
+                int covered = 0;
+                for (int sy = 0; sy < samples; sy++) {
+                    float sampleY = py + (sy + 0.5f) / samples - cy;
+                    for (int sx = 0; sx < samples; sx++) {
+                        float sampleX = px + (sx + 0.5f) / samples - cx;
+                        float distanceSquared = sampleX * sampleX + sampleY * sampleY;
+                        if (distanceSquared > outerSquared || distanceSquared < innerSquared) continue;
+
+                        if (sweep < 359.999f) {
+                            float angle = (float) Math.toDegrees(Math.atan2(sampleY, sampleX));
+                            float relative = direction >= 0f
+                                    ? angle - startDegrees : startDegrees - angle;
+                            relative %= 360f;
+                            if (relative < 0f) relative += 360f;
+                            if (relative > sweep) continue;
+                        }
+                        covered++;
+                    }
+                }
+
+                if (covered > 0) {
+                    fill(ctx, px, py, 1f, 1f,
+                            withAlpha(color, sourceAlpha * covered * sampleWeight));
+                }
+            }
         }
     }
 

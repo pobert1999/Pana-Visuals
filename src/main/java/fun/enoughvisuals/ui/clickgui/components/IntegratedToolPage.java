@@ -13,6 +13,7 @@ import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
 import fun.enoughvisuals.utils.font.SolarIcons;
 import fun.enoughvisuals.utils.render.RenderUtil;
+import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import fun.enoughvisuals.utils.render.StencilUtil;
 import fun.enoughvisuals.utils.sound.EnoughSoundPlayer;
 import fun.enoughvisuals.utils.system.BindKeyUtil;
@@ -39,7 +40,8 @@ public final class IntegratedToolPage {
         MACROS(SolarIcons.MACROS, "ui.macros.title", "Макросы"),
         INVENTORIES(SolarIcons.INVENTORY, "ui.inventory_manager.title", "Инвентари"),
         COSMETICS(SolarIcons.COSMETICS, "ui.client_tools.cosmetics.title", "Косметика"),
-        EVENTS(SolarIcons.EVENTS, "ui.client_tools.events.title", "Ивенты");
+        EVENTS(SolarIcons.EVENTS, "ui.client_tools.events.title", "Ивенты"),
+        AI_ASSISTANT(SolarIcons.ROBOT, "ui.client_tools.ai.title", "ИИ-помощник");
 
         private final String icon;
         private final String languageKey;
@@ -65,6 +67,7 @@ public final class IntegratedToolPage {
                 case INVENTORIES -> "tool:inventory_manager";
                 case COSMETICS -> "tool:cosmetics";
                 case EVENTS -> "tool:events";
+                case AI_ASSISTANT -> "tool:ai_assistant";
             };
         }
     }
@@ -72,6 +75,7 @@ public final class IntegratedToolPage {
     private final EnumMap<Type, PageState> states = new EnumMap<>(Type.class);
     private final CosmeticsToolPage cosmeticsPage = new CosmeticsToolPage();
     private final EventsToolPage eventsPage = new EventsToolPage();
+    private final AiAssistantToolPage aiAssistantPage = new AiAssistantToolPage();
     private Type type = Type.CONFIGS;
     private float x;
     private float y;
@@ -138,10 +142,12 @@ public final class IntegratedToolPage {
         if (type == Type.INVENTORIES) InventoryLayoutManager.getInstance().initialize();
         if (type == Type.COSMETICS) cosmeticsPage.activate();
         if (type == Type.EVENTS) eventsPage.activate();
+        if (type == Type.AI_ASSISTANT) aiAssistantPage.activate();
     }
 
     public void close() {
         cosmeticsPage.deactivate();
+        aiAssistantPage.close();
         focusedInput = null;
         macroBinding = false;
     }
@@ -192,6 +198,10 @@ public final class IntegratedToolPage {
             eventsPage.render(context, x, y, width, height, scale, mouseX, mouseY, pageAlpha);
             return;
         }
+        if (type == Type.AI_ASSISTANT) {
+            aiAssistantPage.render(context, x, y, width, height, scale, mouseX, mouseY, pageAlpha);
+            return;
+        }
 
         renderList(context, listX - offset, listY, listW, listH, scale, mouseX, mouseY, pageAlpha);
         renderEditor(context, editorX + offset, editorY, editorW, editorH, scale, mouseX, mouseY, pageAlpha);
@@ -211,10 +221,10 @@ public final class IntegratedToolPage {
         float rightW = pw - gap - leftW;
         float leftX = px - offset;
         float rightX = px + leftW + gap + offset;
-        RenderUtil.drawRoundedRect(context, leftX, py, leftW, ph, 8f * s,
-                RenderUtil.withAlpha(MenuScreen.CARD_BG, 0.89f * alpha));
-        RenderUtil.drawRoundedRect(context, rightX, py, rightW, ph, 8f * s,
-                RenderUtil.withAlpha(MenuScreen.CARD_BG, 0.89f * alpha));
+        GlassUtil.drawLiquidGlassPanel(context, leftX, py, leftW, ph, 8f * s,
+                MenuScreen.CARD_BG & 0x00FFFFFF, 0.90f * alpha, 0f, 0.38f * alpha);
+        GlassUtil.drawLiquidGlassPanel(context, rightX, py, rightW, ph, 8f * s,
+                MenuScreen.CARD_BG & 0x00FFFFFF, 0.90f * alpha, 0f, 0.38f * alpha);
 
         CustomFontRenderer.drawText(context, Type.INVENTORIES.icon(), leftX + 10f * s, py + 9.2f * s,
                 10.5f * s, RenderUtil.withAlpha(MenuScreen.ACCENT_LIGHT, alpha), FontWeight.SOLAR_ICONS);
@@ -419,9 +429,9 @@ public final class IntegratedToolPage {
         float hover = RenderUtil.animate(buttonHoverAnimations.getOrDefault(key, 0f), hovered ? 1f : 0f,
                 0.28f, RenderUtil.getFrameDelta());
         buttonHoverAnimations.put(key, hover);
-        RenderUtil.drawRoundedRect(context, x, y, w, h, 5f * s,
-                RenderUtil.lerpColor(RenderUtil.withAlpha(MenuScreen.ACCENT, enabled ? 0.24f * alpha : 0.08f * alpha),
-                        RenderUtil.withAlpha(MenuScreen.ACCENT, 0.39f * alpha), hover));
+        GlassUtil.drawLiquidGlassPanel(context, x, y, w, h, 5f * s,
+                MenuScreen.CHIP_BG & 0x00FFFFFF, alpha * (enabled ? 0.78f : 0.46f),
+                0f, alpha * (0.24f + hover * 0.34f));
         CustomFontRenderer.drawCenteredText(context, text, x + w * 0.5f, y + 5.9f * s,
                 5.8f * s, RenderUtil.withAlpha(enabled ? MenuScreen.TEXT_WHITE : MenuScreen.TEXT_DIM, alpha), FontWeight.SEMIBOLD);
         state().buttons.add(new Button(id, new Bounds(x, y, w, h), enabled));
@@ -448,8 +458,8 @@ public final class IntegratedToolPage {
         listY = py;
         listW = pw;
         listH = ph;
-        RenderUtil.drawRoundedRect(context, px, py, pw, ph, 8f * s,
-                RenderUtil.withAlpha(MenuScreen.CARD_BG, 0.87f * alpha));
+        GlassUtil.drawLiquidGlassPanel(context, px, py, pw, ph, 8f * s,
+                MenuScreen.CARD_BG & 0x00FFFFFF, 0.91f * alpha, 0f, 0.36f * alpha);
 
         float headerH = 30f * s;
         CustomFontRenderer.drawText(context, type.title(), px + 11f * s, py + 9.4f * s,
@@ -529,8 +539,8 @@ public final class IntegratedToolPage {
 
     private void renderEditor(GuiGraphicsExtractor context, float px, float py, float pw, float ph, float s,
                               int mouseX, int mouseY, float alpha) {
-        RenderUtil.drawRoundedRect(context, px, py, pw, ph, 8f * s,
-                RenderUtil.withAlpha(MenuScreen.CARD_BG, 0.87f * alpha));
+        GlassUtil.drawLiquidGlassPanel(context, px, py, pw, ph, 8f * s,
+                MenuScreen.CARD_BG & 0x00FFFFFF, 0.91f * alpha, 0f, 0.36f * alpha);
         float cx = px + 10f * s;
         float cy = py + 10f * s;
         float cw = pw - 20f * s;
@@ -543,7 +553,7 @@ public final class IntegratedToolPage {
             case FRIENDS -> ClientLanguage.text("ui.client_tools.friends.editor", "Друг");
             case GPS -> ClientLanguage.text("ui.client_tools.gps.editor", "Метка");
             case MACROS -> ClientLanguage.text("ui.macros.title", "Macros");
-            case INVENTORIES, COSMETICS, EVENTS -> type.title();
+            case INVENTORIES, COSMETICS, EVENTS, AI_ASSISTANT -> type.title();
         };
         CustomFontRenderer.drawText(context, heading, cx, cy, 8.1f * s,
                 RenderUtil.withAlpha(MenuScreen.TEXT_WHITE, alpha), FontWeight.SEMIBOLD);
@@ -619,9 +629,9 @@ public final class IntegratedToolPage {
         float focus = RenderUtil.animate(inputFocusAnimations.getOrDefault(input, 0f), focused ? 1f : 0f,
                 0.30f, RenderUtil.getFrameDelta());
         inputFocusAnimations.put(input, focus);
-        RenderUtil.drawRoundedRect(context, x, y, w, 19f * s, 5f * s,
-                RenderUtil.lerpColor(RenderUtil.withAlpha(MenuScreen.SETTING_INPUT_BG, alpha * 0.84f),
-                        RenderUtil.withAlpha(MenuScreen.CHIP_BG, alpha * 0.98f), focus));
+        GlassUtil.drawLiquidGlassPanel(context, x, y, w, 19f * s, 5f * s,
+                MenuScreen.SETTING_INPUT_BG & 0x00FFFFFF, alpha * (0.86f + focus * 0.07f),
+                0f, alpha * (0.18f + focus * 0.24f));
         String value = input.value.isEmpty() ? placeholder : input.value;
         value = CustomFontRenderer.trimToWidth(value, w - 12f * s, 6.5f * s, FontWeight.MEDIUM);
         if (input.value.isEmpty()) {
@@ -676,12 +686,11 @@ public final class IntegratedToolPage {
         long pressedAt = buttonPressAt.getOrDefault(animationKey, 0L);
         float pressProgress = pressedAt == 0L ? 1f : clamp((System.currentTimeMillis() - pressedAt) / 240f);
         float press = pressedAt == 0L ? 0f : (float) Math.sin(pressProgress * Math.PI) * (1f - pressProgress);
-        int background = RenderUtil.lerpColor(
-                RenderUtil.withAlpha(MenuScreen.CHIP_BG, alpha * (enabled ? 0.88f : 0.42f)),
-                RenderUtil.withAlpha(MenuScreen.ACCENT, 0.27f * alpha), hover);
         float inset = press * 1.2f * s;
-        RenderUtil.drawRoundedRect(context, x + inset, y - hover * 0.45f * s, w - inset * 2f,
-                h + hover * 0.9f * s, 5.5f * s, background);
+        GlassUtil.drawLiquidGlassPanel(context, x + inset, y - hover * 0.45f * s,
+                w - inset * 2f, h + hover * 0.9f * s, 5.5f * s,
+                MenuScreen.CHIP_BG & 0x00FFFFFF, alpha * (enabled ? 0.88f : 0.48f),
+                0f, alpha * (0.22f + hover * 0.34f));
         CustomFontRenderer.drawCenteredText(context, label, x + w * 0.5f, y + 6.8f * s - hover * 0.2f * s,
                 (6.5f + hover * 0.18f) * s, RenderUtil.withAlpha(enabled ? MenuScreen.TEXT_WHITE : MenuScreen.TEXT_DIM,
                         alpha * (enabled ? 0.96f : 0.52f)), FontWeight.MEDIUM);
@@ -696,6 +705,7 @@ public final class IntegratedToolPage {
 
     public boolean mouseClicked(float mouseX, float mouseY, int button) {
         if (!hit(mouseX, mouseY, x, y, width, height)) return false;
+        if (type == Type.AI_ASSISTANT) return aiAssistantPage.mouseClicked(mouseX, mouseY, button);
         if (type == Type.COSMETICS) return cosmeticsPage.mouseClicked(mouseX, mouseY, button);
         if (type == Type.EVENTS) return eventsPage.mouseClicked(mouseX, mouseY, button);
         if (type == Type.MACROS && macroBinding) {
@@ -791,6 +801,7 @@ public final class IntegratedToolPage {
     }
 
     public boolean mouseScrolled(float mouseX, float mouseY, double amount) {
+        if (type == Type.AI_ASSISTANT) return aiAssistantPage.mouseScrolled(mouseX, mouseY, amount);
         if (type == Type.COSMETICS) return cosmeticsPage.mouseScrolled(mouseX, mouseY, amount);
         if (type == Type.EVENTS) return eventsPage.mouseScrolled(mouseX, mouseY, amount);
         if (!hit(mouseX, mouseY, listX, listY, listW, listH) || listMaxScroll <= 0f) return false;
@@ -808,6 +819,7 @@ public final class IntegratedToolPage {
     }
 
     public boolean keyPressed(int key) {
+        if (type == Type.AI_ASSISTANT) return aiAssistantPage.keyPressed(key);
         if (type == Type.MACROS && macroBinding) {
             state().macroKey = key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_DELETE
                     || key == InputConstants.KEY_BACKSPACE ? BindKeyUtil.NONE : key;
@@ -831,6 +843,7 @@ public final class IntegratedToolPage {
     }
 
     public boolean charTyped(char chr) {
+        if (type == Type.AI_ASSISTANT) return aiAssistantPage.charTyped(chr);
         if (focusedInput == null) return false;
         if (!Character.isISOControl(chr) && focusedInput.value.length() < focusedInput.maxLength) {
             focusedInput.value += chr;
@@ -841,6 +854,7 @@ public final class IntegratedToolPage {
     }
 
     public void clearFocus() {
+        aiAssistantPage.clearFocus();
         focusedInput = null;
         macroBinding = false;
     }
@@ -895,6 +909,7 @@ public final class IntegratedToolPage {
             case INVENTORIES -> ClientLanguage.text("ui.inventory_manager.saved_count", "%d сохранений").formatted(count);
             case COSMETICS -> ClientLanguage.text("ui.cosmetics.items_count", "%d предметов").formatted(count);
             case EVENTS -> String.valueOf(count);
+            case AI_ASSISTANT -> "Локальная модель";
         };
     }
 
@@ -907,6 +922,7 @@ public final class IntegratedToolPage {
             case INVENTORIES -> ClientLanguage.text("ui.inventory_manager.no_saves", "Сохранений пока нет");
             case COSMETICS -> ClientLanguage.text("ui.cosmetics.not_found", "Косметика не найдена");
             case EVENTS -> ClientLanguage.text("ui.events.no_events", "Ивентов пока нет");
+            case AI_ASSISTANT -> "Задай вопрос локальному ИИ";
         };
     }
 

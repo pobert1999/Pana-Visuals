@@ -5,6 +5,7 @@ public class RangeSetting extends Setting<RangeSetting.Range> {
     private final double min;
     private final double max;
     private final double step;
+    private final int displayDecimals;
     private final String suffix;
 
     public RangeSetting(String name, String id, String description,
@@ -14,6 +15,7 @@ public class RangeSetting extends Setting<RangeSetting.Range> {
         this.min = min;
         this.max = max;
         this.step = step;
+        this.displayDecimals = SliderSetting.decimalPlacesForStep(step);
         this.suffix = suffix;
     }
 
@@ -25,11 +27,17 @@ public class RangeSetting extends Setting<RangeSetting.Range> {
 
     @Override
     protected Range validate(Range value) {
-        double lo = Math.max(min, Math.min(max, value.low));
-        double hi = Math.max(min, Math.min(max, value.high));
+        Range defaults = getDefaultValue();
+        if (value == null) return defaults;
+        double low = Double.isNaN(value.low) ? defaults.low : value.low;
+        double high = Double.isNaN(value.high) ? defaults.high : value.high;
+        double lo = Math.max(min, Math.min(max, low));
+        double hi = Math.max(min, Math.min(max, high));
         if (step > 0) {
-            lo = Math.round(lo / step) * step;
-            hi = Math.round(hi / step) * step;
+            lo = min + Math.round((lo - min) / step) * step;
+            hi = min + Math.round((hi - min) / step) * step;
+            lo = Math.max(min, Math.min(max, lo));
+            hi = Math.max(min, Math.min(max, hi));
         }
         if (lo > hi) {
             double tmp = lo;
@@ -60,6 +68,7 @@ public class RangeSetting extends Setting<RangeSetting.Range> {
         return (float) ((getHigh() - min) / (max - min));
     }
 
+    public int getDisplayDecimals() { return displayDecimals; }
     public double getMin() { return min; }
     public double getMax() { return max; }
     public double getStep() { return step; }

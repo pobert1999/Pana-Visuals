@@ -17,6 +17,7 @@ base {
 }
 
 loom {
+    accessWidenerPath = file("src/main/resources/enoughvisuals.classtweaker")
     mods {
         "enoughvisuals" {
             sourceSet sourceSets.main
@@ -35,11 +36,22 @@ loom {
 repositories {
     mavenCentral()
     maven { url 'https://jitpack.io' }
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
+    }
 }
 
 // JitPack publishes the v1.0.5 tag as the root artifact.
 def funtimeEventsSdk = "com.github.Rizzener:FunTimeEventsSDK:v1.0.5"
 def discordPresence = "com.github.CrashSystemZ:jDRPC:v1.0.0"
+// MCEF Modern has a Fabric/Minecraft 26.3 release and exposes a GPU-texture API
+// compatible with RenderPearl. Embed the mod so WebPanels does not depend on
+// users installing a second library mod manually.
+def mcefModern = "maven.modrinth:YJFfu5pH:rvRKYtFe"
 
 // These two bundled libraries are still from the 1.21.4 build. They are
 // compile-only during the initial 26.3 port and are deliberately NOT packaged
@@ -57,6 +69,9 @@ dependencies {
 
     implementation discordPresence
     include discordPresence
+
+    implementation mcefModern
+    include mcefModern
 
     compileOnly files(pulseCosmeticsRuntimeJar)
     compileOnly files(mcefRuntimeJar)
@@ -154,6 +169,8 @@ tasks.register("auditMsdfRuntimeAssets") {
     dependsOn tasks.named("processResources")
     doLast {
         def textureDir = layout.buildDirectory.dir("resources/main/assets/enough/textures/fonts/msdf").get().asFile
+        def descriptorDir = layout.buildDirectory.dir("resources/main/assets/enough/fonts/msdf").get().asFile
+        def jsonParser = new groovy.json.JsonSlurper()
         def atlasNames = [
                 "regular", "medium", "semibold", "bold", "extrabold",
                 "solar_icons", "hud_icons", "logo", "menu", "click_gui"
@@ -169,14 +186,94 @@ tasks.register("auditMsdfRuntimeAssets") {
                     || !metadataFile.getText("UTF-8").contains('"clamp":true')) {
                 throw new GradleException("MSDF texture must use blur and clamp: ${metadataFile}")
             }
+            def descriptor = new File(descriptorDir, atlasName + ".json")
+            if (!descriptor.isFile()) {
+                throw new GradleException("Missing MSDF descriptor: ${descriptor}")
+            }
+            def atlas = jsonParser.parse(descriptor).atlas
+            def image = javax.imageio.ImageIO.read(texture)
+            if (image == null || image.width != atlas.width || image.height != atlas.height) {
+                throw new GradleException("MSDF texture dimensions mismatch for ${atlasName}: expected ${atlas.width}x${atlas.height}")
+            }
         }
-        println("MSDF runtime texture audit passed: ${atlasNames.size()} atlases, PNG + blur/clamp metadata")
+        println("MSDF runtime texture audit passed: ${atlasNames.size()} descriptors, PNG dimensions, blur/clamp metadata")
+    }
+}
+
+tasks.register("auditColorPlusPostEffects") {
+    dependsOn tasks.named("processResources")
+    doLast {
+        def assetRoot = layout.buildDirectory.dir("resources/main/assets/enoughvisuals").get().asFile
+        def postEffectDir = new File(assetRoot, "post_effect")
+        def shaderDir = new File(assetRoot, "shaders/post")
+        def parser = new groovy.json.JsonSlurper()
+        def presets = ["cinematic", "vibrant", "natural", "sunny_field", "urban_rain",
+                       "sunset", "frost", "teal_orange", "vintage", "neon_night"]
+        def tiers = [25, 50, 75, 100]
+        def expected = [] as Set
+
+        presets.each { preset ->
+            tiers.each { tier ->
+                def name = "colorplus_${preset}_${tier}.json"
+                expected.add(name)
+                def effectFile = new File(postEffectDir, name)
+                if (!effectFile.isFile() || effectFile.length() == 0L) {
+                    throw new GradleException("Missing ColorPlus post-effect: ${effectFile}")
+                }
+                def effect = parser.parse(effectFile)
+                if (!(effect.targets instanceof Map)) {
+                    throw new GradleException("ColorPlus post-effect must declare a targets map: ${effectFile}")
+                }
+                if (!(effect.passes instanceof List) || effect.passes.size() != 1) {
+                    throw new GradleException("ColorPlus effect must contain exactly one pass: ${effectFile}")
+                }
+                def pass = effect.passes[0]
+                if (pass.vertex_shader != "minecraft:core/screenquad"
+                        || pass.fragment_shader != "enoughvisuals:post/colorplus_grade"
+                        || pass.output != "minecraft:main"
+                        || !(pass.inputs instanceof List) || pass.inputs.size() != 1
+                        || pass.inputs[0].sampler_name != "In"
+                        || pass.inputs[0].target != "minecraft:main") {
+                    throw new GradleException("Invalid ColorPlus pass wiring: ${effectFile}")
+                }
+                def values = pass.uniforms?.ColorPlusConfig
+                def uniformNames = ["Primary", "Secondary", "Lift", "GammaRgb", "Gain"]
+                def validUniforms = values instanceof List && values.size() == uniformNames.size()
+                if (validUniforms) {
+                    values.eachWithIndex { value, index ->
+                        if (value.name != uniformNames[index] || value.type != "vec4"
+                                || !(value.value instanceof List) || value.value.size() != 4) {
+                            validUniforms = false
+                        }
+                    }
+                }
+                if (!validUniforms) {
+                    throw new GradleException("ColorPlus uniform block must contain five named vec4 values: ${effectFile}")
+                }
+            }
+        }
+
+        def actual = postEffectDir.listFiles()
+                .findAll { it.name.startsWith("colorplus_") && it.name.endsWith(".json") }
+                .collect { it.name } as Set
+        if (actual != expected) {
+            throw new GradleException("ColorPlus post-effect set mismatch. Expected ${expected.size()}, found ${actual.size()}")
+        }
+
+        ["colorplus_grade.fsh"].each { shader ->
+            def file = new File(shaderDir, shader)
+            if (!file.isFile() || file.length() == 0L) {
+                throw new GradleException("Missing ColorPlus shader source: ${file}")
+            }
+        }
+        println("ColorPlus resource audit passed: ${expected.size()} preset/strength chains and two GLSL shaders")
     }
 }
 
 tasks.named("check") {
     dependsOn tasks.named("auditFontAssets")
     dependsOn tasks.named("auditMsdfRuntimeAssets")
+    dependsOn tasks.named("auditColorPlusPostEffects")
 }
 
 def targetJavaVersion = 25

@@ -1,6 +1,8 @@
 package fun.enoughvisuals;
 
 import fun.enoughvisuals.systems.accounts.AccountSessionManager;
+import fun.enoughvisuals.utils.render.BlockOverlayRenderPipelines;
+import fun.enoughvisuals.port.ChinaHatRenderLayer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 
@@ -11,6 +13,8 @@ public class Enough implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        BlockOverlayRenderPipelines.initialize();
+        ChinaHatRenderLayer.initialize();
         // The main module registry touches keybindings and other client-owned
         // objects. Wait until MinecraftClient is fully constructed.
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {

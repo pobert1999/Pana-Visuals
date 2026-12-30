@@ -2,10 +2,12 @@ package fun.enoughvisuals.ui.hud;
 
 import fun.enoughvisuals.mixins.accessors.ItemCooldownEntryAccessor;
 import fun.enoughvisuals.mixins.accessors.ItemCooldownManagerAccessor;
+import fun.enoughvisuals.systems.hud.ContextMenu;
 import fun.enoughvisuals.systems.hud.HudDesign;
 import fun.enoughvisuals.systems.hud.HudElement;
 import fun.enoughvisuals.systems.hud.HudListAnimator;
 import fun.enoughvisuals.systems.hud.HudMotion;
+import fun.enoughvisuals.systems.hud.HudViewport;
 import fun.enoughvisuals.systems.hud.HudRollingText;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
@@ -53,7 +55,8 @@ public final class CooldownsHud extends HudElement {
         float u = s / FIGMA_TO_HUD;
 
         List<CooldownLine> collected = collectCooldowns(client.player.getCooldowns(), delta);
-        if (collected.isEmpty() && client.gui.screen() instanceof ChatScreen) {
+        if (collected.isEmpty() && (client.gui.screen() instanceof ChatScreen
+                || ContextMenu.isEditingElement("cooldowns"))) {
             collected = List.of(
                     preview("preview-pearl", Items.ENDER_PEARL, 0.85f),
                     preview("preview-apple", Items.ENCHANTED_GOLDEN_APPLE, 16.4f),
@@ -75,15 +78,21 @@ public final class CooldownsHud extends HudElement {
                 .noneMatch(row -> row.key().equals(key)));
 
         boolean hasRows = !animatedRows.isEmpty();
-        float collapsedH = 43f * u;
-        float targetH = collapsedH;
+        float emptyStateHeight = 70f * u;
+        float targetH = emptyStateHeight;
         if (hasRows) {
             targetH = FIGMA_BASE_HEIGHT * u
                     + animatedRows.get(animatedRows.size() - 1).position();
         }
+        float viewportWidth = HudElement.hudScreenWidth();
+        float viewportHeight = HudElement.hudScreenHeight();
+        float maxHeight = Math.max(emptyStateHeight, viewportHeight - 12f);
+        targetH = Math.min(targetH, maxHeight);
         setWidth(HudMotion.damp(getWidth(), FIGMA_WIDTH * u, 0.22f, frameDelta));
         setHeight(HudMotion.damp(getHeight(), targetH, 0.22f, frameDelta));
-        setContentVisibleTarget(hasRows || getHeight() > collapsedH + 0.6f * u);
+        setX(HudViewport.clampPosition(getX(), getWidth(), viewportWidth, 6f));
+        setY(HudViewport.clampPosition(getY(), getHeight(), viewportHeight, 6f));
+        setContentVisibleTarget(true);
     }
 
     @Override
@@ -94,7 +103,7 @@ public final class CooldownsHud extends HudElement {
         float u = s / FIGMA_TO_HUD;
 
         HudDesign.drawRounderPanel(ctx, x, y, w, h, 23f * u, alpha);
-        RenderUtil.enableScissor(x, y, w, h);
+        ctx.enableScissor(Math.round(x), Math.round(y), Math.round(x + w), Math.round(y + h));
         CustomFontRenderer.drawText(ctx, HudIcons.CLOCK, x + 17f * u, y + 8f * u,
                 25f * u, RenderUtil.withAlpha(HudDesign.accent(), alpha), FontWeight.HUD_ICONS);
         CustomFontRenderer.drawText(ctx, ClientLanguage.text("settings.hud.cooldowns.name", "Кулдауны"),
@@ -125,7 +134,7 @@ public final class CooldownsHud extends HudElement {
                     14f * u, FontWeight.MEDIUM);
             CustomFontRenderer.drawText(ctx, name, x + 44f * u, rowY + 4f * u,
                     14f * u, RenderUtil.withAlpha(HudDesign.TEXT, rowAlpha), FontWeight.MEDIUM);
-            RenderUtil.drawRoundedRect(ctx, timerX, rowY, timerW, 22f * u, 6f * u,
+            RenderUtil.drawRoundedRectAntialiased(ctx, timerX, rowY, timerW, 22f * u, 6f * u,
                     RenderUtil.withAlpha(HudDesign.accent(), rowAlpha * 0.20f));
             if (timer == null) {
                 CustomFontRenderer.drawCenteredText(ctx, time, timerX + timerW * 0.5f,
@@ -138,7 +147,13 @@ public final class CooldownsHud extends HudElement {
             }
         }
 
-        RenderUtil.disableScissor();
+        if (rows.rows().isEmpty()) {
+            CustomFontRenderer.drawText(ctx, "Нет активных перезарядок",
+                    x + 18f * u, y + 44f * u, 11.5f * u,
+                    RenderUtil.withAlpha(HudDesign.TEXT, alpha * 0.72f), FontWeight.MEDIUM);
+        }
+
+        ctx.disableScissor();
     }
 
     private static void drawItem(GuiGraphicsExtractor ctx, ItemStack stack, float x, float y, float size, float alpha) {

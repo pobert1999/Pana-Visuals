@@ -4,11 +4,15 @@ on:
   push:
     branches:
       - port/mc-26.3
+      - fix/26.3-unified-liquid-glass-audit
+      - fix/26.3-bug-sweep-visual-quality
     paths:
       - ".github/workflows/port-26.3-compile.yml"
       - "port-26.3-ci-trigger.txt"
       - "src/main/java/**"
       - "src/main/resources/**"
+      - "src/test/java/**"
+      - "BETA-TESTING-26.3.md"
       - "build.gradle"
       - "gradle.properties"
       - "gradle/wrapper/gradle-wrapper.properties"
@@ -16,11 +20,14 @@ on:
   pull_request:
     branches:
       - port/mc-26.3
+      - fix/26.3-unified-liquid-glass-audit
+      - fix/26.3-bug-sweep-visual-quality
     paths:
       - ".github/workflows/port-26.3-compile.yml"
       - "port-26.3-ci-trigger.txt"
       - "src/main/java/**"
       - "src/main/resources/**"
+      - "src/test/java/**"
       - "build.gradle"
       - "gradle.properties"
       - "gradle/wrapper/gradle-wrapper.properties"
@@ -42,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || 'port/mc-26.3' }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: actions/setup-java@v4
         with:
@@ -67,11 +74,9 @@ jobs:
       - name: Build distributable mod jar on Minecraft 26.3
         run: bash ./gradlew build -x test --no-daemon --stacktrace
 
-      # Test source compilation is kept in the normal test step. During the port,
-      # known behavior tests still assert 1.21.4-only cosmetics/render output.
-      # Keep their failures visible without blocking an otherwise valid mod jar.
-      - name: Run unit tests (non-blocking during 26.3 port)
-        continue-on-error: true
+      # Unit tests and startup-crash regression guards must pass before an artifact
+      # is published. A successful compile alone does not prove Mixin safety.
+      - name: Run unit tests and 26.3 startup safety checks
         run: bash ./gradlew test --no-daemon --stacktrace
 
       - name: Upload built mod jar

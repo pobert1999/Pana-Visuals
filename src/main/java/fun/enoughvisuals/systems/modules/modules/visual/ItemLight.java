@@ -15,6 +15,10 @@ import org.joml.Quaternionf;
 import org.joml.Vector4f;
 
 import java.util.ArrayList;
+import java.util.Set;
+import net.minecraft.client.multiplayer.ClientLevel;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.HashSet;
 import java.util.List;
 import net.minecraft.client.Camera;
@@ -34,8 +38,19 @@ import net.minecraft.world.phys.Vec3;
 public class ItemLight extends Module {
 
     private static ItemLight INSTANCE;
+    private static final Logger LOGGER = LoggerFactory.getLogger("EnoughVisuals/ItemLight");
+    private static final long SCAN_INTERVAL_NANOS = 120_000_000L; // 8.3 Hz
 
-    public final BooleanSetting showAll = add(new BooleanSetting("Показать все", "show_all", "Показывать все предметы", false));
+    private final List<ItemCluster> cachedClusters = new ArrayList<>();
+    private ClientLevel cachedLevel;
+    private Vec3 cachedCameraPosition;
+    private Vec3 cachedPlayerPosition;
+    private long lastScanNanos;
+    private int cachedSelectionHash;
+    private boolean cachedShowAll;
+    private boolean hasCachedScan;
+
+    public final BooleanSetting showAll = add(new BooleanSetting("Показать все", "show_all", "Показывать все предметы", true));
 
     public final MultiItemSelectSetting selectedItems = add(new MultiItemSelectSetting("Предметы", "items", "Выбранные предметы", new HashSet<>()) {
         @Override
@@ -51,85 +66,130 @@ public class ItemLight extends Module {
     }
 
     public static void renderOverlay(GuiGraphicsExtractor ctx, float tickDelta) {
-        if (INSTANCE == null || !INSTANCE.isEnabled()) return;
-        if (mc.level == null || mc.player == null) return;
+        ItemLight module = INSTANCE;
+        if (module == null || !module.isEnabled() || mc.level == null || mc.player == null) return;
 
-        Camera camera = mc.gameRenderer.mainCamera();
-        Vec3 camPos = camera.position();
+        try {
+            Camera camera = mc.gameRenderer.mainCamera();
+            module.refreshItemClusters(camera, tickDelta);
 
-        List<ItemEntity> validItems = new ArrayList<>();
+            float scale = module.size.get().floatValue();
+            for (ItemCluster cluster : module.cachedClusters) {
+                Vec3 pos2d = projectToScreen(
+                        cluster.center.x, cluster.center.y, cluster.center.z, camera, tickDelta);
+                if (pos2d == null) continue;
 
-        AABB searchBox = mc.player.getBoundingBox().inflate(30.0);
-        for (Entity entity : mc.level.getEntities(mc.player, searchBox, candidate -> candidate instanceof ItemEntity)) {
-            ItemEntity itemEntity = (ItemEntity) entity;
-            ItemStack stack = itemEntity.getItem();
-            if (stack.isEmpty()) continue;
-
-            if (camPos.distanceToSqr(itemEntity.position()) > 30 * 30) continue;
-
-            if (!INSTANCE.showAll.get()) {
-                String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-                if (!INSTANCE.selectedItems.isSelected(itemId)) continue;
-            }
-
-            double x = Mth.lerp(tickDelta, itemEntity.xo, itemEntity.getX());
-            double y = Mth.lerp(tickDelta, itemEntity.yo, itemEntity.getY()) + 0.35;
-            double z = Mth.lerp(tickDelta, itemEntity.zo, itemEntity.getZ());
-            Vec3 targetPos = new Vec3(x, y, z);
-
-            ClipContext raycastCtx = new ClipContext(
-                    camPos, targetPos,
-                    ClipContext.Block.VISUAL,
-                    ClipContext.Fluid.NONE,
-                    mc.player
-            );
-
-            BlockHitResult hit = mc.level.clip(raycastCtx);
-            if (hit.getType() != HitResult.Type.MISS) continue;
-
-            validItems.add(itemEntity);
-        }
-
-        List<ItemCluster> clusters = new ArrayList<>();
-        for (ItemEntity item : validItems) {
-            Vec3 pos = new Vec3(
-                    Mth.lerp(tickDelta, item.xo, item.getX()),
-                    Mth.lerp(tickDelta, item.yo, item.getY()) + 0.35,
-                    Mth.lerp(tickDelta, item.zo, item.getZ())
-            );
-
-            boolean added = false;
-            for (ItemCluster cluster : clusters) {
-                if (cluster.center.distanceTo(pos) <= 1.5) {
-                    cluster.addOrMerge(item.getItem());
-                    added = true;
-                    break;
-                }
-            }
-            if (!added) clusters.add(new ItemCluster(pos, item.getItem()));
-        }
-
-        float scale = INSTANCE.size.get().floatValue();
-
-        for (ItemCluster cluster : clusters) {
-            Vec3 pos2d = projectToScreen(cluster.center.x, cluster.center.y, cluster.center.z, camera, tickDelta);
-
-            if (pos2d != null) {
                 float baseRowHeight = 13f;
                 float baseGap = 2.5f;
-
                 float scaledRowHeight = baseRowHeight * scale;
                 float scaledGap = baseGap * scale;
-                float totalHeight = cluster.items.size() * scaledRowHeight + (cluster.items.size() - 1) * scaledGap;
-
-                float currentY = (float) pos2d.y - (totalHeight / 2f) + (scaledRowHeight / 2f);
+                float totalHeight = cluster.items.size() * scaledRowHeight
+                        + Math.max(0, cluster.items.size() - 1) * scaledGap;
+                float currentY = (float) pos2d.y - totalHeight * 0.5f + scaledRowHeight * 0.5f;
 
                 for (ItemStack stack : cluster.items) {
-                    INSTANCE.drawItemLabel(ctx, stack, (float) pos2d.x, currentY, scale);
+                    module.drawItemLabel(ctx, stack, (float) pos2d.x, currentY, scale);
                     currentY += scaledRowHeight + scaledGap;
                 }
             }
+        } catch (RuntimeException error) {
+            LOGGER.error("Item Light failed; disabling only this HUD module", error);
+            module.disableSilent();
         }
+    }
+
+    /**
+     * Raycasts and item clustering are CPU-side world queries. Repeating them
+     * from the HUD extraction hook every frame causes O(items × 60) work.
+     * Cache the result for 120 ms and invalidate promptly when the view,
+     * player, world or item filter changes.
+     */
+    private void refreshItemClusters(Camera camera, float tickDelta) {
+        Vec3 cameraPosition = camera.position();
+        Vec3 playerPosition = mc.player.position();
+        Set<String> selected = selectedItems.get();
+        boolean showEveryItem = showAll.get();
+        boolean filterSelection = shouldFilterSelection(showEveryItem, selected);
+        int selectionHash = filterSelection ? selected.hashCode() : 0;
+
+        boolean moved = cachedCameraPosition == null || cachedPlayerPosition == null
+                || cachedCameraPosition.distanceToSqr(cameraPosition) > 0.0625
+                || cachedPlayerPosition.distanceToSqr(playerPosition) > 0.0625;
+        boolean configChanged = cachedShowAll != showEveryItem
+                || cachedSelectionHash != selectionHash;
+        boolean worldChanged = cachedLevel != mc.level;
+        long now = System.nanoTime();
+
+        if (hasCachedScan && !shouldRefreshClusters(now - lastScanNanos,
+                moved || configChanged || worldChanged)) {
+            return;
+        }
+
+        cachedClusters.clear();
+        AABB searchBox = mc.player.getBoundingBox().inflate(30.0);
+        for (Entity entity : mc.level.getEntities(
+                mc.player, searchBox, candidate -> candidate instanceof ItemEntity)) {
+            ItemEntity itemEntity = (ItemEntity) entity;
+            ItemStack stack = itemEntity.getItem();
+            if (stack.isEmpty() || cameraPosition.distanceToSqr(itemEntity.position()) > 900.0) {
+                continue;
+            }
+
+            if (filterSelection) {
+                String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                if (!selected.contains(itemId)) continue;
+            }
+
+            Vec3 itemPosition = new Vec3(
+                    Mth.lerp(tickDelta, itemEntity.xo, itemEntity.getX()),
+                    Mth.lerp(tickDelta, itemEntity.yo, itemEntity.getY()) + 0.35,
+                    Mth.lerp(tickDelta, itemEntity.zo, itemEntity.getZ())
+            );
+            BlockHitResult hit = mc.level.clip(new ClipContext(
+                    cameraPosition, itemPosition,
+                    ClipContext.Block.VISUAL,
+                    ClipContext.Fluid.NONE,
+                    mc.player
+            ));
+            if (hit.getType() != HitResult.Type.MISS) continue;
+
+            boolean merged = false;
+            for (ItemCluster cluster : cachedClusters) {
+                if (cluster.center.distanceTo(itemPosition) <= 1.5) {
+                    cluster.addOrMerge(stack);
+                    merged = true;
+                    break;
+                }
+            }
+            if (!merged) cachedClusters.add(new ItemCluster(itemPosition, stack));
+        }
+
+        cachedLevel = mc.level;
+        cachedCameraPosition = cameraPosition;
+        cachedPlayerPosition = playerPosition;
+        cachedShowAll = showEveryItem;
+        cachedSelectionHash = selectionHash;
+        lastScanNanos = now;
+        hasCachedScan = true;
+    }
+
+    static boolean shouldFilterSelection(boolean showAll, Set<String> selected) {
+        return !showAll && selected != null && !selected.isEmpty();
+    }
+
+    static boolean shouldRefreshClusters(long elapsedNanos, boolean invalidated) {
+        return invalidated || elapsedNanos < 0L || elapsedNanos >= SCAN_INTERVAL_NANOS;
+    }
+
+    @Override
+    protected void onDisable() {
+        cachedClusters.clear();
+        cachedLevel = null;
+        cachedCameraPosition = null;
+        cachedPlayerPosition = null;
+        lastScanNanos = 0L;
+        hasCachedScan = false;
+        cachedSelectionHash = 0;
     }
 
     private void drawItemLabel(GuiGraphicsExtractor ctx, ItemStack stack, float x, float y, float scale) {

@@ -113,21 +113,31 @@ public final class ChinaHat extends Module {
                         Pose entry2 = matrixStack.last();
                         Matrix4f matrix4f2 = entry2.pose();
                         Matrix3f matrix3f2 = entry2.normal();
+                        // Pass 1: the translucent pearlescent shell and brim.
                         vertexConsumerProvider.submitCustomGeometry(matrixStack, ChinaHatRenderLayer.getRENDER_LAYER(),
-                           (pose, vertexConsumer2) -> {
-                              Matrix4f poseMatrix = pose.pose();
-                              Matrix3f normalMatrix = pose.normal();
-                              this.invoke3(vertexConsumer2, poseMatrix, normalMatrix, floatValue);
-                              this.invoke4(vertexConsumer2, poseMatrix, normalMatrix, floatValue, false);
-                              this.invoke5(vertexConsumer2, poseMatrix, normalMatrix, floatValue);
+                           (pose, vertexConsumer) -> {
+                              try {
+                                 this.invoke3(vertexConsumer, pose.pose(), pose.normal(), floatValue);
+                                 this.invoke4(vertexConsumer, pose.pose(), pose.normal(), floatValue, false);
+                                 this.invoke5(vertexConsumer, pose.pose(), pose.normal(), floatValue);
+                              } catch (RuntimeException | LinkageError error) {
+                                 fun.enoughvisuals.systems.modules.modules.visual.ChinaHat
+                                       .disableAfterRenderFailure(error);
+                              }
                            });
+
+                        // Pass 2: a separate additive corona. It is depth-tested
+                        // against the scene but cannot write depth over the shell.
                         vertexConsumerProvider.submitCustomGeometry(matrixStack, ChinaHatRenderLayer.getRENDER_LAYER_2(),
-                           (pose, vertexConsumer3) -> {
-                              Matrix4f poseMatrix = pose.pose();
-                              Matrix3f normalMatrix = pose.normal();
-                              this.invoke6(vertexConsumer3, poseMatrix, normalMatrix, floatValue);
-                              this.invoke4(vertexConsumer3, poseMatrix, normalMatrix, floatValue, true);
-                              this.invoke7(vertexConsumer3, poseMatrix, normalMatrix, floatValue);
+                           (pose, vertexConsumer) -> {
+                              try {
+                                 this.invoke6(vertexConsumer, pose.pose(), pose.normal(), floatValue);
+                                 this.invoke4(vertexConsumer, pose.pose(), pose.normal(), floatValue, true);
+                                 this.invoke7(vertexConsumer, pose.pose(), pose.normal(), floatValue);
+                              } catch (RuntimeException | LinkageError error) {
+                                 fun.enoughvisuals.systems.modules.modules.visual.ChinaHat
+                                       .disableAfterRenderFailure(error);
+                              }
                            });
                      } finally {
                         entry.pose().set(this.matrix4f);
@@ -759,6 +769,9 @@ public final class ChinaHat extends Module {
       vertexConsumer.addVertex(floatValue66, floatValue67, floatValue68)
          .setUv(l, m)
          .setColor(n, o, p, compute(Math.round(measure2(q, 0.0F, 1.0F) * 255.0F)))
+         // RenderTypes.entityTranslucent requires overlay and light for every vertex.
+         .setUv1(0, 0)
+         .setUv2(0xF000, 0xF000)
          .setNormal(floatValue69 * floatValue72, floatValue70 * floatValue72, floatValue71 * floatValue72);
    }
 

@@ -31,7 +31,7 @@ public class Crosshair extends Module {
     public final SliderSetting crossLength = add(new SliderSetting(
             "Длина", "cross_length", "Длина лучей", 5.0, 1.0, 16.0, 0.25));
     public final SliderSetting crossThickness = add(new SliderSetting(
-            "Толщина", "cross_thickness", "Толщина лучей", 1.0, 0.5, 4.0, 0.25));
+            "Толщина", "cross_thickness", "Толщина лучей", 1.5, 0.5, 4.0, 0.25));
     public final BooleanSetting crossOutline = add(new BooleanSetting(
             "Обводка", "cross_outline", "Обводка креста", true));
     public final SliderSetting crossOutlineWidth = add(new SliderSetting(

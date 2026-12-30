@@ -5,8 +5,9 @@ import fun.enoughvisuals.systems.modules.api.Category;
 import fun.enoughvisuals.systems.modules.api.Register;
 import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
+import net.minecraft.world.level.biome.Biome;
 
-@Register(name = "Ambience", id = "ambience", description = "Клиентская погода и время мира", category = Category.VISUAL)
+@Register(name = "Ambience", id = "ambience", description = "Клиентская погода и время мира с собственными осадками", category = Category.VISUAL)
 public class Ambience extends Module {
 
     public static Ambience INSTANCE;
@@ -14,15 +15,22 @@ public class Ambience extends Module {
     public final BooleanSetting rain = add(new BooleanSetting(
             "Дождь",
             "rain",
-            "Включить клиентский дождь",
+            "Включить собственный визуальный дождь",
             false
     ));
 
     public final BooleanSetting snow = add(new BooleanSetting(
             "Снег",
             "snow",
-            "Включить клиентский снег",
+            "Включить собственный визуальный снег",
             false
+    ));
+
+    public final SliderSetting weatherDensity = add(new SliderSetting(
+            "Плотность осадков",
+            "weather_density",
+            "Количество частиц собственной погоды",
+            1.0, 0.25, 1.5, 0.05
     ));
 
     public final BooleanSetting time = add(new BooleanSetting(
@@ -50,14 +58,59 @@ public class Ambience extends Module {
 
     public Ambience() {
         INSTANCE = this;
+        weatherDensity.visibleWhen(() -> rain.get() || snow.get());
     }
 
     public boolean shouldWeather() {
-        return isEnabled() && (rain.get() || snow.get());
+        return usesCustomWeather(isEnabled(), rain.get(), snow.get());
+    }
+
+    public boolean usesCustomWeather() {
+        return shouldWeather();
     }
 
     public boolean shouldSnow() {
         return isEnabled() && snow.get();
+    }
+
+    /**
+     * The old selector is retained for WorldTweaks/compatibility tests.
+     * Ambience itself uses custom geometry, so vanilla precipitation must stay off.
+     */
+    static Biome.Precipitation precipitationFor(boolean rainEnabled, boolean snowEnabled) {
+        if (snowEnabled) return Biome.Precipitation.SNOW;
+        return rainEnabled ? Biome.Precipitation.RAIN : Biome.Precipitation.NONE;
+    }
+
+    static boolean usesCustomWeather(boolean enabled, boolean rainEnabled, boolean snowEnabled) {
+        return enabled && (rainEnabled || snowEnabled);
+    }
+
+    /**
+     * The old Minecraft precipitation system must be disabled while the custom
+     * renderer owns weather, but left untouched when Ambience is off.
+     */
+    static Biome.Precipitation vanillaPrecipitationFor(
+            boolean moduleEnabled, boolean rainEnabled, boolean snowEnabled) {
+        return usesCustomWeather(moduleEnabled, rainEnabled, snowEnabled)
+                ? Biome.Precipitation.NONE
+                : precipitationFor(rainEnabled, snowEnabled);
+    }
+
+    public Biome.Precipitation precipitationType() {
+        return vanillaPrecipitationFor(isEnabled(), rain.get(), snow.get());
+    }
+
+    public float weatherDensity() {
+        double value = weatherDensity.get();
+        if (!Double.isFinite(value)) return 1.0f;
+        return (float) Math.max(0.25, Math.min(1.5, value));
+    }
+
+    public static int scaledParticleCount(int baseCount, float density) {
+        if (baseCount <= 0) return 0;
+        float safeDensity = Float.isFinite(density) ? Math.max(0.25f, Math.min(1.5f, density)) : 1.0f;
+        return Math.max(1, Math.min(600, Math.round(baseCount * safeDensity)));
     }
 
     public boolean shouldTime() {

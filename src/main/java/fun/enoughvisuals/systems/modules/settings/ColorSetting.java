@@ -20,6 +20,7 @@ public class ColorSetting extends Setting<Integer> {
 
     @Override
     protected Integer validate(Integer value) {
+        if (value == null) return getDefaultValue();
         if (!allowAlpha) {
             return 0xFF000000 | (value & 0x00FFFFFF);
         }

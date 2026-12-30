@@ -10,6 +10,7 @@ import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import net.minecraft.client.Camera;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.biome.Biome;
 import org.joml.Vector4f;
 
 @Register(
@@ -67,6 +68,14 @@ public class WorldTweaks extends Module {
 
     public boolean shouldRain() {
         return weather.is("Дождь") || weather.is("Гроза");
+    }
+
+    static Biome.Precipitation precipitationFor(boolean shouldRain) {
+        return shouldRain ? Biome.Precipitation.RAIN : Biome.Precipitation.NONE;
+    }
+
+    public Biome.Precipitation precipitationType() {
+        return precipitationFor(shouldRain());
     }
 
     public float rainGradient() {

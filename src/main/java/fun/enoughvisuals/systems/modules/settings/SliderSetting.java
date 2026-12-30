@@ -1,10 +1,14 @@
 package fun.enoughvisuals.systems.modules.settings;
 
+import java.math.BigDecimal;
+import java.util.Locale;
+
 public class SliderSetting extends Setting<Double> {
 
     private final double min;
     private final double max;
     private final double step;
+    private final int displayDecimals;
     private final String suffix;
 
     public SliderSetting(String name, String id, String description,
@@ -13,6 +17,7 @@ public class SliderSetting extends Setting<Double> {
         this.min = min;
         this.max = max;
         this.step = step;
+        this.displayDecimals = decimalPlacesForStep(step);
         this.suffix = suffix;
     }
 
@@ -27,11 +32,15 @@ public class SliderSetting extends Setting<Double> {
 
     @Override
     protected Double validate(Double value) {
+        if (value == null || Double.isNaN(value)) {
+            value = getDefaultValue();
+        }
 
         value = Math.max(min, Math.min(max, value));
 
         if (step > 0) {
-            value = Math.round(value / step) * step;
+            value = min + Math.round((value - min) / step) * step;
+            value = Math.max(min, Math.min(max, value));
         }
         return value;
     }
@@ -47,15 +56,16 @@ public class SliderSetting extends Setting<Double> {
     }
 
     public String getDisplayValue() {
-        if (step >= 1.0) {
-            return String.valueOf((int) get().doubleValue()) + suffix;
-        } else if (step >= 0.1) {
-            return String.format("%.1f%s", get(), suffix);
-        } else {
-            return String.format("%.2f%s", get(), suffix);
-        }
+        return String.format(Locale.ROOT, "%." + displayDecimals + "f%s", get(), suffix);
     }
 
+    public static int decimalPlacesForStep(double step) {
+        if (!Double.isFinite(step) || step <= 0.0) return 2;
+        int decimals = BigDecimal.valueOf(step).stripTrailingZeros().scale();
+        return Math.max(0, Math.min(6, decimals));
+    }
+
+    public int getDisplayDecimals() { return displayDecimals; }
     public double getMin() { return min; }
     public double getMax() { return max; }
     public double getStep() { return step; }

@@ -49,6 +49,18 @@ public abstract class ChatScreenMixin extends Screen {
     @Unique
     private boolean enough$chatFieldBackgroundTransformPushed = false;
 
+    @Unique
+    private boolean enough$chatInputAnimated = false;
+
+    @Unique
+    private int enough$chatInputOriginalX;
+
+    @Unique
+    private int enough$chatInputOriginalY;
+
+    @Unique
+    private float enough$chatInputOriginalAlpha = 1.0f;
+
     protected ChatScreenMixin() {
         super(null);
     }
@@ -56,6 +68,32 @@ public abstract class ChatScreenMixin extends Screen {
     @Inject(method = "init", at = @At("HEAD"))
     private void enough$chatOpened(CallbackInfo ci) {
         Animations.markChatOpened();
+    }
+
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void enough$animateChatInput(GuiGraphicsExtractor ctx, int mx, int my, float delta, CallbackInfo ci) {
+        if (input == null) return;
+
+        Animations animations = Animations.active();
+        if (animations == null || !animations.chatInputAnimation.get()) {
+            enough$restoreChatInputAnimation();
+            return;
+        }
+
+        // Capture the stable layout once, then recompute the animated transform
+        // every frame. The TAIL hook restores these values after widget drawing.
+        if (!enough$chatInputAnimated) {
+            enough$chatInputOriginalX = input.getX();
+            enough$chatInputOriginalY = input.getY();
+            enough$chatInputOriginalAlpha = input.getAlpha();
+        }
+
+        float progress = RenderUtil.easeOutCubic(animations.chatOpenProgress(true));
+        float remaining = 1.0f - progress;
+        input.setX(enough$chatInputOriginalX - Math.round(remaining * 5.0f));
+        input.setY(enough$chatInputOriginalY + Math.round(remaining * 13.0f));
+        input.setAlpha(enough$chatInputOriginalAlpha * progress);
+        enough$chatInputAnimated = true;
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
@@ -76,6 +114,16 @@ public abstract class ChatScreenMixin extends Screen {
         ContextMenu.render(ctx, mx, my, delta);
         MouseParticles.renderScreen(ctx, mx, my, delta);
         enough$updateFriendSuggestion();
+        enough$restoreChatInputAnimation();
+    }
+
+    @Unique
+    private void enough$restoreChatInputAnimation() {
+        if (!enough$chatInputAnimated || input == null) return;
+        input.setX(enough$chatInputOriginalX);
+        input.setY(enough$chatInputOriginalY);
+        input.setAlpha(enough$chatInputOriginalAlpha);
+        enough$chatInputAnimated = false;
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)

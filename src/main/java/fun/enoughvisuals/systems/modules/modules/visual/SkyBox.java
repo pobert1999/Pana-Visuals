@@ -58,7 +58,7 @@ public class SkyBox extends Module {
             1.0,
             0.01,
             2.0,
-            0.05
+            0.01
     ));
 
     public final SliderSetting stars = add(new SliderSetting(

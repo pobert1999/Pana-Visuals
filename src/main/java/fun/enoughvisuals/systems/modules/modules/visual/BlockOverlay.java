@@ -9,6 +9,7 @@ import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.ColorSetting;
 import fun.enoughvisuals.systems.modules.settings.ModeSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
+import fun.enoughvisuals.utils.render.BlockOverlayRenderPipelines;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -24,12 +25,11 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Matrix4f;
 
-import java.util.Locale;
 
 @Register(name = "Block Overlay", id = "block_overlay", description = "Оверлей на блок под прицелом", category = Category.VISUAL)
 public class BlockOverlay extends Module {
     private static final float OFFSET = 0.01f;
-    private static final float SHADER_SCALE = 3.15f;
+    private static final float SHADER_SCALE = 1.0f;
     private static final float ANIMATION_RATE = 15.5f;
 
     private static final Identifier COSMOS = Identifier.fromNamespaceAndPath("enough", "textures/sky/custom_world/block_overlay_cosmos.png");
@@ -65,15 +65,7 @@ public class BlockOverlay extends Module {
             "Текстура шейдерной заливки",
             "Cosmos",
             "Cosmos",
-            "Fog Nebula",
-            "Web",
-            "Plasma",
-            "Aurora",
-            "Stars",
-            "Snow",
-            "Glow",
-            "Caustic",
-            "Clouds"
+            "Fog Nebula"
     ));
     public final ColorSetting shaderColor = add(new ColorSetting("Цвет шейдера", "shader_color", "Цвет шейдерного слоя", 0xFFFFFFFF));
     public final SliderSetting shaderAlpha = add(new SliderSetting("Прозрачность", "shader_alpha", "Сила шейдерной заливки", 0.6, 0.05, 1.0, 0.05));
@@ -90,6 +82,7 @@ public class BlockOverlay extends Module {
         shaderColor.visibleWhen(this::isShaderMode);
         shaderAlpha.visibleWhen(this::isShaderMode);
         speed.visibleWhen(this::isShaderMode);
+        throughWalls.visibleWhen(this::isShaderMode);
         normalFill.visibleWhen(this::isNormalMode);
         normalOutline.visibleWhen(this::isNormalMode);
         normalWidth.visibleWhen(this::isNormalMode);
@@ -249,7 +242,7 @@ public class BlockOverlay extends Module {
             float scroll = (System.currentTimeMillis() % 1_000_000L) / 1000f * speed.get().floatValue();
             float[] color = rgba(shaderColor.get(), shaderAlpha.get().floatValue() * progress);
             Identifier selectedTexture = textureId();
-            collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(selectedTexture), (pose, buffer) ->
+            collector.submitCustomGeometry(poseStack, BlockOverlayRenderPipelines.shader(selectedTexture, throughWalls.get()), (pose, buffer) ->
                     renderShape.forAllBoxes((minX, minY, minZ, maxX, maxY, maxZ) -> {
                         float x1 = (float) (dx + scaleCoord(minX, scale)) - OFFSET;
                         float y1 = (float) (dy + scaleCoord(minY, scale)) - OFFSET;
@@ -261,7 +254,7 @@ public class BlockOverlay extends Module {
                                 (float) minX, (float) minY, (float) minZ,
                                 (float) maxX, (float) maxY, (float) maxZ, scroll, color);
                     }));
-            drawShaderOutline(poseStack, collector, dx, dy, dz, renderShape, progress, scale);
+            drawShaderOutline(poseStack, collector, dx, dy, dz, renderShape, progress, scale, throughWalls.get());
         }
     }
 
@@ -270,32 +263,29 @@ public class BlockOverlay extends Module {
         return COSMOS;
     }
 
-    private boolean isProceduralTexture() {
-        return effectModeIndex() != 0;
-    }
-
-    private int effectModeIndex() {
-        return switch (texture.get().toLowerCase(Locale.ROOT)) {
-            case "web" -> 2;
-            case "plasma" -> 3;
-            case "aurora" -> 4;
-            case "stars" -> 5;
-            case "snow" -> 6;
-            case "glow" -> 7;
-            case "caustic" -> 8;
-            case "clouds" -> 9;
-            default -> 0;
-        };
-    }
-
     private void drawShaderOutline(PoseStack poseStack, SubmitNodeCollector collector,
                                    double dx, double dy, double dz, VoxelShape shape,
-                                   float progress, float scale) {
-        float alpha = 0.82f * progress;
-        collector.submitCustomGeometry(poseStack, RenderTypes.linesTranslucentNoDepthWrite(), (pose, buffer) ->
+                                   float progress, float scale, boolean throughWalls) {
+        float pulse = 0.62f + 0.24f * (float) Math.sin(System.nanoTime() / 360_000_000.0);
+        int tint = shaderColor.get();
+        float red = ((tint >> 16) & 0xFF) / 255.0f;
+        float green = ((tint >> 8) & 0xFF) / 255.0f;
+        float blue = (tint & 0xFF) / 255.0f;
+        var outlineType = BlockOverlayRenderPipelines.outline(throughWalls);
+
+        // A wide, faint energy halo behind a sharp inner edge separates the
+        // textured shader mode from the ordinary filled selection box.
+        collector.submitCustomGeometry(poseStack, outlineType, (pose, buffer) ->
                 shape.forAllEdges((x1, y1, z1, x2, y2, z2) ->
                         line(buffer, pose.pose(), dx, dy, dz, x1, y1, z1, x2, y2, z2,
-                                scale, 0.86f, 0.78f, 1.0f, alpha, 1.35f)));
+                                scale, red, green, blue, progress * 0.20f * pulse, 4.0f)));
+        collector.submitCustomGeometry(poseStack, outlineType, (pose, buffer) ->
+                shape.forAllEdges((x1, y1, z1, x2, y2, z2) ->
+                        line(buffer, pose.pose(), dx, dy, dz, x1, y1, z1, x2, y2, z2,
+                                scale, Math.min(1.0f, red * 0.65f + 0.35f),
+                                Math.min(1.0f, green * 0.65f + 0.35f),
+                                Math.min(1.0f, blue * 0.65f + 0.35f),
+                                progress * (0.72f + pulse * 0.22f), 1.85f)));
     }
 
     private void drawNormalOutline(PoseStack poseStack, SubmitNodeCollector collector,

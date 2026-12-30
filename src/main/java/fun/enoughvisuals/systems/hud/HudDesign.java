@@ -7,20 +7,20 @@ import fun.enoughvisuals.utils.render.blur.GlassUtil;
 /** Pixel constants shared by the Figma Main/HUD implementation. */
 public final class HudDesign {
     private static final float ROUNDER_HUD_EXPONENT = 2.35f;
-    public static final int PANEL = 0xFF121214;
-    public static final int ITEM_SLOT_COLOR = 0xFF121214;
-    public static final int ITEM_SLOT_OUTLINE = 0xFF2A2A2E;
+    public static final int PANEL = 0xFF101720;
+    public static final int ITEM_SLOT_COLOR = 0xFF141D28;
+    public static final int ITEM_SLOT_OUTLINE = 0xFF526070;
     public static final float ITEM_SLOT_BASE_SIZE = 22f;
     public static final float ITEM_SLOT_RADIUS = 7.25f;
     public static final float ITEM_SLOT_INSET = 0.75f;
-    public static final int DIVIDER = 0xFF34343A;
-    public static final int ROW_MARK = 0xFF29292C;
+    public static final int DIVIDER = 0xFF354454;
+    public static final int ROW_MARK = 0xFF263543;
     public static final int TEXT = 0xFFFFFFFF;
-    public static final int TEXT_DIM = 0xFF8D8D94;
+    public static final int TEXT_DIM = 0xFF96A3B2;
     /** Secondary text one step brighter than {@link #TEXT_DIM}. */
-    public static final int TEXT_SOFT = 0xFFC3C3CB;
+    public static final int TEXT_SOFT = 0xFFC7D0DA;
     /** Background track of bars and toggles. */
-    public static final int TRACK = 0xFF2A2A2E;
+    public static final int TRACK = 0xFF2E3A47;
     public static final int DANGER = 0xFFED2E2E;
 
     private HudDesign() {
@@ -54,8 +54,8 @@ public final class HudDesign {
         if (width <= 0f || height <= 0f || alpha <= 0.001f) return;
         RenderUtil.drawShadow(ctx, x, y, width, height, radius, 6f,
                 RenderUtil.withAlpha(0x000000, alpha * 0.18f));
-        GlassUtil.drawGlassPanel(ctx, x, y, width, height, radius,
-                PANEL, alpha * 0.90f, alpha);
+        GlassUtil.drawLiquidGlassPanel(ctx, x, y, width, height, radius,
+                PANEL & 0x00FFFFFF, alpha * 0.90f, alpha * 0.82f, alpha * 0.46f);
     }
 
     public static void drawRounderPanel(net.minecraft.client.gui.GuiGraphicsExtractor ctx,
@@ -74,7 +74,7 @@ public final class HudDesign {
                                        float radius, int color) {
         float previous = RenderUtil.pushSquircleExponent(ROUNDER_HUD_EXPONENT);
         try {
-            RenderUtil.drawRoundedRect(ctx, x, y, width, height, radius, color);
+            RenderUtil.drawRoundedRectAntialiased(ctx, x, y, width, height, radius, color);
         } finally {
             RenderUtil.restoreSquircleExponent(previous);
         }
@@ -86,7 +86,7 @@ public final class HudDesign {
                                        int color) {
         float previous = RenderUtil.pushSquircleExponent(ROUNDER_HUD_EXPONENT);
         try {
-            RenderUtil.drawRoundedRect(ctx, x, y, width, height,
+            RenderUtil.drawRoundedRectAntialiased(ctx, x, y, width, height,
                     topLeft, topRight, bottomRight, bottomLeft, color);
         } finally {
             RenderUtil.restoreSquircleExponent(previous);
@@ -135,7 +135,7 @@ public final class HudDesign {
         try {
             GlassUtil.drawGlassPanel(ctx, x, y, style.size(), style.size(), style.radius(),
                     ITEM_SLOT_COLOR, style.glassTintAlpha(), style.blurAlpha());
-            RenderUtil.drawRoundedRect(ctx,
+            RenderUtil.drawRoundedRectAntialiased(ctx,
                     x, y, style.size(), style.size(), style.radius(),
                     RenderUtil.withAlpha(ITEM_SLOT_COLOR, style.insetAlpha()));
             if (outline) {

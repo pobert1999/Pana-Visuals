@@ -89,6 +89,12 @@ public class ContextMenu {
         return visible || anim > 0.01f;
     }
 
+    /** True only while the settings popover for the requested HUD element is open. */
+    public static boolean isEditingElement(String typeId) {
+        return typeId != null && isVisible() && targetElement != null
+                && typeId.equals(targetElement.getTypeId());
+    }
+
     public static void render(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         int hudMx = Math.round(HudElement.screenToHud(mx));
         int hudMy = Math.round(HudElement.screenToHud(my));
@@ -116,34 +122,40 @@ public class ContextMenu {
         ctx.pose().pushMatrix();
         ctx.pose().scale(hudScale, hudScale);
         float previousScissorScale = HudElement.setActiveScissorScale(hudScale);
-        ctx.pose().translate(panelX + panelW * 0.5f, panelY + panelH * 0.5f);
-        ctx.pose().scale(scale, scale);
-        ctx.pose().translate(-(panelX + panelW * 0.5f), -(panelY + panelH * 0.5f));
+        try {
+            ctx.pose().translate(panelX + panelW * 0.5f, panelY + panelH * 0.5f);
+            ctx.pose().scale(scale, scale);
+            ctx.pose().translate(-(panelX + panelW * 0.5f), -(panelY + panelH * 0.5f));
 
-        GlassUtil.BLUR_OFFSET = CustomTheme.hudBlurLevel();
-        GlassUtil.drawGlassPanel(ctx, panelX, panelY, panelW, panelH, RADIUS, CustomTheme.hudPanelTint(),
-                alpha * CustomTheme.hudPanelTintAlpha(), alpha * alpha);
-        renderHeader(ctx, alpha);
+            GlassUtil.BLUR_OFFSET = CustomTheme.hudBlurLevel();
+            GlassUtil.drawGlassPanel(ctx, panelX, panelY, panelW, panelH, RADIUS, CustomTheme.hudPanelTint(),
+                    alpha * CustomTheme.hudPanelTintAlpha(), alpha * alpha);
+            renderHeader(ctx, alpha);
 
-        float previousScroll = scrollOffset;
-        scrollOffset = RenderUtil.animate(scrollOffset, scrollTarget, 0.22f, speed);
-        float scrollDelta = scrollOffset - previousScroll;
-        // Row springs must follow the scroll viewport immediately. Letting them
-        // animate the same offset a second time made the last setting briefly
-        // lag behind the scissor and look as if its plate disappeared.
-        if (view == View.SETTINGS && Math.abs(scrollDelta) > 0.0001f) {
-            VISUAL_Y.replaceAll((setting, visualY) -> visualY + scrollDelta);
+            float previousScroll = scrollOffset;
+            scrollOffset = RenderUtil.animate(scrollOffset, scrollTarget, 0.22f, speed);
+            float scrollDelta = scrollOffset - previousScroll;
+            // Row springs must follow the scroll viewport immediately. Letting them
+            // animate the same offset a second time made the last setting briefly
+            // lag behind the scissor and look as if its plate disappeared.
+            if (view == View.SETTINGS && Math.abs(scrollDelta) > 0.0001f) {
+                VISUAL_Y.replaceAll((setting, visualY) -> visualY + scrollDelta);
+            }
+
+            StencilUtil.enableScissor(panelX, contentY, panelW, contentH);
+            try {
+                if (view == View.ADD) renderAddContent(ctx, hudMx, hudMy, alpha);
+                else if (view == View.SETTINGS) renderSettingsContent(ctx, hudMx, hudMy, alpha, speed);
+            } finally {
+                StencilUtil.disableScissor();
+            }
+
+            if (view == View.SETTINGS) renderFooter(ctx, hudMx, hudMy, alpha);
+
+        } finally {
+            HudElement.setActiveScissorScale(previousScissorScale);
+            ctx.pose().popMatrix();
         }
-
-        StencilUtil.enableScissor(panelX, contentY, panelW, contentH);
-        if (view == View.ADD) renderAddContent(ctx, hudMx, hudMy, alpha);
-        else if (view == View.SETTINGS) renderSettingsContent(ctx, hudMx, hudMy, alpha, speed);
-        StencilUtil.disableScissor();
-
-        if (view == View.SETTINGS) renderFooter(ctx, hudMx, hudMy, alpha);
-
-        HudElement.setActiveScissorScale(previousScissorScale);
-        ctx.pose().popMatrix();
     }
 
     public static boolean mouseClicked(float mx, float my, int button) {
@@ -351,13 +363,31 @@ public class ContextMenu {
 
     private static void renderFooter(GuiGraphicsExtractor ctx, int mx, int my, float alpha) {
         if (targetElement == null || !targetElement.isRemovable()) return;
-        float buttonX = panelX + 5f, buttonY = footerY + 3f, buttonW = panelW - 10f, buttonH = 14.5f;
-        boolean hovered = mx >= buttonX && mx <= buttonX + buttonW && my >= buttonY && my <= buttonY + buttonH;
-        RenderUtil.drawRect(ctx, panelX + 5f, footerY - 0.5f, panelW - 10f, 0.5f, RenderUtil.withAlpha(0xFFFFFF, alpha * 0.07f));
-        RenderUtil.drawRoundedRect(ctx, buttonX, buttonY, buttonW, buttonH, 4.5f, RenderUtil.withAlpha(0x000000, alpha * (hovered ? 0.42f : 0.30f)));
-        CustomFontRenderer.drawText(ctx, SolarIcons.DELETE, buttonX + 5f, buttonY + 3.8f,
-                6.9f, RenderUtil.withAlpha(0xFFFF6F87, alpha * 0.95f), FontWeight.SOLAR_ICONS);
-        CustomFontRenderer.drawText(ctx, "Удалить", buttonX + 16f, buttonY + 4f, 6.2f, RenderUtil.withAlpha(MenuScreen.TEXT_WHITE, alpha), FontWeight.REGULAR);
+        float buttonY = footerY + 3f;
+        float buttonH = 14.5f;
+        float leftX = panelX + 5f;
+        float gap = 4f;
+        float leftW = 48f;
+        float rightX = leftX + leftW + gap;
+        float rightW = panelW - 10f - leftW - gap;
+        boolean centerHover = mx >= leftX && mx <= leftX + leftW && my >= buttonY && my <= buttonY + buttonH;
+        boolean deleteHover = mx >= rightX && mx <= rightX + rightW && my >= buttonY && my <= buttonY + buttonH;
+
+        RenderUtil.drawRect(ctx, panelX + 5f, footerY - 0.5f, panelW - 10f, 0.5f,
+                RenderUtil.withAlpha(0xFFFFFF, alpha * 0.07f));
+        GlassUtil.drawLiquidGlassPanel(ctx, leftX, buttonY, leftW, buttonH, 4.5f,
+                MenuScreen.CHIP_BG & 0x00FFFFFF, alpha * (centerHover ? 0.90f : 0.72f),
+                0f, alpha * (centerHover ? 0.44f : 0.20f));
+        GlassUtil.drawLiquidGlassPanel(ctx, rightX, buttonY, rightW, buttonH, 4.5f,
+                MenuScreen.CHIP_BG & 0x00FFFFFF, alpha * (deleteHover ? 0.90f : 0.72f),
+                0f, alpha * (deleteHover ? 0.44f : 0.20f));
+        CustomFontRenderer.drawCenteredText(ctx, "Центр", leftX + leftW * 0.5f,
+                buttonY + 4f, 6.0f,
+                RenderUtil.withAlpha(MenuScreen.TEXT_WHITE, alpha), FontWeight.MEDIUM);
+        CustomFontRenderer.drawText(ctx, SolarIcons.DELETE, rightX + 5f, buttonY + 3.8f,
+                6.9f, RenderUtil.withAlpha(0xFFFF879A, alpha * 0.95f), FontWeight.SOLAR_ICONS);
+        CustomFontRenderer.drawText(ctx, "Удалить", rightX + 16f, buttonY + 4f,
+                6.0f, RenderUtil.withAlpha(MenuScreen.TEXT_WHITE, alpha), FontWeight.REGULAR);
     }
 
     private static void renderBoolean(GuiGraphicsExtractor ctx, BooleanSetting setting, float y, int mx, int my, float alpha, float anim) {
@@ -468,9 +498,26 @@ public class ContextMenu {
     private static boolean handleSettingsClick(float mx, float my) {
         if (targetElement == null) { close(); return true; }
         if (targetElement.isRemovable()) {
-            float buttonX = panelX + 5f, buttonY = footerY + 3f, buttonW = panelW - 10f, buttonH = 14.5f;
-            if (mx >= buttonX && mx <= buttonX + buttonW && my >= buttonY && my <= buttonY + buttonH) {
-                DragAndDrop.getInstance().removeElement(targetElement); close(); return true;
+            float buttonY = footerY + 3f;
+            float buttonH = 14.5f;
+            float leftX = panelX + 5f;
+            float leftW = 48f;
+            float gap = 4f;
+            float rightX = leftX + leftW + gap;
+            float rightW = panelW - 10f - leftW - gap;
+            if (mx >= leftX && mx <= leftX + leftW && my >= buttonY && my <= buttonY + buttonH) {
+                float centeredX = (HudElement.hudScreenWidth() - targetElement.getWidth()) * 0.5f;
+                float centeredY = (HudElement.hudScreenHeight() - targetElement.getHeight()) * 0.5f;
+                targetElement.setX(clamp(centeredX, 0f, HudElement.hudScreenWidth() - targetElement.getWidth()));
+                targetElement.setY(clamp(centeredY, 0f, HudElement.hudScreenHeight() - targetElement.getHeight()));
+                anchorX = targetElement.getX() + targetElement.getWidth() + 6f;
+                anchorY = targetElement.getVisualY();
+                return true;
+            }
+            if (mx >= rightX && mx <= rightX + rightW && my >= buttonY && my <= buttonY + buttonH) {
+                DragAndDrop.getInstance().removeElement(targetElement);
+                close();
+                return true;
             }
         }
         float rowY = contentY + PADDING + scrollOffset;

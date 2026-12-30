@@ -4,44 +4,41 @@ import fun.enoughvisuals.systems.modules.Module;
 import fun.enoughvisuals.systems.modules.api.Category;
 import fun.enoughvisuals.systems.modules.api.Register;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
-import net.minecraft.client.Minecraft;
-import org.joml.Matrix4f;
+import net.minecraft.resources.Identifier;
 
-@Register(name = "MotionBlur", id = "motion_blur", description = "Кинематографичное размытие при движении камеры", category = Category.VISUAL)
+/**
+ * Temporal motion trail implemented entirely by Minecraft 26.3's PostChain.
+ * The previous frame lives in a persistent GPU render target; no CPU readback,
+ * JPEG encoding, NativeImage decode or per-frame DynamicTexture upload is used.
+ */
+@Register(name = "MotionBlur", id = "motion_blur",
+        description = "Нативный GPU-шлейф предыдущего кадра, без CPU readback", category = Category.VISUAL)
 public final class MotionBlur extends Module {
     private static MotionBlur INSTANCE;
-    private static final Matrix4f LAST_POSITION = new Matrix4f();
-    private static final Matrix4f LAST_PROJECTION = new Matrix4f();
-    private static boolean matricesReady;
-    private static long lastFrameNanos;
-    private final fun.enoughvisuals.port.MotionBlur ported = new fun.enoughvisuals.port.MotionBlur();
-    public final SliderSetting smoothness = add(new SliderSetting("Плавность", "smoothness", "", 0.68, 0.0, 1.0, 0.01));
 
-    public MotionBlur() { INSTANCE = this; }
-    public static MotionBlur active() { return INSTANCE != null && INSTANCE.isEnabled() ? INSTANCE : null; }
-    public float smoothness() { return smoothness.get().floatValue(); }
+    public final SliderSetting smoothness = add(new SliderSetting(
+            "Плавность", "smoothness", "Сила смешивания предыдущего кадра с текущим",
+            0.68, 0.0, 1.0, 0.01));
 
-    @Override
-    protected void onEnable() {
-        ported.plavnost.invoke(smoothness());
-        ported.onEnable();
+    public MotionBlur() {
+        INSTANCE = this;
     }
 
-    @Override
-    protected void onDisable() {
-        ported.onDisable();
-        matricesReady = false;
-        lastFrameNanos = 0L;
+    public static MotionBlur active() {
+        return INSTANCE != null && INSTANCE.isEnabled() ? INSTANCE : null;
     }
 
-    public static void captureWorldMatrices(Matrix4f position, Matrix4f projection) {
-        if (active() == null || position == null || projection == null) return;
-        LAST_POSITION.set(position);
-        LAST_PROJECTION.set(projection);
-        matricesReady = true;
+    public float smoothness() {
+        return smoothness.get().floatValue();
     }
 
-    public static void renderExact() {
-        // The 1.21 raw-GL framebuffer pass is inactive until reimplemented as a 26.3 render-graph node.
+    /**
+     * Selects one of ten packaged uniform tiers. Zero disables the post effect;
+     * quantization keeps GPU chain count bounded and avoids dynamic UBO updates.
+     */
+    public Identifier postEffectId() {
+        int tier = Math.max(0, Math.min(10, Math.round(smoothness() * 10.0f)));
+        if (tier == 0) return null;
+        return Identifier.fromNamespaceAndPath("enoughvisuals", "motion_blur_" + (tier * 10));
     }
 }

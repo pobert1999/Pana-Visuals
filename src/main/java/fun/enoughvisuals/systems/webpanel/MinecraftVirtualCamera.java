@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MinecraftVirtualCamera {
     public static final int WIDTH = 640;
     public static final int HEIGHT = 360;
-    private static final long FRAME_INTERVAL_NANOS = 83_333_333L; // 12 FPS
+    private static final long FRAME_INTERVAL_NANOS = 83_333_333L; // 12 FPS for WebPanels
 
     private static final ExecutorService ENCODER = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "Enough-Minecraft-Camera");
@@ -62,8 +62,8 @@ public final class MinecraftVirtualCamera {
     public static void captureFrame(boolean guiStage) {
         Minecraft client = Minecraft.getInstance();
         WebPanels webPanels = WebPanels.getInstance();
-        if (client == null || client.level == null || client.player == null
-                || webPanels == null || !webPanels.needsVirtualCameraFrames()) return;
+        boolean streamNeeded = webPanels != null && webPanels.needsVirtualCameraFrames();
+        if (client == null || client.level == null || client.player == null || !streamNeeded) return;
         if (webPanels.streamVirtualCameraGui() != guiStage) return;
         if (!RenderSystem.isOnRenderThread() || !ENCODING.compareAndSet(false, true)) return;
 
@@ -73,7 +73,6 @@ public final class MinecraftVirtualCamera {
             return;
         }
         lastCaptureNanos = now;
-
         try {
             if (client.gameRenderer == null) {
                 ENCODING.set(false);
@@ -182,8 +181,9 @@ public final class MinecraftVirtualCamera {
             int written = STBImageWrite.stbi_write_jpg_to_func(
                     callback, 0L, WIDTH, HEIGHT, 3, topDown, 72);
             if (written != 0 && jpeg.size() > 0) {
+                byte[] encoded = jpeg.toByteArray();
                 latestFrameDataUrl = "data:image/jpeg;base64,"
-                        + Base64.getEncoder().encodeToString(jpeg.toByteArray());
+                        + Base64.getEncoder().encodeToString(encoded);
                 latestFrameSequence++;
             }
         } catch (Throwable ignored) {
