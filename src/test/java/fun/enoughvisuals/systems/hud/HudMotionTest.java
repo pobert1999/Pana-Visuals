@@ -41,7 +41,7 @@ final class HudMotionTest {
 
         assertTrue(Float.isFinite(responseResult));
         assertTrue(Float.isFinite(deltaResult));
-        assertTrue(responseResult > 0.0f && responseResult < 0.01f);
+        assertEquals(0.0f, responseResult, 0.00001f);
         assertEquals(0.0f, deltaResult, 0.00001f);
     }
 }
