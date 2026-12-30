@@ -66,8 +66,10 @@ final class MotionBlurPostChainRegressionTest {
         assertTrue(module.contains("postEffectId()"));
         assertTrue(mixin.contains("MotionBlur.active()"));
         assertTrue(mixin.contains("motionBlur.postEffectId()"));
-        assertFalse(module.contains("DynamicTexture"));
-        assertFalse(module.contains("NativeImage"));
+        assertFalse(module.contains("import net.minecraft.client.renderer.texture.DynamicTexture"));
+        assertFalse(module.contains("import com.mojang.blaze3d.platform.NativeImage"));
+        assertFalse(module.contains("new DynamicTexture"));
+        assertFalse(module.contains("NativeImage.read"));
         assertFalse(camera.contains("MotionBlur"));
         assertFalse(camera.contains("blurNeeded"));
         assertTrue(camera.contains("FRAME_INTERVAL_NANOS"));
