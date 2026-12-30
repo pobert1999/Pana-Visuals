@@ -263,4 +263,4 @@ public final class ShaderEspRenderer {
     private record BillboardBasis(float rightX, float rightY, float rightZ,
                                    float upX, float upY, float upZ) {
     }
-}}
+}
