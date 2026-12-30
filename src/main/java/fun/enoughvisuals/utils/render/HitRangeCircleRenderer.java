@@ -40,27 +40,31 @@ public final class HitRangeCircleRenderer {
     }
 
     public static void drawCircle(PoseStack poseStack, SubmitNodeCollector collector, AvatarRenderState state) {
+        if (state == null) return;
+        drawCircleAt(poseStack, collector, new Vec3(state.x, state.y, state.z), state.id,
+                state.nameTag == null ? null : state.nameTag.getString(), state.isDiscrete);
+    }
+
+    /** Draw from an extracted entity state or from the live local player when first-person culling omits its model. */
+    public static void drawCircleAt(PoseStack poseStack, SubmitNodeCollector collector,
+                                    Vec3 entityPos, int entityId, String nameTag, boolean discrete) {
         HitRange config = HitRange.getInstance();
-        if (config == null || !config.isEnabled() || state == null) {
-            return;
-        }
+        if (config == null || !config.isEnabled() || entityPos == null
+                || poseStack == null || collector == null) return;
         ensureAnglesCurrent();
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
-            return;
-        }
+        if (player == null) return;
 
-        Vec3 entityPos = new Vec3(state.x, state.y, state.z);
         int color = config.color.get();
         if (config.randomColors.get()) {
-            color = (state.nameTag == null ? 0 : state.nameTag.getString().hashCode()) | 0xFF000000;
+            color = (nameTag == null ? 0 : nameTag.hashCode()) | 0xFF000000;
         } else if (config.colorWhenInRange.get()
-                && state.id != player.getId()
+                && entityId != player.getId()
                 && entityPos.closerThan(player.position(), config.radius.get())) {
             color = config.inRangeColor.get();
         }
 
-        float y = (state.isDiscrete ? 0.125f : 0.0f) + config.height.get().floatValue();
+        float y = (discrete ? 0.125f : 0.0f) + config.height.get().floatValue();
         final int circleColor = color;
         HitRange.Mode mode = config.mode();
 

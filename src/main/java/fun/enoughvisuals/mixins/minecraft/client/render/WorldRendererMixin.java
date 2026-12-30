@@ -36,6 +36,7 @@ public abstract class WorldRendererMixin {
         Player nearest = config.nearestOnly.get() ? config.getNearest() : null;
         if (config.nearestOnly.get() && nearest == null) return;
         Vec3 cameraPos = levelRenderState.cameraRenderState.pos;
+        boolean selfRendered = false;
         double maxDistance = config.maxDistance.get().doubleValue();
         double maxDistanceSquared = maxDistance * maxDistance;
 
@@ -44,6 +45,7 @@ public abstract class WorldRendererMixin {
             boolean self = avatarState.id == selfId;
             if (self) {
                 if (!config.showSelf.get()) continue;
+                selfRendered = true;
             } else {
                 Entity entity = client.level.getEntity(avatarState.id);
                 if (!(entity instanceof Player target)) continue;
@@ -61,6 +63,30 @@ public abstract class WorldRendererMixin {
                         avatarState.z - cameraPos.z
                 );
                 HitRangeCircleRenderer.drawCircle(poseStack, submitNodeCollector, avatarState);
+            } finally {
+                poseStack.popPose();
+            }
+        }
+
+        // First-person camera can omit the local avatar render state. Use its
+        // interpolated live position so the self marker does not disappear.
+        if (config.showSelf.get() && !selfRendered) {
+            float tickDelta = client.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+            Vec3 selfPosition = new Vec3(
+                    net.minecraft.util.Mth.lerp(tickDelta, client.player.xo, client.player.getX()),
+                    net.minecraft.util.Mth.lerp(tickDelta, client.player.yo, client.player.getY()),
+                    net.minecraft.util.Mth.lerp(tickDelta, client.player.zo, client.player.getZ())
+            );
+            poseStack.pushPose();
+            try {
+                poseStack.translate(
+                        selfPosition.x - cameraPos.x,
+                        selfPosition.y - cameraPos.y,
+                        selfPosition.z - cameraPos.z
+                );
+                HitRangeCircleRenderer.drawCircleAt(
+                        poseStack, submitNodeCollector, selfPosition,
+                        selfId, client.player.getName().getString(), false);
             } finally {
                 poseStack.popPose();
             }
