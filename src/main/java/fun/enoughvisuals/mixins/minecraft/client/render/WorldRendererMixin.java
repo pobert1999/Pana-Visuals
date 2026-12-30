@@ -34,7 +34,6 @@ public abstract class WorldRendererMixin {
 
         int selfId = client.player.getId();
         Player nearest = config.nearestOnly.get() ? config.getNearest() : null;
-        if (config.nearestOnly.get() && nearest == null) return;
         Vec3 cameraPos = levelRenderState.cameraRenderState.pos;
         boolean selfRendered = false;
         double maxDistance = config.maxDistance.get().doubleValue();
@@ -49,7 +48,8 @@ public abstract class WorldRendererMixin {
             } else {
                 Entity entity = client.level.getEntity(avatarState.id);
                 if (!(entity instanceof Player target)) continue;
-                if (config.nearestOnly.get() && target.getId() != nearest.getId()) continue;
+                if (config.nearestOnly.get()
+                        && (nearest == null || target.getId() != nearest.getId())) continue;
             }
 
             Vec3 entityPosition = new Vec3(avatarState.x, avatarState.y, avatarState.z);

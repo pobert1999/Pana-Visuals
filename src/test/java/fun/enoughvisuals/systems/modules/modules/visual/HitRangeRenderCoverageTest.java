@@ -18,6 +18,9 @@ final class HitRangeRenderCoverageTest {
 
         assertTrue(hook.contains("boolean selfRendered = false"));
         assertTrue(hook.contains("config.showSelf.get() && !selfRendered"));
+        assertTrue(hook.contains("(nearest == null || target.getId() != nearest.getId())"),
+                "No nearest target must hide remote circles without suppressing the local self marker");
+        assertFalse(hook.contains("config.nearestOnly.get() && nearest == null) return;"));
         assertTrue(hook.contains("client.player.getDeltaTracker()") || hook.contains("client.getDeltaTracker()"));
         assertTrue(hook.contains("HitRangeCircleRenderer.drawCircleAt("));
         assertTrue(renderer.contains("public static void drawCircleAt("));
