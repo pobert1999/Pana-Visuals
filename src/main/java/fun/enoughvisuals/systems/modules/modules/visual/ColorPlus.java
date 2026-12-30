@@ -14,7 +14,7 @@ public final class ColorPlus extends Module {
 
     public final ModeSetting preset = add(new ModeSetting("Цветовой пресет", "preset", "Выбирает профиль цветокоррекции мира", "Cinematic",
             "Cinematic", "Vibrant", "Natural", "Sunny Field", "Urban Rain", "Sunset", "Frost", "Teal-Orange", "Vintage", "Neon Night"));
-    public final SliderSetting strength = add(new SliderSetting("Сила эффекта", "strength", "Сила GPU-пресета: 0%, 25%, 50%, 75% или 100%", 75.0, 0.0, 100.0, 25.0, "%"));
+    public final SliderSetting strength = add(new SliderSetting("Сила эффекта", "strength", "Сила GPU-пресета: 0%, 25%, 50%, 75% или 100%", 100.0, 0.0, 100.0, 25.0, "%"));
     public final BooleanSetting cas = add(new BooleanSetting("Резкость (CAS)", "cas", "", true));
     public final SliderSetting exposure = add(new SliderSetting("Экспозиция", "exposure", "", 0.0, -0.5, 0.5, 0.01));
     public final SliderSetting contrast = add(new SliderSetting("Контраст", "contrast", "", 0.0, -0.5, 0.5, 0.01));
