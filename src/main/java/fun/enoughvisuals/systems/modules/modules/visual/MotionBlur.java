@@ -1,8 +1,6 @@
 package fun.enoughvisuals.systems.modules.modules.visual;
 
 import fun.enoughvisuals.systems.modules.Module;
-import fun.enoughvisuals.systems.modules.api.Category;
-import fun.enoughvisuals.systems.modules.api.Register;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import net.minecraft.resources.Identifier;
 
@@ -11,8 +9,6 @@ import net.minecraft.resources.Identifier;
  * The previous frame lives in a persistent GPU render target; no CPU readback,
  * JPEG encoding, NativeImage decode or per-frame DynamicTexture upload is used.
  */
-@Register(name = "MotionBlur", id = "motion_blur",
-        description = "Нативный GPU-шлейф предыдущего кадра, без CPU readback", category = Category.VISUAL)
 public final class MotionBlur extends Module {
     private static MotionBlur INSTANCE;
 
