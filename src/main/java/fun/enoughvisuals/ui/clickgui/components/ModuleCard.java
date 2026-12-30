@@ -69,6 +69,7 @@ public final class ModuleCard {
     private float drawX;
     private float drawY;
     private float hover;
+    private float focusAnimation;
     private float gearHover;
     private float bindHover;
     private float bindIconX;
@@ -210,6 +211,8 @@ public final class ModuleCard {
         float height = currentHeight(scale);
         boolean hovered = contains(mouseX, mouseY, scale);
         hover = RenderUtil.animate(hover, hovered ? 1f : 0f, 0.28f, frame);
+        focusAnimation = RenderUtil.animate(focusAnimation,
+                screen.isFocusedCard(this) ? 1f : 0f, 0.24f, frame);
         if (lastEnabled != module.isEnabled()) {
             lastEnabled = module.isEnabled();
             toggleChangedAt = now;
@@ -233,6 +236,15 @@ public final class ModuleCard {
                     RenderUtil.withAlpha(MenuScreen.CARD_HOVER,
                             searchHighlightAlpha(highlight, hover, alpha)));
         }
+        if (focusAnimation > 0.005f) {
+            float inset = 0.8f * scale;
+            RenderUtil.drawRoundedOutline(context,
+                    drawX + inset, drawY + inset,
+                    width - inset * 2f, height - inset * 2f,
+                    7.8f * scale, 0.72f * scale,
+                    RenderUtil.withAlpha(MenuScreen.ACCENT_LIGHT,
+                            focusedOutlineAlpha(alpha, focusAnimation)));
+        }
         if ("optimization".equals(module.getId())) {
             renderPremiumShimmer(context, height, scale, alpha, now);
         }
@@ -247,6 +259,12 @@ public final class ModuleCard {
         float hoverAmount = Math.max(0f, Math.min(1f, hover));
         float opacity = Math.max(0f, Math.min(1f, alpha));
         return 0.18f * pulse * (1f - hoverAmount * 0.72f) * opacity;
+    }
+
+    static float focusedOutlineAlpha(float alpha, float focus) {
+        float opacity = Math.max(0f, Math.min(1f, alpha));
+        float focusAmount = Math.max(0f, Math.min(1f, focus));
+        return 0.28f * opacity * focusAmount;
     }
 
     static float toggleVisualAlpha(float alpha, boolean disabled) {
