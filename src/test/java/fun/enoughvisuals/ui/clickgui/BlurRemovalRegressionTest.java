@@ -40,6 +40,19 @@ final class BlurRemovalRegressionTest {
     }
 
     @Test
+    void noMotionBlurHooksRemainInTheClientHudLifecycle() throws Exception {
+        String inGameHud = Files.readString(JAVA.resolve(
+                "mixins/minecraft/client/gui/hud/InGameHudMixin.java"));
+        String core = Files.readString(Path.of("src/main/java/fun/enoughvisuals/EnoughCore.java"));
+
+        assertFalse(inGameHud.contains("MotionBlur"));
+        assertFalse(inGameHud.contains("GlassUtil.beginFrame"));
+        assertFalse(inGameHud.contains("BLUR_OFFSET"));
+        assertFalse(core.contains("new MotionBlur()"));
+        assertFalse(core.contains("motion_blur"));
+    }
+
+    @Test
     void removingBlurDoesNotRemoveTheTranslucentGlassMaterial() throws Exception {
         String glass = Files.readString(JAVA.resolve("utils/render/blur/GlassUtil.java"));
         String clickGui = Files.readString(JAVA.resolve("ui/clickgui/MenuScreen.java"));
