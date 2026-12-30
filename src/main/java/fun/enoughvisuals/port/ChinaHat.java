@@ -113,19 +113,27 @@ public final class ChinaHat extends Module {
                         Pose entry2 = matrixStack.last();
                         Matrix4f matrix4f2 = entry2.pose();
                         Matrix3f matrix3f2 = entry2.normal();
+                        // Pass 1: the translucent pearlescent shell and brim.
                         vertexConsumerProvider.submitCustomGeometry(matrixStack, ChinaHatRenderLayer.getRENDER_LAYER(),
                            (pose, vertexConsumer) -> {
-                              Matrix4f poseMatrix = pose.pose();
-                              Matrix3f normalMatrix = pose.normal();
                               try {
-                                 // Keep the translucent shell, brim and both rim layers
-                                 // together in one deferred submission for stable sorting.
-                                 this.invoke3(vertexConsumer, poseMatrix, normalMatrix, floatValue);
-                                 this.invoke4(vertexConsumer, poseMatrix, normalMatrix, floatValue, false);
-                                 this.invoke5(vertexConsumer, poseMatrix, normalMatrix, floatValue);
-                                 this.invoke6(vertexConsumer, poseMatrix, normalMatrix, floatValue);
-                                 this.invoke4(vertexConsumer, poseMatrix, normalMatrix, floatValue, true);
-                                 this.invoke7(vertexConsumer, poseMatrix, normalMatrix, floatValue);
+                                 this.invoke3(vertexConsumer, pose.pose(), pose.normal(), floatValue);
+                                 this.invoke4(vertexConsumer, pose.pose(), pose.normal(), floatValue, false);
+                                 this.invoke5(vertexConsumer, pose.pose(), pose.normal(), floatValue);
+                              } catch (RuntimeException | LinkageError error) {
+                                 fun.enoughvisuals.systems.modules.modules.visual.ChinaHat
+                                       .disableAfterRenderFailure(error);
+                              }
+                           });
+
+                        // Pass 2: a separate additive corona. It is depth-tested
+                        // against the scene but cannot write depth over the shell.
+                        vertexConsumerProvider.submitCustomGeometry(matrixStack, ChinaHatRenderLayer.getRENDER_LAYER_2(),
+                           (pose, vertexConsumer) -> {
+                              try {
+                                 this.invoke6(vertexConsumer, pose.pose(), pose.normal(), floatValue);
+                                 this.invoke4(vertexConsumer, pose.pose(), pose.normal(), floatValue, true);
+                                 this.invoke7(vertexConsumer, pose.pose(), pose.normal(), floatValue);
                               } catch (RuntimeException | LinkageError error) {
                                  fun.enoughvisuals.systems.modules.modules.visual.ChinaHat
                                        .disableAfterRenderFailure(error);
