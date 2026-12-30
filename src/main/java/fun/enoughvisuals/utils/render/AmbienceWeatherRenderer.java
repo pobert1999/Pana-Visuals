@@ -73,7 +73,7 @@ public final class AmbienceWeatherRenderer {
         final float rx = right.x, ry = right.y, rz = right.z;
         final float ux = up.x, uy = up.y, uz = up.z;
         final float fx = forward.x, fy = forward.y, fz = forward.z;
-        final float frameTime = (float) time;
+        final float frameTime = (float) (time / 20.0); // level time is measured in ticks; particle motion uses seconds.
         final int finalRainCount = rainCount;
         final int finalSnowCount = snowCount;
 
