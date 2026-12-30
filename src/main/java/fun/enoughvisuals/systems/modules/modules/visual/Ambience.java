@@ -86,8 +86,19 @@ public class Ambience extends Module {
         return enabled && (rainEnabled || snowEnabled);
     }
 
+    /**
+     * The old Minecraft precipitation system must be disabled while the custom
+     * renderer owns weather, but left untouched when Ambience is off.
+     */
+    static Biome.Precipitation vanillaPrecipitationFor(
+            boolean moduleEnabled, boolean rainEnabled, boolean snowEnabled) {
+        return usesCustomWeather(moduleEnabled, rainEnabled, snowEnabled)
+                ? Biome.Precipitation.NONE
+                : precipitationFor(rainEnabled, snowEnabled);
+    }
+
     public Biome.Precipitation precipitationType() {
-        return shouldWeather() ? Biome.Precipitation.NONE : precipitationFor(rain.get(), snow.get());
+        return vanillaPrecipitationFor(isEnabled(), rain.get(), snow.get());
     }
 
     public float weatherDensity() {
