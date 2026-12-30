@@ -993,9 +993,16 @@ public class MenuScreen extends Screen {
             return true;
         }
         if (!canInteract()) return true;
-        char chr = Character.isBmpCodePoint(codePoint) ? (char) codePoint : Character.highSurrogate(codePoint);
-        if (activeTool != null && toolPage.charTyped(chr)) return true;
-        if (focusedCard != null && focusedCard.charTyped(chr)) return true;
+        if (activeTool != null) {
+            if (Character.isBmpCodePoint(codePoint)) {
+                if (toolPage.charTyped((char) codePoint)) return true;
+            } else if (Character.isValidCodePoint(codePoint)
+                    && toolPage.charTyped(Character.highSurrogate(codePoint))) {
+                toolPage.charTyped(Character.lowSurrogate(codePoint));
+                return true;
+            }
+        }
+        if (focusedCard != null && focusedCard.charTyped(codePoint)) return true;
         return super.charTyped(event);
     }
 
