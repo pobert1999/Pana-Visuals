@@ -12,8 +12,8 @@ public final class AtmosphereFogRange {
 
     public static Range constrain(float vanillaStart, float vanillaEnd,
                                   float density, float softness) {
-        float safeEnd = Float.isFinite(vanillaEnd) ? Math.max(1.0f, vanillaEnd) : 1.0f;
-        float safeStart = Float.isFinite(vanillaStart) ? Math.max(0.0f, vanillaStart) : 0.0f;
+        float safeEnd = !Float.isNaN(vanillaEnd) && vanillaEnd >= 1.0f ? vanillaEnd : 1.0f;
+        float safeStart = !Float.isNaN(vanillaStart) ? Math.max(0.0f, vanillaStart) : 0.0f;
         safeStart = Math.min(safeStart, safeEnd - 1.0f);
 
         float safeDensity = clamp(density, 0.05f, 0.8f);
