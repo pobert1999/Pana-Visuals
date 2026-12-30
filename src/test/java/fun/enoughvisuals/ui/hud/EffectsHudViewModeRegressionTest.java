@@ -33,6 +33,8 @@ final class EffectsHudViewModeRegressionTest {
         assertTrue(source.contains("drawTimer(ctx, timer, line.time()"));
         assertTrue(source.contains("drawRounderPanel(ctx, x, y, w, h, 23f * u, alpha)"));
         assertTrue(source.contains("RenderUtil.drawRoundedOutline(ctx, cardX"));
+        assertTrue(source.contains("viewMode.is(\"cards\") ? 80f : FIGMA_BASE_HEIGHT"));
+        assertTrue(source.contains("cards ? 48f : 59f"));
     }
 
     @Test

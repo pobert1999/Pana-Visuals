@@ -91,7 +91,8 @@ public final class EffectsHud extends HudElement {
         float targetH = collapsedH;
         if (hasRows) {
             HudListAnimator.Row last = animatedRows.get(animatedRows.size() - 1);
-            targetH = FIGMA_BASE_HEIGHT * u + last.position();
+            float baseHeight = viewMode.is("cards") ? 80f : FIGMA_BASE_HEIGHT;
+            targetH = baseHeight * u + last.position();
         }
 
         float viewportHeight = HudElement.hudScreenHeight();
@@ -118,7 +119,7 @@ public final class EffectsHud extends HudElement {
         // Panel remains the original single-surface layout. Cards keeps a compact
         // header and gives each effect its own low-cost rounded surface.
         if (cards) {
-            HudDesign.drawRounderPanel(ctx, x, y, w, 42f * u, 14f * u, alpha);
+            HudDesign.drawRounderPanel(ctx, x, y, w, 40f * u, 14f * u, alpha);
         } else {
             HudDesign.drawRounderPanel(ctx, x, y, w, h, 23f * u, alpha);
         }
@@ -132,7 +133,7 @@ public final class EffectsHud extends HudElement {
                     16f * u, RenderUtil.withAlpha(HudDesign.TEXT, alpha), FontWeight.MEDIUM);
 
             List<HudListAnimator.Row> animatedRows = rows.rows();
-            float bodyStart = y + 59f * u;
+            float bodyStart = y + (cards ? 48f : 59f) * u;
             if (cards) {
                 renderCardRows(ctx, x, y, w, h, u, alpha, bodyStart, animatedRows);
             } else {
