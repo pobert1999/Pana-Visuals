@@ -31,8 +31,8 @@ public class RangeSetting extends Setting<RangeSetting.Range> {
         double lo = Math.max(min, Math.min(max, low));
         double hi = Math.max(min, Math.min(max, high));
         if (step > 0) {
-            lo = Math.round(lo / step) * step;
-            hi = Math.round(hi / step) * step;
+            lo = min + Math.round((lo - min) / step) * step;
+            hi = min + Math.round((hi - min) / step) * step;
             lo = Math.max(min, Math.min(max, lo));
             hi = Math.max(min, Math.min(max, hi));
         }
