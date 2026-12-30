@@ -16,7 +16,7 @@ final class AnimationsIntegrationRegressionTest {
                 "src/main/java/fun/enoughvisuals/mixins/minecraft/client/gui/screen/ChatScreenMixin.java"));
 
         assertTrue(module.contains("chatInputAnimation"));
-        assertTrue(module.contains("chatOpenProgress(true)"));
+        assertTrue(module.contains("float chatOpenProgress(boolean focused)"));
         assertTrue(chat.contains("animations.chatOpenProgress(true)"));
         assertTrue(chat.contains("input.setAlpha(enough$chatInputOriginalAlpha * progress)"));
         assertTrue(chat.contains("input.setY(enough$chatInputOriginalY + Math.round(remaining * 13.0f))"));
