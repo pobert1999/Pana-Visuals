@@ -26,7 +26,6 @@ import java.util.List;
 public final class ShaderHandsRenderer {
     private static final Identifier GLOW_TEXTURE =
             Identifier.fromNamespaceAndPath("enough", "textures/particles/glow.png");
-    private static long frame;
 
     private ShaderHandsRenderer() {
     }
@@ -61,10 +60,10 @@ public final class ShaderHandsRenderer {
         Vector3f forward = new Vector3f(0, 0, -1).rotate(rotation);
         Vector3f right = new Vector3f(1, 0, 0).rotate(rotation);
         Vector3f up = new Vector3f(0, 1, 0).rotate(rotation);
-        frame++;
-
-        List<GlowVertex> glow = new ArrayList<>(96);
-        List<ColorVertex> glass = new ArrayList<>(48);
+        // Stars is the largest mode: 22 particles per hand, four vertices each.
+        List<GlowVertex> glow = new ArrayList<>(176);
+        // Glass: one quad plus four border quads per hand.
+        List<ColorVertex> glass = new ArrayList<>(40);
         float animation = (float) (System.nanoTime() / 1_000_000_000.0);
         int color = module.color.get();
         int alpha = Math.round(230.0f * (module.isWebMode()
@@ -105,14 +104,13 @@ public final class ShaderHandsRenderer {
         PoseStack poseStack = context.poseStack();
         SubmitNodeCollector collector = context.submitNodeCollector();
         if (!glass.isEmpty()) {
-            List<ColorVertex> submitted = List.copyOf(glass);
+            // These per-frame lists are no longer mutated after submission.
             collector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(),
-                    (pose, buffer) -> emitColors(pose.pose(), buffer, submitted));
+                    (pose, buffer) -> emitColors(pose.pose(), buffer, glass));
         }
         if (!glow.isEmpty()) {
-            List<GlowVertex> submitted = List.copyOf(glow);
             collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(GLOW_TEXTURE),
-                    (pose, buffer) -> emitGlow(pose.pose(), buffer, submitted));
+                    (pose, buffer) -> emitGlow(pose.pose(), buffer, glow));
         }
     }
 
@@ -132,15 +130,16 @@ public final class ShaderHandsRenderer {
 
         int border = Math.round(255.0f * Mth.clamp(glowStrength, .1f, 1.0f));
         int edge = (border << 24) | 0x00A8E8FF;
-        addLineQuad(out,p0,p1,.008f,edge);
-        addLineQuad(out,p1,p2,.008f,edge);
-        addLineQuad(out,p2,p3,.008f,edge);
-        addLineQuad(out,p3,p0,.008f,edge);
+        Vector3f normal = new Vector3f(right).cross(up).normalize();
+        addLineQuad(out,p0,p1,normal,.008f,edge);
+        addLineQuad(out,p1,p2,normal,.008f,edge);
+        addLineQuad(out,p2,p3,normal,.008f,edge);
+        addLineQuad(out,p3,p0,normal,.008f,edge);
     }
 
     private static void addLineQuad(List<ColorVertex> out, Vector3f a, Vector3f b,
-                                    float width, int color) {
-        Vector3f side = new Vector3f(b).sub(a).cross(0,0,1).normalize().mul(width);
+                                    Vector3f normal, float width, int color) {
+        Vector3f side = new Vector3f(b).sub(a).cross(normal).normalize().mul(width);
         quad(out,new Vector3f(a).sub(side),new Vector3f(b).sub(side),
                 new Vector3f(b).add(side),new Vector3f(a).add(side),color);
     }
@@ -156,11 +155,13 @@ public final class ShaderHandsRenderer {
             float orbit = r * (.58f + .42f * (float) Math.sin(phase * .7f + i * 1.37f));
             float x = (float) Math.cos(angle) * orbit;
             float y = (float) Math.sin(angle * 1.19f) * orbit;
-            Vector3f p = point(center, right, up, x, y);
+            float px = center.x + right.x * x + up.x * y;
+            float py = center.y + right.y * x + up.y * y;
+            float pz = center.z + right.z * x + up.z * y;
             float size = .025f + .035f * (0.5f + .5f * (float) Math.sin(phase + i));
             int a = Mth.clamp(Math.round(alpha * (.5f + .5f * (float) Math.sin(phase * 1.4f + i))), 8, 255);
             int rC=(color>>16)&255, gC=(color>>8)&255, bC=color&255;
-            billboard(out,p,right,up,size,rC,gC,bC,a);
+            billboard(out,px,py,pz,right,up,size,rC,gC,bC,a);
         }
     }
 
@@ -168,17 +169,16 @@ public final class ShaderHandsRenderer {
         return new Vector3f(center).add(new Vector3f(right).mul(x)).add(new Vector3f(up).mul(y));
     }
 
-    private static void billboard(List<GlowVertex> out, Vector3f center,
+    private static void billboard(List<GlowVertex> out,
+                                  float cx, float cy, float cz,
                                   Vector3f right, Vector3f up, float size,
                                   int r, int g, int b, int a) {
-        Vector3f p0 = point(center,right,up,-size,-size);
-        Vector3f p1 = point(center,right,up,size,-size);
-        Vector3f p2 = point(center,right,up,size,size);
-        Vector3f p3 = point(center,right,up,-size,size);
-        out.add(new GlowVertex(p0.x,p0.y,p0.z,0,1,r,g,b,a));
-        out.add(new GlowVertex(p1.x,p1.y,p1.z,1,1,r,g,b,a));
-        out.add(new GlowVertex(p2.x,p2.y,p2.z,1,0,r,g,b,a));
-        out.add(new GlowVertex(p3.x,p3.y,p3.z,0,0,r,g,b,a));
+        float rx = right.x * size, ry = right.y * size, rz = right.z * size;
+        float ux = up.x * size, uy = up.y * size, uz = up.z * size;
+        out.add(new GlowVertex(cx - rx - ux, cy - ry - uy, cz - rz - uz, 0, 1, r, g, b, a));
+        out.add(new GlowVertex(cx + rx - ux, cy + ry - uy, cz + rz - uz, 1, 1, r, g, b, a));
+        out.add(new GlowVertex(cx + rx + ux, cy + ry + uy, cz + rz + uz, 1, 0, r, g, b, a));
+        out.add(new GlowVertex(cx - rx + ux, cy - ry + uy, cz - rz + uz, 0, 0, r, g, b, a));
     }
 
     private static void quad(List<ColorVertex> out, Vector3f p0, Vector3f p1,
@@ -202,7 +202,7 @@ public final class ShaderHandsRenderer {
     }
 
     public static void reset() {
-        frame = 0L;
+        // Geometry is frame-local; there is no retained render state to clear.
     }
 
     private record GlowVertex(float x,float y,float z,float u,float v,int red,int green,int blue,int alpha) { }
