@@ -53,8 +53,6 @@ final class Minecraft263MixinSafetyTest {
                 "WeatherRenderingMixin targets the removed WeatherEffectRenderer#getPrecipitationAt API");
         assertFalse(entries.contains("minecraft.client.world.ClientWorldPropertiesMixin"),
                 "ClientWorldPropertiesMixin targets the obsolete ClientLevelData#getDayTime API");
-        assertFalse(entries.contains("minecraft.client.render.WeatherRenderingMixin"),
-                "WeatherRenderingMixin targets the obsolete weather renderer hook");
     }
 
 
@@ -92,7 +90,10 @@ final class Minecraft263MixinSafetyTest {
         String source = Files.readString(JAVA_ROOT.resolve(
                 "fun/enoughvisuals/mixins/minecraft/world/WorldCustomWeatherMixin.java"));
         assertTrue(source.contains("instanceof ClientLevel"));
-        assertTrue(count(source, "if (!((Object) this instanceof ClientLevel)) return;") >= 3);
+        long clientOnlyGuards = source.lines()
+                .filter(line -> line.contains("if (!((Object) this instanceof ClientLevel)) return;"))
+                .count();
+        assertTrue(clientOnlyGuards >= 3, "All three weather hooks must ignore integrated-server Level instances");
     }
 
     @Test
