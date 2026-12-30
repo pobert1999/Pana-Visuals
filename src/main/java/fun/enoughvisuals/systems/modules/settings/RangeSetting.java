@@ -28,6 +28,7 @@ public class RangeSetting extends Setting<RangeSetting.Range> {
     @Override
     protected Range validate(Range value) {
         Range defaults = getDefaultValue();
+        if (value == null) return defaults;
         double low = Double.isNaN(value.low) ? defaults.low : value.low;
         double high = Double.isNaN(value.high) ? defaults.high : value.high;
         double lo = Math.max(min, Math.min(max, low));
