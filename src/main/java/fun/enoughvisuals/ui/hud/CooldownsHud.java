@@ -2,6 +2,7 @@ package fun.enoughvisuals.ui.hud;
 
 import fun.enoughvisuals.mixins.accessors.ItemCooldownEntryAccessor;
 import fun.enoughvisuals.mixins.accessors.ItemCooldownManagerAccessor;
+import fun.enoughvisuals.systems.hud.ContextMenu;
 import fun.enoughvisuals.systems.hud.HudDesign;
 import fun.enoughvisuals.systems.hud.HudElement;
 import fun.enoughvisuals.systems.hud.HudListAnimator;
@@ -54,7 +55,8 @@ public final class CooldownsHud extends HudElement {
         float u = s / FIGMA_TO_HUD;
 
         List<CooldownLine> collected = collectCooldowns(client.player.getCooldowns(), delta);
-        if (collected.isEmpty() && client.gui.screen() instanceof ChatScreen) {
+        if (collected.isEmpty() && (client.gui.screen() instanceof ChatScreen
+                || ContextMenu.isEditingElement("cooldowns"))) {
             collected = List.of(
                     preview("preview-pearl", Items.ENDER_PEARL, 0.85f),
                     preview("preview-apple", Items.ENCHANTED_GOLDEN_APPLE, 16.4f),
