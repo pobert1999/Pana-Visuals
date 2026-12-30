@@ -3,7 +3,7 @@ package fun.enoughvisuals.systems.modules.settings;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -14,22 +14,22 @@ final class SelectSettingValidationTest {
     void constructorFiltersDefaultsToAvailableOptions() {
         SelectSetting setting = new SelectSetting(
                 "Targets", "targets", "Allowed targets",
-                new LinkedHashSet<>(Set.of("players", "legacy", "self")),
+                new LinkedHashSet<>(List.of("players", "legacy", "self")),
                 "players", "self", "mobs");
 
-        assertEquals(new LinkedHashSet<>(Set.of("players", "self")), setting.get());
+        assertEquals(new LinkedHashSet<>(List.of("players", "self")), setting.get());
     }
 
     @Test
     void configValuesAreFilteredAndKeepTheirDeclaredOrder() {
         SelectSetting setting = new SelectSetting(
                 "Targets", "targets", "Allowed targets",
-                new LinkedHashSet<>(Set.of("players")),
+                new LinkedHashSet<>(List.of("players")),
                 "players", "self", "mobs");
 
         setting.deserialize("mobs,removed,self,players");
 
-        assertEquals(new LinkedHashSet<>(Set.of("mobs", "self", "players")), setting.get());
+        assertEquals(new LinkedHashSet<>(List.of("mobs", "self", "players")), setting.get());
         assertFalse(setting.get().contains("removed"));
     }
 
@@ -37,20 +37,20 @@ final class SelectSettingValidationTest {
     void nullSelectionRestoresAnEmptyValidSet() {
         SelectSetting setting = new SelectSetting(
                 "Targets", "targets", "Allowed targets",
-                new LinkedHashSet<>(Set.of("players")), "players", "self");
+                new LinkedHashSet<>(List.of("players")), "players", "self");
 
         setting.set(null);
 
-        assertEquals(Set.of(), setting.get());
+        assertEquals(new LinkedHashSet<>(), setting.get());
     }
 
     @Test
     void emptyOptionsCannotRetainDefaultSelections() {
         SelectSetting setting = new SelectSetting(
                 "Targets", "targets", "Allowed targets",
-                new LinkedHashSet<>(Set.of("players")));
+                new LinkedHashSet<>(List.of("players")));
 
-        assertEquals(Set.of(), setting.get());
+        assertEquals(new LinkedHashSet<>(), setting.get());
         assertEquals(0, setting.getOptions().size());
     }
 }
