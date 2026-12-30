@@ -121,10 +121,12 @@ public final class AtmoDawnFog extends Module {
                 fog.color.w
         );
 
-        float end = 150.0f - density * 70.0f;
-        float start = end * (0.48f + softness * 0.34f);
-        fog.renderDistanceStart = Math.max(0.0f, start);
-        fog.renderDistanceEnd = Math.max(fog.renderDistanceStart + 1.0f, end);
+        // Respect dimension-specific fog: Atmosphere may tighten visibility,
+        // but must never extend the vanilla fog end distance (notably in the Nether).
+        AtmosphereFogRange.Range range = AtmosphereFogRange.constrain(
+                fog.renderDistanceStart, fog.renderDistanceEnd, density, softness);
+        fog.renderDistanceStart = range.start();
+        fog.renderDistanceEnd = range.end();
         fog.skyEnd = Math.min(fog.skyEnd, fog.renderDistanceEnd + 24.0f);
         fog.cloudEnd = Math.min(fog.cloudEnd, fog.renderDistanceEnd + 32.0f);
     }
