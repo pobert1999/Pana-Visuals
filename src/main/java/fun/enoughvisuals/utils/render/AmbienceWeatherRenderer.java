@@ -153,10 +153,12 @@ public final class AmbienceWeatherRenderer {
                 x + ax, y + ay, z + az,
                 bx * 0.28f, by * 0.28f, bz * 0.28f,
                 nx, ny, nz, color);
+        // The second bar is rotated by 90 degrees. Reverse its width vector
+        // so both translucent quads keep a front-facing winding.
         emitBillboardBar(out, matrix,
                 x - bx, y - by, z - bz,
                 x + bx, y + by, z + bz,
-                ax * 0.28f, ay * 0.28f, az * 0.28f,
+                -ax * 0.28f, -ay * 0.28f, -az * 0.28f,
                 nx, ny, nz, color);
     }
 
