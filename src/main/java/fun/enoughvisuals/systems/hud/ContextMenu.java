@@ -116,6 +116,7 @@ public class ContextMenu {
         ctx.pose().pushMatrix();
         ctx.pose().scale(hudScale, hudScale);
         float previousScissorScale = HudElement.setActiveScissorScale(hudScale);
+        try {
         ctx.pose().translate(panelX + panelW * 0.5f, panelY + panelH * 0.5f);
         ctx.pose().scale(scale, scale);
         ctx.pose().translate(-(panelX + panelW * 0.5f), -(panelY + panelH * 0.5f));
@@ -136,14 +137,19 @@ public class ContextMenu {
         }
 
         StencilUtil.enableScissor(panelX, contentY, panelW, contentH);
-        if (view == View.ADD) renderAddContent(ctx, hudMx, hudMy, alpha);
-        else if (view == View.SETTINGS) renderSettingsContent(ctx, hudMx, hudMy, alpha, speed);
-        StencilUtil.disableScissor();
+        try {
+            if (view == View.ADD) renderAddContent(ctx, hudMx, hudMy, alpha);
+            else if (view == View.SETTINGS) renderSettingsContent(ctx, hudMx, hudMy, alpha, speed);
+        } finally {
+            StencilUtil.disableScissor();
+        }
 
         if (view == View.SETTINGS) renderFooter(ctx, hudMx, hudMy, alpha);
 
-        HudElement.setActiveScissorScale(previousScissorScale);
-        ctx.pose().popMatrix();
+        } finally {
+            HudElement.setActiveScissorScale(previousScissorScale);
+            ctx.pose().popMatrix();
+        }
     }
 
     public static boolean mouseClicked(float mx, float my, int button) {
