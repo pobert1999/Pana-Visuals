@@ -32,7 +32,11 @@ public class WorldCustomWeatherMixin {
             }
         }
         Ambience ambience = Ambience.INSTANCE;
-        if (ambience != null && ambience.shouldWeather()) cir.setReturnValue(1.0f);
+        if (ambience != null && ambience.shouldWeather()) {
+            // Keep a subtle atmospheric response for custom snowfall without
+            // asking Minecraft to spawn its own vanilla particle field.
+            cir.setReturnValue(ambience.shouldSnow() ? 0.22f : 0.82f);
+        }
     }
 
     @Inject(method = "getThunderLevel", at = @At("HEAD"), cancellable = true)
@@ -70,11 +74,9 @@ public class WorldCustomWeatherMixin {
             return;
         }
         Ambience ambience = Ambience.INSTANCE;
-        if (ambience == null || !ambience.shouldWeather()) return;
-        if (ambience.shouldSnow()) {
-            cir.setReturnValue(Biome.Precipitation.SNOW);
-        } else if (ambience.rain.get()) {
-            cir.setReturnValue(Biome.Precipitation.RAIN);
+        if (ambience != null && ambience.shouldWeather()) {
+            // Native rain/snow particles are replaced by AmbienceWeatherRenderer.
+            cir.setReturnValue(Biome.Precipitation.NONE);
         }
     }
 }
