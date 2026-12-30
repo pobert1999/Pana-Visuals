@@ -24,7 +24,7 @@ public final class Optimization extends Module {
     public final BooleanSetting minecraftSettings = add(new BooleanSetting(
             "Настройки Minecraft", "minecraft_settings", "Применяет быстрые встроенные настройки графики", true));
     public final SliderSetting chunkDistance = add(new SliderSetting(
-            "Прогрузка чанков", "chunk_distance", "Дальность прорисовки при активной оптимизации",
+            "Прогрузка чанков", "chunk_distance", "Верхняя граница дальности чанков; не повышает значение, выставленное игроком",
             8, 2, 32, 1, " чанков"));
     public final BooleanSetting fastGraphics = add(new BooleanSetting(
             "Быстрая графика", "fast_graphics", "Отключает AO и включает быстрый режим графики", false));
@@ -215,7 +215,10 @@ public final class Optimization extends Module {
                 mc.options.graphicsPreset().set(GraphicsPreset.FAST);
             }
 
-            int viewDistance = chunkDistance.get().intValue();
+            int baselineViewDistance = originalViewDistance != null
+                    ? originalViewDistance
+                    : mc.options.renderDistance().get();
+            int viewDistance = Math.min(baselineViewDistance, chunkDistance.get().intValue());
             if (mc.options.renderDistance().get() != viewDistance) {
                 mc.options.renderDistance().set(viewDistance);
             }
