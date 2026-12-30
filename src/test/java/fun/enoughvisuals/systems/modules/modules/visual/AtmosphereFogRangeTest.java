@@ -29,6 +29,15 @@ final class AtmosphereFogRangeTest {
     }
 
     @Test
+    void unboundedVanillaFogEndUsesTheAtmosphereCapInsteadOfCollapsing() {
+        var range = AtmosphereFogRange.constrain(
+                100f, Float.POSITIVE_INFINITY, 0.05f, 0.6f);
+
+        assertEquals(146.5f, range.end(), 0.0001f);
+        assertTrue(range.start() < range.end());
+    }
+
+    @Test
     void malformedFogInputsProduceAFiniteOrderedRange() {
         var range = AtmosphereFogRange.constrain(Float.NaN, Float.NaN, Float.NaN, Float.POSITIVE_INFINITY);
 
