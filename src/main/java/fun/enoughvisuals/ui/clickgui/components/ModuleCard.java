@@ -1095,9 +1095,13 @@ public final class ModuleCard {
         return false;
     }
 
+    static boolean isEditFinishKey(int key) {
+        return key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_RETURN;
+    }
+
     public boolean keyPressed(int key) {
         if (editingString != null) {
-            if (key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_RETURN || key == InputConstants.KEY_RETURN) {
+            if (isEditFinishKey(key)) {
                 editingString = null;
                 return true;
             }
@@ -1112,7 +1116,7 @@ public final class ModuleCard {
             return true;
         }
         if (editingChoice != null) {
-            if (key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_RETURN || key == InputConstants.KEY_RETURN) {
+            if (isEditFinishKey(key)) {
                 editingChoice = null;
                 return true;
             }
