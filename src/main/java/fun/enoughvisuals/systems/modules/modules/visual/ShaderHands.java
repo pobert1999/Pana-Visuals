@@ -52,9 +52,9 @@ public class ShaderHands extends Module {
     ));
 
     public final SliderSetting glowStrength = add(new SliderSetting(
-            "Сила обводки",
+            "Интенсивность",
             "glow_strength",
-            "Яркость внешней обводки",
+            "Сила частиц и свечения; для Glass также регулирует яркость рамки.",
             0.8,
             0.1,
             1.0,
@@ -106,7 +106,7 @@ public class ShaderHands extends Module {
         INSTANCE = this;
         glassBlur.visibleWhen(() -> false);
         glassZoom.visibleWhen(this::isGlassMode);
-        glowStrength.visibleWhen(this::isGlassMode);
+        glowStrength.visibleWhen(() -> !isWebMode());
         itemColor.visibleWhen(() -> false);
         glassColor.visibleWhen(this::isGlassMode);
         webOpacity.visibleWhen(this::isWebMode);
