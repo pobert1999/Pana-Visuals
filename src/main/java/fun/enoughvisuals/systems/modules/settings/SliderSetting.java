@@ -8,6 +8,7 @@ public class SliderSetting extends Setting<Double> {
     private final double min;
     private final double max;
     private final double step;
+    private final int displayDecimals;
     private final String suffix;
 
     public SliderSetting(String name, String id, String description,
@@ -16,6 +17,7 @@ public class SliderSetting extends Setting<Double> {
         this.min = min;
         this.max = max;
         this.step = step;
+        this.displayDecimals = decimalPlacesForStep(step);
         this.suffix = suffix;
     }
 
@@ -54,8 +56,7 @@ public class SliderSetting extends Setting<Double> {
     }
 
     public String getDisplayValue() {
-        int decimals = decimalPlacesForStep(step);
-        return String.format(Locale.ROOT, "%." + decimals + "f%s", get(), suffix);
+        return String.format(Locale.ROOT, "%." + displayDecimals + "f%s", get(), suffix);
     }
 
     public static int decimalPlacesForStep(double step) {
@@ -64,6 +65,7 @@ public class SliderSetting extends Setting<Double> {
         return Math.max(0, Math.min(6, decimals));
     }
 
+    public int getDisplayDecimals() { return displayDecimals; }
     public double getMin() { return min; }
     public double getMax() { return max; }
     public double getStep() { return step; }
