@@ -10,25 +10,21 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /**
  * Deferred-GUI material renderer for Minecraft 26.3.
  *
- * <p>These are real layered glass/chrome/pearl surfaces, not framebuffer blur.
- * True backdrop refraction requires a render-graph pass and is intentionally
- * not claimed or emulated with unsafe immediate OpenGL.</p>
+ * <p>Renders translucent glass, pearl and liquid-metal layers only. No
+ * framebuffer blur or backdrop-blur pass is requested by this renderer.</p>
  */
 public final class GlassUtil {
-    public static float BLUR_OFFSET = 1.0f;
-    public static int CHAIN_LENGTH = 2;
+    /** Legacy compatibility field; no blur renderer reads this value. */
+    @Deprecated public static float BLUR_OFFSET = 0f;
+    public static int CHAIN_LENGTH = 0;
 
     private GlassUtil() {
     }
 
-    /** Requests the one native backdrop-blur stage allowed for this GUI frame. */
+    /** Compatibility stub: backdrop blur has been removed. */
+    @Deprecated
     public static void requestBackdropBlur(GuiGraphicsExtractor context) {
-        if (context == null || CustomTheme.blurDisabled()) return;
-        try {
-            context.blurBeforeThisStratum();
-        } catch (IllegalStateException alreadyRequested) {
-            // Another screen/mod already requested the single blur stage this frame.
-        }
+        // Intentionally empty. Never request a global blur stratum.
     }
 
     public static boolean isReady() {
@@ -55,14 +51,11 @@ public final class GlassUtil {
         drawGlassPanel(context, x, y, width, height, radius, 0xFF121820, 0f, blurAlpha);
     }
 
-    public static void drawScreenBackgroundBlur(GuiGraphicsExtractor context, float width, float height) {
+    public static void drawScreenBackground(GuiGraphicsExtractor context, float width, float height) {
         if (context == null || width <= 0f || height <= 0f) return;
 
-        // ClickGUI uses the same selected wallpaper as the main menu. Do not
-        // request Minecraft's one global blur stratum here: that blurs the
-        // entire scene (and everything behind every hovered control), which is
-        // not a local Liquid Glass surface and is especially expensive on 8 GB
-        // systems. The translucent panels below provide the glass treatment.
+        // Use the selected wallpaper directly. Translucent panels provide the
+        // glass treatment without any blurred framebuffer or backdrop pass.
         Minecraft client = Minecraft.getInstance();
         if (client != null) {
             MenuBackgroundManager.initialize(client);
@@ -79,9 +72,9 @@ public final class GlassUtil {
 
     public static void drawGlassPanel(GuiGraphicsExtractor context, float x, float y,
                                       float width, float height, float radius,
-                                      int tintColor, float tintAlpha, float blurAlpha) {
+                                      int tintColor, float tintAlpha, float surfaceStrength) {
         drawLiquidGlassPanel(context, x, y, width, height, radius,
-                tintColor & 0x00FFFFFF, tintAlpha, blurAlpha, 0.42f);
+                tintColor & 0x00FFFFFF, tintAlpha, surfaceStrength, 0.42f);
     }
 
     /**
@@ -91,7 +84,7 @@ public final class GlassUtil {
     public static void drawLiquidGlassPanel(GuiGraphicsExtractor context, float x, float y,
                                             float width, float height, float radius,
                                             int tintColor, float tintAlpha,
-                                            float blurAlpha, float rimAlpha) {
+                                            float surfaceStrength, float rimAlpha) {
         if (context == null || width <= 0f || height <= 0f) return;
 
         float transparency = CustomTheme.glassTransparency();
@@ -99,12 +92,12 @@ public final class GlassUtil {
         float iridescence = CustomTheme.glassIridescence();
         float metal = CustomTheme.liquidMetal();
         float requestedTint = clamp01(tintAlpha);
-        float requestedBlur = clamp01(blurAlpha);
+        float requestedSurfaceStrength = clamp01(surfaceStrength);
         // glassTransparency is a transparency control, not an opacity control:
         // higher values must reveal more of the selected wallpaper behind glass.
         float surfaceOpacity = 0.16f + (1.0f - transparency) * 0.44f;
         float surfaceAlpha = clamp01(Math.max(requestedTint * surfaceOpacity,
-                requestedBlur * 0.16f));
+                requestedSurfaceStrength * 0.16f));
         float r = clampRadius(radius, width, height);
         float inset = Math.min(1.6f, Math.max(0.55f, r * 0.12f));
 
@@ -206,16 +199,16 @@ public final class GlassUtil {
     public static void drawGlassRingSector(GuiGraphicsExtractor context, float centerX, float centerY,
                                            float innerRadius, float outerRadius,
                                            float startDegrees, float endDegrees,
-                                           int tintColor, float tintAlpha, float blurAlpha) {
+                                           int tintColor, float tintAlpha, float surfaceStrength) {
         float alpha = Math.max(Math.max(0f, Math.min(1f, tintAlpha)),
-                Math.max(0f, Math.min(1f, blurAlpha)) * 0.32f);
+                Math.max(0f, Math.min(1f, surfaceStrength)) * 0.32f);
         if (alpha <= 0.001f) return;
         GuiRenderUtil26.drawRingSector(context, centerX, centerY, innerRadius, outerRadius,
                 startDegrees, endDegrees, RenderUtil.withAlpha(tintColor | 0xFF000000, alpha));
     }
 
     public static void drawGlassCircle(GuiGraphicsExtractor context, float centerX, float centerY,
-                                       float radius, int tintColor, float tintAlpha, float blurAlpha) {
+                                       float radius, int tintColor, float tintAlpha, float surfaceStrength) {
         float alpha = Math.max(Math.max(0f, Math.min(1f, tintAlpha)),
                 Math.max(0f, Math.min(1f, blurAlpha)) * 0.32f);
         if (alpha <= 0.001f) return;
