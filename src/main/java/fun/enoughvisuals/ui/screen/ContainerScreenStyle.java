@@ -215,6 +215,17 @@ public final class ContainerScreenStyle {
         }
     }
 
+    static int centeredHintX(int screenWidth, int panelX, int panelWidth, int textWidth) {
+        int maxX = Math.max(0, screenWidth - Math.max(0, textWidth));
+        int centered = panelX + (panelWidth - textWidth) / 2;
+        return Math.max(0, Math.min(maxX, centered));
+    }
+
+    static int boundedHintY(int screenHeight, int panelY, int panelHeight, int textHeight) {
+        int maxY = Math.max(0, screenHeight - Math.max(0, textHeight) - 2);
+        return Math.max(0, Math.min(maxY, panelY + panelHeight + 4));
+    }
+
     private static float appearance(AbstractContainerScreen<?> screen) {
         if (!CustomTheme.screenAnimationsEnabled()) return 1f;
         if (screen != null && screen != lastScreen) {
