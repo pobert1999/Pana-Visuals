@@ -1386,5 +1386,9 @@
   "modules.shader_player.name": "Shader Player",
   "modules.shader_player.description": "Шейдерное свечение и дым вокруг игроков",
   "ui.hud.element_opacity": "Прозрачность элемента",
-  "ui.hud.element_opacity.description": "Прозрачность всего элемента HUD"
+  "ui.hud.element_opacity.description": "Прозрачность всего элемента HUD",
+  "settings.effects.view_mode.name": "Стиль отображения",
+  "settings.effects.view_mode.description": "Выберите между единой панелью и отдельными карточками эффектов",
+  "settings.effects.view_mode.values.panel": "Панель",
+  "settings.effects.view_mode.values.cards": "Карточки"
 }

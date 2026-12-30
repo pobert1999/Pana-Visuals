@@ -1381,5 +1381,9 @@
   "settings.shader_player.primary.name": "Main color",
   "settings.shader_player.secondary.name": "Second color",
   "ui.hud.element_opacity": "Element opacity",
-  "ui.hud.element_opacity.description": "Opacity of the entire HUD element"
+  "ui.hud.element_opacity.description": "Opacity of the entire HUD element",
+  "settings.effects.view_mode.name": "Display style",
+  "settings.effects.view_mode.description": "Choose a single panel or separate effect cards",
+  "settings.effects.view_mode.values.panel": "Panel",
+  "settings.effects.view_mode.values.cards": "Cards"
 }
