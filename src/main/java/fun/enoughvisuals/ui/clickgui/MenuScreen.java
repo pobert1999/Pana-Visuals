@@ -725,6 +725,10 @@ public class MenuScreen extends Screen {
         return picker != null && picker.getSetting() == setting && !picker.isClosing();
     }
 
+    public boolean isFocusedCard(ModuleCard card) {
+        return card != null && focusedCard == card;
+    }
+
     public void setFocusedCard(ModuleCard card) {
         if (focusedCard != null && focusedCard != card) focusedCard.clearFocus();
         focusedCard = card;
