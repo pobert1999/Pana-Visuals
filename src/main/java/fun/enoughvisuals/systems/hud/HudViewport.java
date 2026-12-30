@@ -32,6 +32,23 @@ public final class HudViewport {
     }
 
     /**
+     * Reduces a requested uniform scale only when content cannot fit inside a
+     * viewport. The returned scale never exceeds the user's requested scale.
+     */
+    public static float fitScale(float requestedScale, float contentSize,
+                                 float viewportSize, float inset) {
+        if (!Float.isFinite(viewportSize) || viewportSize <= 0f) return 0f;
+
+        float safeScale = Float.isFinite(requestedScale) ? Math.max(0f, requestedScale) : 0f;
+        float safeContentSize = Float.isFinite(contentSize) ? Math.max(0f, contentSize) : 0f;
+        if (safeContentSize <= 0.001f) return safeScale;
+
+        float safeInset = Math.max(0f, Float.isFinite(inset) ? inset : 0f);
+        float available = Math.max(0f, viewportSize - safeInset * 2f);
+        return Math.min(safeScale, available / safeContentSize);
+    }
+
+    /**
      * Keeps a HUD element inside a viewport with a logical-pixel inset.
      * Oversized elements are anchored to the leading edge because no valid
      * trailing-edge position exists until the element is reduced in size.
