@@ -19,6 +19,7 @@ public final class HUD extends Module {
     public final BooleanSetting targetHud = addElementSetting("Таргет HUD", "targethud", true);
     public final BooleanSetting effects = addElementSetting("Эффекты", "effects", false);
     public final BooleanSetting binds = addElementSetting("Бинды", "binds", false);
+    public final BooleanSetting activeModules = addElementSetting("Активные модули", "active_modules", false);
     public final BooleanSetting cooldowns = addElementSetting("Кулдауны", "cooldowns", true);
     public final BooleanSetting player = addElementSetting("Плеер", "player", false);
     public final BooleanSetting notifications = addElementSetting("Уведомления", "notifications", true);
@@ -75,6 +76,7 @@ public final class HUD extends Module {
             removeIfActive("targethud");
             removeIfActive("effects");
             removeIfActive("binds");
+            removeIfActive("active_modules");
             removeIfActive("cooldowns");
             removeIfActive("player");
             removeIfActive("notifications");
@@ -100,6 +102,7 @@ public final class HUD extends Module {
         syncManualDeletion(targetHud, "targethud");
         syncManualDeletion(effects, "effects");
         syncManualDeletion(binds, "binds");
+        syncManualDeletion(activeModules, "active_modules");
         syncManualDeletion(cooldowns, "cooldowns");
         syncManualDeletion(player, "player");
         syncManualDeletion(notifications, "notifications");
@@ -114,6 +117,7 @@ public final class HUD extends Module {
         setElementEnabled("targethud", targetHud.get());
         setElementEnabled("effects", effects.get());
         setElementEnabled("binds", binds.get());
+        setElementEnabled("active_modules", activeModules.get());
         setElementEnabled("cooldowns", cooldowns.get());
         setElementEnabled("player", player.get());
         setElementEnabled("notifications", notifications.get());
@@ -156,11 +160,13 @@ public final class HUD extends Module {
             case "targethud", "cooldowns" -> screenW * 0.5f - 74f;
             case "custom_hotbar" -> screenW * 0.5f - HotbarHud.BASE_WIDTH * 0.5f;
             case "notifications", "inventory" -> screenW - 190f;
+            case "active_modules" -> screenW - 180f;
             case "vitals" -> 8f;
             default -> 8f;
         };
         float y = switch (id) {
             case "binds" -> 48f;
+            case "active_modules" -> 54f;
             case "effects" -> 128f;
             case "targethud" -> screenH * 0.5f + 54f;
             case "cooldowns" -> screenH - 52f;

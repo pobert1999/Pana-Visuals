@@ -14,6 +14,7 @@ import fun.enoughvisuals.systems.events.EventFeedService;
 import fun.enoughvisuals.ui.gate.GateScreen;
 import fun.enoughvisuals.ui.mainmenu.WindowTitleAnimator;
 import fun.enoughvisuals.ui.hud.BindsHud;
+import fun.enoughvisuals.ui.hud.ActiveModulesHud;
 import fun.enoughvisuals.ui.hud.CooldownsHud;
 import fun.enoughvisuals.ui.hud.EffectsHud;
 import fun.enoughvisuals.ui.hud.TargetHud;
@@ -296,6 +297,7 @@ public final class EnoughCore {
         dad.register("effects", "Эффекты", null, EffectsHud::new);
 
         dad.register("binds", "Бинды", null, BindsHud::new);
+        dad.register("active_modules", "Активные модули", null, ActiveModulesHud::new);
 
         dad.register("cooldowns", "Кулдауны", null, CooldownsHud::new);
         dad.register("player", "Плеер", null, PlayerHud::new);
