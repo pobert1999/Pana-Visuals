@@ -340,6 +340,19 @@ public final class CustomFontRenderer {
         }
     }
 
+    private static MsdfAtlas getUsableAtlas(FontWeight weight) {
+        MsdfAtlas atlas = getAtlas(weight);
+        return atlas != null && ensurePipelineReady(atlas) ? atlas : null;
+    }
+
+    static float fallbackTextWidth(FontWeight weight, float vanillaWidth, float size) {
+        return isIconAtlas(safeWeight(weight)) ? 0.0f : vanillaWidth * (size / 9.0f);
+    }
+
+    static float fallbackTextHeight(FontWeight weight, float size) {
+        return isIconAtlas(safeWeight(weight)) ? 0.0f : size;
+    }
+
     public static void drawText(GuiGraphicsExtractor ctx, String text, float x, float y,
                                 float size, int color, FontWeight weight) {
         drawTextInternal(ctx, text, x, y, size, color, safeWeight(weight), false);
@@ -352,17 +365,11 @@ public final class CustomFontRenderer {
         String value = prepare(text);
         if (value.isEmpty()) return;
 
-        MsdfAtlas atlas = getAtlas(weight);
+        FontWeight safe = safeWeight(weight);
+        MsdfAtlas atlas = getUsableAtlas(safe);
         if (atlas == null) {
-            if (!isIconAtlas(weight)) {
-                drawVanillaFallback(ctx, value, x, y, size, color, shadow);
-            }
-            return;
-        }
-        if (!ensurePipelineReady(atlas)) {
-            // Unicode private-use icon glyphs have no vanilla fallback. Drawing
-            // them through the default font creates tofu squares and pixel noise.
-            if (!atlas.iconAtlas) {
+            // Private-use icon glyphs have no vanilla equivalent; do not emit tofu.
+            if (!isIconAtlas(safe)) {
                 drawVanillaFallback(ctx, value, x, y, size, color, shadow);
             }
             return;
@@ -551,9 +558,12 @@ public final class CustomFontRenderer {
         String value = prepare(text);
         if (value.isEmpty() || size <= 0.0f) return 0.0f;
 
-        MsdfAtlas atlas = getAtlas(weight);
+        MsdfAtlas atlas = getUsableAtlas(weight);
         if (atlas == null) {
-            return Minecraft.getInstance().font.width(value) * (size / 9.0f);
+            if (isIconAtlas(safeWeight(weight))) return 0.0f;
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft == null || minecraft.font == null) return 0.0f;
+            return fallbackTextWidth(weight, minecraft.font.width(value), size);
         }
 
         float maxWidth = 0.0f;
@@ -592,8 +602,10 @@ public final class CustomFontRenderer {
     }
 
     public static float getTextHeight(float size, FontWeight weight) {
-        MsdfAtlas atlas = getAtlas(weight);
-        return atlas == null ? size : atlas.lineHeight * size;
+        MsdfAtlas atlas = getUsableAtlas(weight);
+        return atlas == null
+                ? fallbackTextHeight(weight, size)
+                : atlas.lineHeight * size;
     }
 
     public static float getTextHeight(float size) {
