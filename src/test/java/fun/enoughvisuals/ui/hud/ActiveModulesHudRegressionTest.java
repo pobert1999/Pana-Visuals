@@ -39,9 +39,9 @@ final class ActiveModulesHudRegressionTest {
                 "src/main/java/fun/enoughvisuals/systems/modules/modules/client/HUD.java"));
         String core = Files.readString(Path.of("src/main/java/fun/enoughvisuals/EnoughCore.java"));
 
-        assertTrue(controller.contains(""active_modules", false"));
-        assertTrue(controller.contains("syncManualDeletion(activeModules, "active_modules")"));
-        assertTrue(controller.contains("setElementEnabled("active_modules", activeModules.get())"));
-        assertTrue(core.contains("dad.register("active_modules", "Активные модули", null, ActiveModulesHud::new)"));
+        assertTrue(controller.contains("\"active_modules\", false"));
+        assertTrue(controller.contains("syncManualDeletion(activeModules, \"active_modules\")"));
+        assertTrue(controller.contains("setElementEnabled(\"active_modules\", activeModules.get())"));
+        assertTrue(core.contains("dad.register(\"active_modules\", \"Активные модули\", null, ActiveModulesHud::new)"));
     }
 }
