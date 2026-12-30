@@ -111,7 +111,7 @@ public final class Optimization extends Module {
         instance = this;
         tickCounter = 0;
         currentParticleCount = 0;
-        captureOriginalOptions();
+        if (minecraftSettings.get()) captureOriginalOptions();
         if (threadBoost.get()) tuneWorkerThreads();
         applyMinecraftSettings();
     }
@@ -200,7 +200,7 @@ public final class Optimization extends Module {
     }
 
     private void applyMinecraftSettings() {
-        if (mc.options == null) return;
+        if (!minecraftSettings.get() || mc.options == null) return;
         captureOriginalOptions();
 
 

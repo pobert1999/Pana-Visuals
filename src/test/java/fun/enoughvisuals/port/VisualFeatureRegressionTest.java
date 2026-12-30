@@ -241,6 +241,24 @@ final class VisualFeatureRegressionTest {
                 "Optimization must leave the player's VSync setting untouched");
     }
 
+
+    @Test
+    void optimizationOnlySnapshotsMinecraftOptionsWhileItsSettingToggleIsEnabled() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/utils/Optimization.java"));
+        int enable = source.indexOf("protected void onEnable()");
+        int apply = source.indexOf("private void applyMinecraftSettings()");
+        int earlyReturn = source.indexOf("if (!minecraftSettings.get() || mc.options == null) return;", apply);
+        int capture = source.indexOf("captureOriginalOptions();", apply);
+
+        assertTrue(enable >= 0 && apply > enable, "Optimization lifecycle methods must remain present");
+        assertTrue(source.substring(enable, apply).contains(
+                        "if (minecraftSettings.get()) captureOriginalOptions();"),
+                "Enabling Optimization with Minecraft settings disabled must not snapshot player options");
+        assertTrue(earlyReturn > apply && capture > earlyReturn,
+                "Periodic updates must return before recapturing options when the setting toggle is disabled");
+    }
+
     @Test
     void pushWorkflowBuildsTheActualHeadCommit() throws IOException {
         String workflow = Files.readString(Path.of(".github/workflows/port-26.3-compile.yml"));
