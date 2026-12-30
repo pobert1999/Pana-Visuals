@@ -3,6 +3,8 @@ package fun.enoughvisuals.ui.mainmenu;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -65,11 +67,16 @@ public final class MenuBackgroundPreviewCache {
                 String source = URLEncoder.encode(entry.url(), StandardCharsets.UTF_8);
                 HttpRequest request = HttpRequest.newBuilder(URI.create(RESIZER + source))
                         .timeout(Duration.ofSeconds(20)).header("User-Agent", "EnoughVisuals").GET().build();
-                HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
-                if (!isAcceptedResponse(response.statusCode(), response.body().length)) {
+                HttpResponse<InputStream> response = HTTP.send(request, HttpResponse.BodyHandlers.ofInputStream());
+                try (InputStream body = response.body()) {
+                    if (response.statusCode() / 100 != 2) {
+                        throw new IllegalStateException("Preview response rejected");
+                    }
+                    bytes = readPreviewBody(body);
+                }
+                if (!isAcceptedResponse(response.statusCode(), bytes.length)) {
                     throw new IllegalStateException("Preview response rejected");
                 }
-                bytes = response.body();
                 Files.createDirectories(cache.getParent());
                 Files.write(cache, bytes);
             }
@@ -91,6 +98,14 @@ public final class MenuBackgroundPreviewCache {
             image.close();
             markFailed(entry);
         }
+    }
+
+    static byte[] readPreviewBody(InputStream body) throws IOException {
+        byte[] bytes = body.readNBytes(MAX_BYTES + 1);
+        if (bytes.length > MAX_BYTES) {
+            throw new IOException("Preview response exceeds the byte limit");
+        }
+        return bytes;
     }
 
     static boolean isAcceptedResponse(int statusCode, int bodyLength) {
