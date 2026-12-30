@@ -25,24 +25,24 @@ float luminance(vec3 color) {
 
 void main() {
     vec3 color = texture(InSampler, texCoord).rgb;
-    color *= exp2(Primary.x);
-    color = (color - vec3(0.18)) * (1.0 + Primary.y) + vec3(0.18);
+    color *= exp2(Primary.x * 1.25);
+    color = (color - vec3(0.18)) * (1.0 + Primary.y * 1.75) + vec3(0.18);
 
     float luma = luminance(color);
     float chroma = max(color.r, max(color.g, color.b)) - min(color.r, min(color.g, color.b));
-    float vibranceFactor = 1.0 + Primary.w * (1.0 - clamp(chroma, 0.0, 1.0));
-    color = mix(vec3(luma), color, max(0.0, 1.0 + Primary.z) * vibranceFactor);
+    float vibranceFactor = 1.0 + Primary.w * 1.9 * (1.0 - clamp(chroma, 0.0, 1.0));
+    color = mix(vec3(luma), color, max(0.0, 1.0 + Primary.z * 1.75) * vibranceFactor);
 
     color += vec3(
-        Secondary.y * 0.075 + Secondary.z * 0.035,
-        -Secondary.z * 0.065,
-        -Secondary.y * 0.075 + Secondary.z * 0.035
+        Secondary.y * 0.095 + Secondary.z * 0.045,
+        -Secondary.z * 0.082,
+        -Secondary.y * 0.095 + Secondary.z * 0.045
     );
 
     color = max(color + Lift.rgb, vec3(0.0));
-    vec3 gamma = max(vec3(0.25), vec3(1.0) + GammaRgb.rgb + vec3(Secondary.x));
+    vec3 gamma = max(vec3(0.25), vec3(1.0) + GammaRgb.rgb * 1.2 + vec3(Secondary.x * 1.25));
     color = pow(max(color, vec3(0.0001)), vec3(1.0) / gamma);
-    color *= max(vec3(0.0), vec3(1.0) + Gain.rgb);
+    color *= max(vec3(0.0), vec3(1.0) + Gain.rgb * 1.2);
 
     float vignetteMask = smoothstep(0.28, 0.78, distance(texCoord, vec2(0.5)));
     color *= max(0.0, 1.0 - Secondary.w * vignetteMask);
