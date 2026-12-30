@@ -3,6 +3,7 @@ package fun.enoughvisuals.mixins.minecraft.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import fun.enoughvisuals.systems.modules.modules.visual.HitRange;
 import fun.enoughvisuals.utils.render.HitRangeCircleRenderer;
+import fun.enoughvisuals.utils.render.AmbienceWeatherRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -18,6 +19,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 public abstract class WorldRendererMixin {
+
+    @Inject(method = "submitEntities", at = @At("TAIL"))
+    private void enough$drawCustomAmbienceWeather(
+            PoseStack poseStack,
+            LevelRenderState levelRenderState,
+            SubmitNodeCollector submitNodeCollector,
+            CallbackInfo ci
+    ) {
+        AmbienceWeatherRenderer.render(poseStack, levelRenderState, submitNodeCollector);
+    }
 
     @Inject(method = "submitEntities", at = @At("TAIL"))
     private void enough$drawHitRangeForPlayers(
