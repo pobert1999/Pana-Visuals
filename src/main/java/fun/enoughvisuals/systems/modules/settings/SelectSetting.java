@@ -10,8 +10,9 @@ public class SelectSetting extends Setting<Set<String>> {
 
     public SelectSetting(String name, String id, String description,
                          Set<String> defaultSelected, String... options) {
-        super(name, id, description, new LinkedHashSet<>(defaultSelected));
-        this.options = Arrays.asList(options);
+        super(name, id, description, filter(defaultSelected, options == null
+                ? List.of() : Arrays.asList(options)));
+        this.options = options == null ? List.of() : List.copyOf(Arrays.asList(options));
     }
 
     public SelectSetting(String name, String id,
@@ -21,10 +22,17 @@ public class SelectSetting extends Setting<Set<String>> {
 
     @Override
     protected Set<String> validate(Set<String> value) {
+        return filter(value, options);
+    }
+
+    private static Set<String> filter(Set<String> values, List<String> allowedOptions) {
         Set<String> valid = new LinkedHashSet<>();
-        for (String s : value) {
-            if (options.contains(s)) {
-                valid.add(s);
+        if (values == null || allowedOptions == null || allowedOptions.isEmpty()) {
+            return valid;
+        }
+        for (String value : values) {
+            if (allowedOptions.contains(value)) {
+                valid.add(value);
             }
         }
         return valid;
