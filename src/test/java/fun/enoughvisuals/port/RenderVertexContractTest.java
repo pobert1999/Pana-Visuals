@@ -69,14 +69,23 @@ final class RenderVertexContractTest {
     }
 
     @Test
-    void chinaHatUsesOneDeferredTranslucentSubmissionAndGuardsCallbackFailure() throws IOException {
+    void chinaHatUsesSeparateShellAndAdditiveCoronaSubmissionsAndGuardsBothCallbacks() throws IOException {
         String source = Files.readString(ROOT.resolve("fun/enoughvisuals/port/ChinaHat.java"));
+        String layer = Files.readString(ROOT.resolve("fun/enoughvisuals/port/ChinaHatRenderLayer.java"));
         String wrapper = Files.readString(ROOT.resolve(
                 "fun/enoughvisuals/systems/modules/modules/visual/ChinaHat.java"));
-        assertTrue(count(source, "submitCustomGeometry(matrixStack") == 1,
-                "The layered translucent hat should be submitted as one ordered geometry node");
-        assertTrue(source.contains("catch (RuntimeException | LinkageError error)"));
-        assertTrue(source.contains("disableAfterRenderFailure(error)"));
+
+        assertTrue(count(source, "submitCustomGeometry(matrixStack") == 2,
+                "The pearlescent shell and additive corona need separate deferred geometry nodes");
+        assertTrue(source.contains("ChinaHatRenderLayer.getRENDER_LAYER()"));
+        assertTrue(source.contains("ChinaHatRenderLayer.getRENDER_LAYER_2()"));
+        assertTrue(count(source, "catch (RuntimeException | LinkageError error)") == 2,
+                "Both deferred callbacks must guard render failures");
+        assertTrue(count(source, "disableAfterRenderFailure(error)") == 2);
+        assertTrue(layer.contains("BlendFunction.TRANSLUCENT"));
+        assertTrue(layer.contains("BlendFunction.ADDITIVE"));
+        assertTrue(layer.contains("withCull(false)"));
+        assertTrue(layer.contains("new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false)"));
         assertTrue(wrapper.contains("public static void disableAfterRenderFailure(Throwable error)"));
     }
 
