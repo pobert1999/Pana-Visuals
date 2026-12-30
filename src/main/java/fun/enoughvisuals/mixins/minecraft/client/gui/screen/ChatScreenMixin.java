@@ -72,14 +72,21 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void enough$animateChatInput(GuiGraphicsExtractor ctx, int mx, int my, float delta, CallbackInfo ci) {
-        if (input == null || enough$chatInputAnimated) return;
+        if (input == null) return;
 
         Animations animations = Animations.active();
-        if (animations == null || !animations.chatInputAnimation.get()) return;
+        if (animations == null || !animations.chatInputAnimation.get()) {
+            enough$restoreChatInputAnimation();
+            return;
+        }
 
-        enough$chatInputOriginalX = input.getX();
-        enough$chatInputOriginalY = input.getY();
-        enough$chatInputOriginalAlpha = input.getAlpha();
+        // Capture the stable layout once, then recompute the animated transform
+        // every frame. The TAIL hook restores these values after widget drawing.
+        if (!enough$chatInputAnimated) {
+            enough$chatInputOriginalX = input.getX();
+            enough$chatInputOriginalY = input.getY();
+            enough$chatInputOriginalAlpha = input.getAlpha();
+        }
 
         float progress = RenderUtil.easeOutCubic(animations.chatOpenProgress(true));
         float remaining = 1.0f - progress;
