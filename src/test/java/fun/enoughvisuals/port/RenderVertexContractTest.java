@@ -86,6 +86,19 @@ final class RenderVertexContractTest {
         assertTrue(layer.contains("BlendFunction.ADDITIVE"));
         assertTrue(layer.contains("withCull(false)"));
         assertTrue(layer.contains("new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false)"));
+        assertTrue(layer.contains("withVertexShader(CHINA_HAT_SHADER)"));
+        assertTrue(layer.contains("withFragmentShader(CHINA_HAT_SHADER)"));
+
+        Path shaderRoot = Path.of("src/main/resources/assets/enoughfx/shaders/core");
+        String vertexShader = Files.readString(shaderRoot.resolve("chinahat.vsh"));
+        String fragmentShader = Files.readString(shaderRoot.resolve("chinahat.fsh"));
+        assertTrue(vertexShader.contains("layout(location = 2) in vec2 UV0"));
+        assertTrue(vertexShader.contains("vViewPos = view.xyz"));
+        assertTrue(fragmentShader.contains("float pass = floor(vUv.y)"));
+        assertTrue(fragmentShader.contains("if (pass < 0.5)"));
+        assertTrue(fragmentShader.contains("else if (pass < 1.5)"));
+        assertTrue(fragmentShader.contains("else if (pass < 2.5)"),
+                "All three geometric lanes (glass shell, spectral edge and additive corona) must be shaded");
         assertTrue(wrapper.contains("public static void disableAfterRenderFailure(Throwable error)"));
     }
 
