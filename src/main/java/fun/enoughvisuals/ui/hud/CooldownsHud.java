@@ -78,21 +78,21 @@ public final class CooldownsHud extends HudElement {
                 .noneMatch(row -> row.key().equals(key)));
 
         boolean hasRows = !animatedRows.isEmpty();
-        float collapsedH = 43f * u;
-        float targetH = collapsedH;
+        float emptyStateHeight = 70f * u;
+        float targetH = emptyStateHeight;
         if (hasRows) {
             targetH = FIGMA_BASE_HEIGHT * u
                     + animatedRows.get(animatedRows.size() - 1).position();
         }
         float viewportWidth = HudElement.hudScreenWidth();
         float viewportHeight = HudElement.hudScreenHeight();
-        float maxHeight = Math.max(collapsedH, viewportHeight - 12f);
+        float maxHeight = Math.max(emptyStateHeight, viewportHeight - 12f);
         targetH = Math.min(targetH, maxHeight);
         setWidth(HudMotion.damp(getWidth(), FIGMA_WIDTH * u, 0.22f, frameDelta));
         setHeight(HudMotion.damp(getHeight(), targetH, 0.22f, frameDelta));
         setX(HudViewport.clampPosition(getX(), getWidth(), viewportWidth, 6f));
         setY(HudViewport.clampPosition(getY(), getHeight(), viewportHeight, 6f));
-        setContentVisibleTarget(hasRows || getHeight() > collapsedH + 0.6f * u);
+        setContentVisibleTarget(true);
     }
 
     @Override
@@ -145,6 +145,12 @@ public final class CooldownsHud extends HudElement {
                         timerW - 4f * u, 13.6f * u, rowAlpha,
                         HudDesign.accent(), FontWeight.MEDIUM);
             }
+        }
+
+        if (rows.rows().isEmpty()) {
+            CustomFontRenderer.drawText(ctx, "Нет активных перезарядок",
+                    x + 18f * u, y + 44f * u, 11.5f * u,
+                    RenderUtil.withAlpha(HudDesign.TEXT, alpha * 0.72f), FontWeight.MEDIUM);
         }
 
         ctx.disableScissor();

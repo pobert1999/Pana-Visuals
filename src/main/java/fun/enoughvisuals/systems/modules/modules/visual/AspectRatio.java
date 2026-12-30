@@ -8,20 +8,20 @@ import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 @Register(
         name = "Aspect Ratio",
         id = "aspectratio",
-        description = "Настраивает горизонтальное растяжение изображения под выбранный формат экрана",
+        description = "Меняет горизонтальное поле обзора и кадрирование без растягивания моделей",
         category = Category.VISUAL
 )
 public class AspectRatio extends Module {
 
-    private static final float MIN_RATIO = 1.0f;
-    private static final float MAX_RATIO = 2.4f;
+    private static final float MIN_RATIO = 4.0f / 3.0f;
+    private static final float MAX_RATIO = 21.0f / 9.0f;
     private static final float DEFAULT_RATIO = 16.0f / 9.0f;
 
     public final SliderSetting ratio = add(new SliderSetting(
             "Формат экрана",
             "ratio",
-            "Диапазон от 1:1 до 21:9. Для обычного широкого экрана — 16:9",
-            1.77, MIN_RATIO, MAX_RATIO, 0.01
+            "Рабочий диапазон 4:3–21:9. Меняется кадрирование камеры, а не геометрия моделей",
+            16.0 / 9.0, MIN_RATIO, MAX_RATIO, 0.01
     ));
 
     public AspectRatio() {

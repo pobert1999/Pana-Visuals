@@ -30,8 +30,8 @@ final class AspectRatioProjectionTest {
 
     @Test
     void clampsLegacyExtremeRatiosToPracticalDisplayFormats() {
-        assertEquals(1.0f, AspectRatio.clampDesiredRatio(0.1f), 0.00001f);
-        assertEquals(2.4f, AspectRatio.clampDesiredRatio(4.0f), 0.00001f);
+        assertEquals(4.0f / 3.0f, AspectRatio.clampDesiredRatio(0.1f), 0.00001f);
+        assertEquals(21.0f / 9.0f, AspectRatio.clampDesiredRatio(4.0f), 0.00001f);
         assertEquals(16.0f / 9.0f,
                 AspectRatio.clampDesiredRatio(Float.NaN), 0.00001f);
     }

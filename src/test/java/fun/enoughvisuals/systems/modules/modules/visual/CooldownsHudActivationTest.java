@@ -28,6 +28,10 @@ final class CooldownsHudActivationTest {
         assertTrue(cooldowns.contains("(INSTANCE != null && INSTANCE.isEnabled()) || isHudElementEnabled()"));
         assertTrue(inGameHud.contains("Cooldowns.renderHotbarOverlay"));
         assertTrue(contextMenu.contains("isEditingElement(String typeId)"));
+        assertTrue(cooldownsHud.contains("Нет активных перезарядок"),
+                "The cooldown HUD must show a useful idle state instead of disappearing");
+        assertTrue(cooldownsHud.contains("setContentVisibleTarget(true)"),
+                "The cooldown panel body must remain visible while idle");
         assertTrue(cooldownsHud.contains("ContextMenu.isEditingElement(\"cooldowns\")"),
                 "Cooldown rows must have an editor preview when no item is on cooldown");
     }

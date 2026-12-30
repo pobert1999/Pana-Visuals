@@ -323,4 +323,34 @@ final class VisualFeatureRegressionTest {
         assertTrue(button.split("drawRoundedLayer\\(", -1).length - 1 <= 2,
                 "The button must not redraw the panel's pearl film or metal rim");
     }
+    @Test
+    void customCrosshairUsesASmootherDefaultStroke() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "systems/modules/modules/visual/Crosshair.java"));
+        assertTrue(source.contains("\"cross_thickness\", \"Толщина лучей\", 1.5"),
+                "A 1.5px default avoids a fragile one-pixel raster line");
+        assertTrue(source.contains("crossOutlineWidth"));
+    }
+
+    @Test
+    void tooltipDoesNotBlurTheWholeGameOnHover() throws IOException {
+        String source = Files.readString(JAVA.resolve(
+                "mixins/minecraft/client/gui/tooltip/TooltipRenderUtilMixin.java"));
+        assertFalse(source.contains("requestBackdropBlur"),
+                "Tooltips must not request the shared full-screen blur stage");
+        assertTrue(source.contains("drawLiquidGlassPanel"),
+                "Tooltips still use their own translucent glass plate");
+    }
+
+    @Test
+    void liquidGlassUsesAnOceanTintAndVisiblePearlFilm() throws IOException {
+        String source = Files.readString(JAVA.resolve("utils/render/blur/GlassUtil.java"));
+        assertTrue(source.contains("0xFF071A2A"));
+        assertTrue(source.contains("iridescence * surfaceAlpha * 0.46f"));
+        assertTrue(source.contains("0xFF67DDF5"));
+        assertTrue(source.contains("0xFFB5A0FF"));
+        assertTrue(source.contains("drawLiquidGlassButton"),
+                "The material upgrade must preserve the shared optimized button renderer");
+    }
+
 }

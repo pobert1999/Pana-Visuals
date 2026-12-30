@@ -5,6 +5,8 @@ import fun.enoughvisuals.systems.hud.HudDesign;
 import fun.enoughvisuals.systems.modules.Module;
 import fun.enoughvisuals.systems.modules.api.Category;
 import fun.enoughvisuals.systems.modules.api.Register;
+import fun.enoughvisuals.systems.modules.api.ModuleManager;
+import fun.enoughvisuals.systems.modules.modules.client.HUD;
 import fun.enoughvisuals.systems.modules.modules.utils.NameProtect;
 import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
@@ -43,6 +45,15 @@ public class HealthIndicator extends Module {
 
     public HealthIndicator() {
         INSTANCE = this;
+    }
+
+    @Override
+    protected void onEnable() {
+        // Preserve the full target-card behaviour for users with existing configs.
+        HUD hud = ModuleManager.getInstance().get(HUD.class);
+        if (hud != null && !hud.targetHud.get()) {
+            hud.targetHud.set(true);
+        }
     }
 
     public static HealthIndicator getInstance() {

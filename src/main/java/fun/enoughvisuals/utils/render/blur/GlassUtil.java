@@ -99,7 +99,7 @@ public final class GlassUtil {
 
         // Deep internal graphite layer gives the material depth.
         drawRoundedLayer(context, x, y, width, height, r,
-                0xFF080D15, Math.min(0.84f, surfaceAlpha * (0.48f + depth * 0.36f)));
+                0xFF071A2A, Math.min(0.82f, surfaceAlpha * (0.38f + depth * 0.30f)));
 
         // Main tinted transparent glass body.
         drawRoundedLayer(context, x + 0.45f, y + 0.45f,
@@ -109,18 +109,18 @@ public final class GlassUtil {
 
         // Soft internal vertical tint gradients create the holographic film.
         if (iridescence > 0.01f && width >= 18f && height >= 8f) {
-            float filmAlpha = iridescence * surfaceAlpha * 0.23f;
+            float filmAlpha = iridescence * surfaceAlpha * 0.46f;
             float filmY = y + inset + 0.7f;
-            float filmHeight = Math.max(0.7f, Math.min(height * 0.20f, 3.2f));
+            float filmHeight = Math.max(0.7f, Math.min(height * 0.24f, 4.2f));
             float filmX = x + width * 0.12f;
             float filmWidth = width * 0.76f;
             float segment = filmWidth / 3f;
             drawRoundedLayer(context, filmX, filmY, segment, filmHeight,
-                    filmHeight * 0.5f, 0xFF9CD9EE, filmAlpha);
+                    filmHeight * 0.5f, 0xFF67DDF5, filmAlpha);
             drawRoundedLayer(context, filmX + segment, filmY, segment, filmHeight,
-                    filmHeight * 0.5f, 0xFFC9AEEB, filmAlpha * 0.92f);
+                    filmHeight * 0.5f, 0xFFB5A0FF, filmAlpha * 0.92f);
             drawRoundedLayer(context, filmX + segment * 2f, filmY, segment, filmHeight,
-                    filmHeight * 0.5f, 0xFFF1D8EE, filmAlpha * 0.82f);
+                    filmHeight * 0.5f, 0xFFFFE3F4, filmAlpha * 0.88f);
         }
 
         // Liquid-metal perimeter: bright upper reflection, cool side rails,

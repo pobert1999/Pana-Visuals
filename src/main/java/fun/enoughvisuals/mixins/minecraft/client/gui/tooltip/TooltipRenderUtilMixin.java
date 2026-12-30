@@ -21,9 +21,8 @@ public abstract class TooltipRenderUtilMixin {
             return;
         }
 
-        // Request Minecraft's shared GUI blur stage. GlassUtil respects the
-        // user's disable-blur setting and safely ignores duplicate requests.
-        GlassUtil.requestBackdropBlur(context);
+        // Keep the glass plate local to the tooltip. Requesting the shared blur
+        // here would blur the entire scene whenever an item tooltip is extracted.
 
         float alpha = CustomTheme.tooltipOpacity();
         float radius = Math.max(3f, Math.min(6f, height * 0.18f));

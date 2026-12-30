@@ -16,7 +16,7 @@ public final class HUD extends Module {
     private boolean hotbarLayoutReady;
 
     public final BooleanSetting watermark = addElementSetting("Ватермарка", "watermark", true);
-    public final BooleanSetting targetHud = addElementSetting("Таргет HUD", "targethud", false);
+    public final BooleanSetting targetHud = addElementSetting("Таргет HUD", "targethud", true);
     public final BooleanSetting effects = addElementSetting("Эффекты", "effects", false);
     public final BooleanSetting binds = addElementSetting("Бинды", "binds", false);
     public final BooleanSetting cooldowns = addElementSetting("Кулдауны", "cooldowns", true);
