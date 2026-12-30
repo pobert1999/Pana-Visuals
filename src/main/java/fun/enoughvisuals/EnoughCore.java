@@ -138,7 +138,6 @@ public final class EnoughCore {
                 new AtmoDawnFog(),
                 new AttackEffect(),
                 new ColorPlus(),
-                new MotionBlur(),
                 new WorldCubes(),
                 new MouseParticles(),
                 new Fullbright(),
@@ -224,9 +223,6 @@ public final class EnoughCore {
         // RenderPearl graph and can leave the entire world framebuffer black.
         // AtmoDawnFog and AttackEffect remain visible in ClickGUI but their
         // post-processing is intentionally dormant until migrated.
-
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("enoughvisuals", "motion_blur"), (drawContext, tickCounter) -> {
-        });
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("enoughvisuals", "main_overlay"), (drawContext, tickCounter) -> {
             Prediction.renderOverlay2D(drawContext, tickCounter.getGameTimeDeltaPartialTick(true));
