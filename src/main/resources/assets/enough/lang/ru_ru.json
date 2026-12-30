@@ -1384,5 +1384,7 @@
   "values.предметы": "Предметы",
   "values.себя": "Себя",
   "modules.shader_player.name": "Shader Player",
-  "modules.shader_player.description": "Шейдерное свечение и дым вокруг игроков"
+  "modules.shader_player.description": "Шейдерное свечение и дым вокруг игроков",
+  "ui.hud.element_opacity": "Прозрачность элемента",
+  "ui.hud.element_opacity.description": "Прозрачность всего элемента HUD"
 }
