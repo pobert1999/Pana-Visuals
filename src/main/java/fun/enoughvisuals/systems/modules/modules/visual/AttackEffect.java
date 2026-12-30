@@ -32,8 +32,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class AttackEffect extends Module {
     private static AttackEffect INSTANCE;
     private static final List<HitEffect> EFFECTS = new CopyOnWriteArrayList<>();
-    private static final int MAX_EFFECTS = 12;
-    private static final int MAX_VERTICES_PER_EFFECT = 696;
+    private static final int MAX_EFFECTS = 6;
+    private static final int MAX_VERTICES_PER_EFFECT = 900;
 
     public final ModeSetting mode = add(new ModeSetting("Режим", "mode", "",
             "Торус", "Торус", "Плазма"));
@@ -149,12 +149,18 @@ public final class AttackEffect extends Module {
         double centerZ = effect.position().z - camera.z;
         double radius = Math.max(0.08, module.waveRadius.get().doubleValue()
                 * (0.10 + progress * 0.90));
-        double thickness = 0.012 + module.refraction.get().doubleValue() * 0.28;
-        double normalOffset = 0.025 + progress * 0.045;
+        double thickness = 0.095 + module.refraction.get().doubleValue() * 0.68;
+        double normalOffset = 0.035 + progress * 0.070;
         float rotation = (float) (now * 0.00055 + effect.seed() * 0.013);
         int segments = 80;
         int mainAlpha = Math.round(228.0f * alpha);
         int echoAlpha = Math.round(128.0f * alpha * (1.0f - progress * 0.25f));
+
+        // A radial flash fills the hit plane behind the shockwave instead of leaving only wire-like rings.
+        int flashAlpha = Math.round(92.0f * alpha * (1.0f - progress * 0.42f));
+        appendImpactFlash(out, centerX, centerY, centerZ, basis,
+                radius * 0.48, rotation, normalOffset * 0.70,
+                (flashAlpha << 24) | 0x00E8F4FF, 48);
 
         // Main impact ring expands in the plane facing the incoming hit vector,
         // not on the ground. This gives it a proper hit-wave silhouette.
@@ -182,7 +188,7 @@ public final class AttackEffect extends Module {
             double pz = -basis.tz * Math.sin(angle) + basis.bz * Math.cos(angle);
             double inner = radius * (0.78 + (i % 3) * 0.035);
             double outer = inner + radius * (0.10 + (i % 4) * 0.035);
-            double halfWidth = thickness * (1.6 + (i % 3) * 0.45);
+            double halfWidth = thickness * (2.1 + (i % 3) * 0.55);
             double x0 = centerX + dx * inner + basis.nx * normalOffset;
             double y0 = centerY + dy * inner + basis.ny * normalOffset;
             double z0 = centerZ + dz * inner + basis.nz * normalOffset;
@@ -231,6 +237,39 @@ public final class AttackEffect extends Module {
         }
     }
 
+    private static void appendImpactFlash(List<ColorVertex> out,
+                                           double cx, double cy, double cz,
+                                           Basis basis, double radius,
+                                           double rotation, double normalOffset,
+                                           int innerColor, int segments) {
+        int outerColor = innerColor & 0x00FFFFFF;
+        double innerRadius = Math.max(0.008, radius * 0.035);
+        for (int i = 0; i < segments; i++) {
+            double a0 = rotation + Math.PI * 2.0 * i / segments;
+            double a1 = rotation + Math.PI * 2.0 * (i + 1) / segments;
+            double c0 = Math.cos(a0), s0 = Math.sin(a0);
+            double c1 = Math.cos(a1), s1 = Math.sin(a1);
+
+            double ix0 = cx + basis.tx * c0 * innerRadius + basis.bx * s0 * innerRadius + basis.nx * normalOffset;
+            double iy0 = cy + basis.ty * c0 * innerRadius + basis.by * s0 * innerRadius + basis.ny * normalOffset;
+            double iz0 = cz + basis.tz * c0 * innerRadius + basis.bz * s0 * innerRadius + basis.nz * normalOffset;
+            double ox0 = cx + basis.tx * c0 * radius + basis.bx * s0 * radius + basis.nx * normalOffset;
+            double oy0 = cy + basis.ty * c0 * radius + basis.by * s0 * radius + basis.ny * normalOffset;
+            double oz0 = cz + basis.tz * c0 * radius + basis.bz * s0 * radius + basis.nz * normalOffset;
+            double ix1 = cx + basis.tx * c1 * innerRadius + basis.bx * s1 * innerRadius + basis.nx * normalOffset;
+            double iy1 = cy + basis.ty * c1 * innerRadius + basis.by * s1 * innerRadius + basis.ny * normalOffset;
+            double iz1 = cz + basis.tz * c1 * innerRadius + basis.bz * s1 * innerRadius + basis.nz * normalOffset;
+            double ox1 = cx + basis.tx * c1 * radius + basis.bx * s1 * radius + basis.nx * normalOffset;
+            double oy1 = cy + basis.ty * c1 * radius + basis.by * s1 * radius + basis.ny * normalOffset;
+            double oz1 = cz + basis.tz * c1 * radius + basis.bz * s1 * radius + basis.nz * normalOffset;
+
+            out.add(new ColorVertex((float) ix0, (float) iy0, (float) iz0, innerColor));
+            out.add(new ColorVertex((float) ox0, (float) oy0, (float) oz0, outerColor));
+            out.add(new ColorVertex((float) ox1, (float) oy1, (float) oz1, outerColor));
+            out.add(new ColorVertex((float) ix1, (float) iy1, (float) iz1, innerColor));
+        }
+    }
+
     private static Basis basis(Vec3 direction) {
         Vec3 normal = direction.normalize();
         Vec3 reference = Math.abs(normal.y) > 0.88 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
@@ -251,7 +290,7 @@ public final class AttackEffect extends Module {
         double length = 0.42 + module.plasmaRadius.get().doubleValue() * 0.42;
         double spin = now * 0.0014 * module.temperature.get().doubleValue()
                 + effect.seed() * 0.017;
-        int segments = 36;
+        int segments = 48;
 
         // A tapered helical plasma ribbon aligned to the impact direction.
         // This replaces the old upright world-Y flame and floor ring.
@@ -280,8 +319,8 @@ public final class AttackEffect extends Module {
             double side1x = -basis.tx * s1 + basis.bx * c1;
             double side1y = -basis.ty * s1 + basis.by * c1;
             double side1z = -basis.tz * s1 + basis.bz * c1;
-            double width0 = 0.022 + 0.045 * (1.0 - t0);
-            double width1 = 0.022 + 0.045 * (1.0 - t1);
+            double width0 = 0.040 + 0.085 * (1.0 - t0);
+            double width1 = 0.040 + 0.085 * (1.0 - t1);
 
             float brightness = module.brightness.get().floatValue();
             int color0 = plasmaColor((float)t0, brightness, effect.color());
@@ -299,9 +338,13 @@ public final class AttackEffect extends Module {
             out.add(new ColorVertex((float)(x1-side1x*width1),(float)(y1-side1y*width1),(float)(z1-side1z*width1),argb1));
         }
 
-        int coreColor = (Math.round(150.0f * alpha) << 24) | (0x00EAF7FF);
-        appendOrientedRing(out, cx, cy, cz, basis, radius * 0.58, 0.014,
-                spin * 0.35, 0.018, coreColor, 56);
+        int plasmaFlashAlpha = Math.round(118.0f * alpha * (1.0f - progress * 0.48f));
+        appendImpactFlash(out, cx, cy, cz, basis,
+                radius * 0.54, spin * 0.35, 0.028,
+                (plasmaFlashAlpha << 24) | 0x00EAF7FF, 48);
+        int coreColor = (Math.round(188.0f * alpha) << 24) | (0x00EAF7FF);
+        appendOrientedRing(out, cx, cy, cz, basis, radius * 0.58, 0.052,
+                spin * 0.35, 0.038, coreColor, 56);
     }
 
     private static int spectralColor(float t, int base) {
