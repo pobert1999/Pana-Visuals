@@ -24,7 +24,7 @@ final class BlockOverlayPipelineRegressionTest {
 
         assertTrue(overlay.contains("BlockOverlayRenderPipelines.shader(selectedTexture, throughWalls.get())"),
                 "Shader mode must use its dedicated RenderPearl pipeline");
-        assertTrue(overlay.contains("BlockOverlayRenderPipelines.outline(throughWalls.get())"),
+        assertTrue(overlay.contains("BlockOverlayRenderPipelines.outline(throughWalls)"),
                 "Shader outlines must use the same depth mode as the fill");
         assertTrue(pipelines.contains("RenderPipelines.register("),
                 "Custom pipelines must be registered with Minecraft");
