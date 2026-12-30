@@ -25,8 +25,13 @@ final class MotionBlurPostChainRegressionTest {
             assertTrue(Files.isRegularFile(file), "Missing Motion Blur tier " + tier);
             JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             JsonObject targets = root.getAsJsonObject("targets");
-            assertTrue(targets.getAsJsonObject("enoughvisuals:history").get("persistent").getAsBoolean());
-            assertTrue(targets.has("enoughvisuals:swap"));
+            JsonObject swap = targets.getAsJsonObject("enoughvisuals:swap");
+            JsonObject history = targets.getAsJsonObject("enoughvisuals:history");
+            assertEquals(960, swap.get("width").getAsInt(), "Swap target must stay at the 960px quality tier");
+            assertEquals(540, swap.get("height").getAsInt(), "Swap target must preserve 16:9 aspect ratio");
+            assertEquals(960, history.get("width").getAsInt(), "History target must match the swap target");
+            assertEquals(540, history.get("height").getAsInt(), "History target must match the swap target");
+            assertTrue(history.get("persistent").getAsBoolean());
 
             JsonArray passes = root.getAsJsonArray("passes");
             assertEquals(3, passes.size());
