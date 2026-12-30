@@ -233,4 +233,17 @@ final class VisualFeatureRegressionTest {
         assertFalse(workflow.contains("|| 'port/mc-26.3'"),
                 "A push event must not silently compile the base branch instead of its own commit");
     }
+
+    @Test
+    void liquidGlassButtonsReuseThePanelFilmAndRimInsteadOfDrawingDuplicateLayers() throws IOException {
+        String source = Files.readString(JAVA.resolve("utils/render/blur/GlassUtil.java"));
+        int start = source.indexOf("public static void drawLiquidGlassButton(");
+        int end = source.indexOf("private static void drawRoundedLayer", start);
+        assertTrue(start >= 0 && end > start, "Liquid-glass button renderer must remain present");
+        String button = source.substring(start, end);
+        assertEquals(1, button.split("drawLiquidGlassPanel\\(", -1).length - 1,
+                "The button must reuse one shared glass panel material pass");
+        assertTrue(button.split("drawRoundedLayer\\(", -1).length - 1 <= 2,
+                "The button must not redraw the panel's pearl film or metal rim");
+    }
 }
