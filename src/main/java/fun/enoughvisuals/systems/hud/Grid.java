@@ -65,7 +65,7 @@ public final class Grid {
         float center = position + size * 0.5f;
         float screenCenter = screenSize * 0.5f;
 
-        if (Math.abs(center - screenCenter) < SNAP_THRESHOLD) {
+        if (isWithinSnapThreshold(center - screenCenter, threshold)) {
             addGuide(screenCenter, horizontal, 0f, crossScreenSize);
             return new AxisSnap(screenCenter - size * 0.5f, true);
         }
@@ -82,28 +82,33 @@ public final class Grid {
             float guideEnd = Math.max(crossPosition + crossSize,
                     otherCross + otherCrossSize) + 10f;
 
-            if (Math.abs(start - otherPos) < SNAP_THRESHOLD) {
+            if (isWithinSnapThreshold(start - otherPos, threshold)) {
                 addGuide(otherPos, horizontal, guideStart, guideEnd);
                 return new AxisSnap(otherPos, true);
             }
-            if (Math.abs(end - otherEnd) < SNAP_THRESHOLD) {
+            if (isWithinSnapThreshold(end - otherEnd, threshold)) {
                 addGuide(otherEnd, horizontal, guideStart, guideEnd);
                 return new AxisSnap(otherEnd - size, true);
             }
-            if (Math.abs(center - otherCenter) < SNAP_THRESHOLD) {
+            if (isWithinSnapThreshold(center - otherCenter, threshold)) {
                 addGuide(otherCenter, horizontal, guideStart, guideEnd);
                 return new AxisSnap(otherCenter - size * 0.5f, true);
             }
-            if (Math.abs(start - otherEnd) < SNAP_THRESHOLD) {
+            if (isWithinSnapThreshold(start - otherEnd, threshold)) {
                 addGuide(otherEnd, horizontal, guideStart, guideEnd);
                 return new AxisSnap(otherEnd, true);
             }
-            if (Math.abs(end - otherPos) < SNAP_THRESHOLD) {
+            if (isWithinSnapThreshold(end - otherPos, threshold)) {
                 addGuide(otherPos, horizontal, guideStart, guideEnd);
                 return new AxisSnap(otherPos - size, true);
             }
         }
         return AxisSnap.none(position);
+    }
+
+    static boolean isWithinSnapThreshold(float distance, float threshold) {
+        return Float.isFinite(distance) && Float.isFinite(threshold)
+                && threshold > 0f && Math.abs(distance) < threshold;
     }
 
     private static void addGuide(float position, boolean vertical, float start, float end) {
