@@ -49,6 +49,16 @@ final class SliderSettingValidationTest {
         assertEquals(1.0f, setting.getProgress(), 0.000001f);
     }
 
+    @Test
+    void stepIsAnchoredToTheConfiguredMinimum() {
+        SliderSetting setting = new SliderSetting(
+                "Transparency", "transparency", "Test slider", 68.0, 35.0, 92.0, 3.0);
+
+        setting.set(68.0);
+
+        assertEquals(68.0, setting.get(), 0.000001);
+    }
+
     private static SliderSetting aspectRatioSetting() {
         return new SliderSetting("Ratio", "ratio", "Aspect ratio", 1.77, 0.1, 4.0, 0.01);
     }
