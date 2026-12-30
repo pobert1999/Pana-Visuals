@@ -152,36 +152,19 @@ public final class GlassUtil {
         }
     }
 
-    /** A dedicated glossy button surface; deliberately does not blur the screen behind it. */
+    /** A dedicated glossy button surface; reuses the panel's pearl film and metal rim. */
     public static void drawLiquidGlassButton(GuiGraphicsExtractor context, float x, float y,
                                              float width, float height, float radius,
                                              int tintColor, float opacity, float hover) {
         if (context == null || width <= 0f || height <= 0f) return;
         float alpha = clamp01(opacity);
         float focus = clamp01(hover);
+
+        // The panel renderer already draws the graphite body, pearl film and
+        // liquid-metal rim. Do not layer a second copy of those same details
+        // over every button; keep only two tiny specular points on larger ones.
         drawLiquidGlassPanel(context, x, y, width, height, radius,
                 tintColor & 0x00FFFFFF, alpha * 0.88f, 0f, alpha * (0.58f + focus * 0.24f));
-
-        float inset = Math.min(width * 0.08f, Math.max(2.2f, radius * 0.52f));
-        float filmX = x + inset;
-        float filmWidth = Math.max(0f, width - inset * 2f);
-        float filmY = y + Math.max(1.2f, height * 0.17f);
-        float filmHeight = Math.max(0.7f, Math.min(2.8f, height * 0.15f));
-        float segment = filmWidth / 3f;
-        float filmAlpha = alpha * (0.13f + focus * 0.09f) * CustomTheme.glassIridescence();
-        if (segment > 0f && filmAlpha > 0.003f) {
-            drawRoundedLayer(context, filmX, filmY, segment, filmHeight, filmHeight * 0.5f, 0xFF79C7EF, filmAlpha);
-            drawRoundedLayer(context, filmX + segment, filmY, segment, filmHeight, filmHeight * 0.5f, 0xFFB7A1EB, filmAlpha * 0.92f);
-            drawRoundedLayer(context, filmX + segment * 2f, filmY, segment, filmHeight, filmHeight * 0.5f, 0xFFE9B9D9, filmAlpha * 0.84f);
-        }
-
-        float line = Math.max(0.55f, Math.min(1.05f, height * 0.055f));
-        drawRoundedLayer(context, x + radius * 0.55f, y + 0.55f,
-                Math.max(0f, width - radius * 1.1f), line, line * 0.5f,
-                0xFFF9FCFF, alpha * (0.35f + focus * 0.22f));
-        drawRoundedLayer(context, x + radius * 0.8f, y + height - line - 0.65f,
-                Math.max(0f, width - radius * 1.6f), line * 0.62f, line * 0.31f,
-                0xFFB6C7D8, alpha * 0.20f);
 
         if (width >= 60f && height >= 14f) {
             float dot = Math.max(0.8f, Math.min(1.6f, height * 0.075f));
