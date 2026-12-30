@@ -418,10 +418,15 @@ public final class RenderUtil {
         drawShadowOffset(ctx, x, y, width, height, radius, shadowSize, 0f, 0f, shadowColor);
     }
 
+    static int shadowLayerCount(float shadowSize) {
+        if (!Float.isFinite(shadowSize) || shadowSize <= 0f) return 1;
+        return Math.max(1, Math.min(8, (int) Math.ceil(shadowSize * 0.5f)));
+    }
+
     public static void drawShadowOffset(GuiGraphicsExtractor ctx, float x, float y, float width,
                                         float height, float radius, float shadowSize,
                                         float offsetX, float offsetY, int shadowColor) {
-        int layers = Math.max(1, Math.min(12, (int) Math.ceil(shadowSize)));
+        int layers = shadowLayerCount(shadowSize);
         int alpha = shadowColor >>> 24;
         int rgb = shadowColor & 0x00FFFFFF;
         for (int i = layers; i >= 1; i--) {
