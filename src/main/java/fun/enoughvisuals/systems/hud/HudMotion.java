@@ -63,7 +63,7 @@ public final class HudMotion {
         if (!Float.isFinite(target)) return Float.isFinite(current) ? current : 0f;
         if (!Float.isFinite(current)) current = target;
         if (!Float.isFinite(frameDelta)) return current;
-        if (!Float.isFinite(response)) response = 0f;
+        if (!Float.isFinite(response)) return current;
 
         float dt = Math.max(0f, Math.min(4f, frameDelta));
         float safeResponse = Math.max(0.001f, Math.min(0.999f, response));
