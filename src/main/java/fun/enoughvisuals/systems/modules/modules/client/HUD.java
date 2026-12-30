@@ -48,7 +48,7 @@ public final class HUD extends Module {
             "Расстояние, на котором элемент магнитится к направляющим", 5.5, 2, 12, 0.5, " px"));
     public final SliderSetting gridGuideOpacity = add(new SliderSetting(
             "Яркость направляющих", "hud_grid_guide_opacity",
-            "Интенсивность линий выравнивания при перетаскивании", 82, 25, 100, 5, "%"));
+            "Интенсивность линий выравнивания при перетаскивании", 82, 25, 100, 1, "%"));
 
     private BooleanSetting addElementSetting(String name, String id, boolean defaultValue) {
         BooleanSetting setting = add(new BooleanSetting(name, id, "Показывает элемент HUD", defaultValue));
