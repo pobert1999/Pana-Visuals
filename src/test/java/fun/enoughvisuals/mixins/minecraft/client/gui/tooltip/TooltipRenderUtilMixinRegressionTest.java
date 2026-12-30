@@ -29,16 +29,18 @@ final class TooltipRenderUtilMixinRegressionTest {
     }
 
     @Test
-    void sharedBlurRequestRespectsDisableSettingAndAvoidsDuplicateStageRequests() throws Exception {
-        String source = Files.readString(Path.of(
+    void backdropBlurIsPermanentlyDisabledWhileLiquidGlassRemainsAvailable() throws Exception {
+        String theme = Files.readString(Path.of(
+                "src/main/java/fun/enoughvisuals/systems/modules/modules/client/CustomTheme.java"));
+        String glass = Files.readString(Path.of(
                 "src/main/java/fun/enoughvisuals/utils/render/blur/GlassUtil.java"));
-        int start = source.indexOf("public static void requestBackdropBlur(");
-        int end = source.indexOf("\n    }", start);
 
-        assertTrue(start >= 0 && end > start);
-        String method = source.substring(start, end);
-        assertTrue(method.contains("CustomTheme.blurDisabled()"));
-        assertTrue(method.contains("context.blurBeforeThisStratum();"));
-        assertTrue(method.contains("catch (IllegalStateException alreadyRequested)"));
+        assertTrue(theme.contains("public static boolean blurDisabled() {\\n        return true;"));
+        assertTrue(theme.contains("public static boolean hudBlurEnabled() {\\n        return false;"));
+        assertTrue(theme.contains("public static boolean clickGuiBlurEnabled() {\\n        return false;"));
+        assertFalse(theme.contains("disable_blur"));
+        assertFalse(glass.contains("blurBeforeThisStratum"));
+        assertTrue(glass.contains("drawLiquidGlassPanel"));
+        assertTrue(glass.contains("MenuBackgroundManager.drawSelectedBackground"));
     }
 }
