@@ -25,6 +25,8 @@ final class RemoteConfigThreadingTest {
         assertTrue(clientBuilder > dispatch);
         assertTrue(directModuleRead > clientBuilder);
         assertTrue(webPanelRead > clientBuilder);
+        assertTrue(source.indexOf("String hwid = HwidUtil.get();") < dispatch);
+        assertTrue(source.contains("buildRequestOnClientThread(client, prioritizeRealtime, hwid)"));
         assertTrue(source.contains("snapshot.get(2L, TimeUnit.SECONDS)"));
     }
 
