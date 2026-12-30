@@ -17,11 +17,18 @@ final class CooldownsHudActivationTest {
                 "src/main/java/fun/enoughvisuals/systems/modules/modules/client/HUD.java"));
         String inGameHud = Files.readString(Path.of(
                 "src/main/java/fun/enoughvisuals/mixins/minecraft/client/gui/hud/InGameHudMixin.java"));
+        String cooldownsHud = Files.readString(Path.of(
+                "src/main/java/fun/enoughvisuals/ui/hud/CooldownsHud.java"));
+        String contextMenu = Files.readString(Path.of(
+                "src/main/java/fun/enoughvisuals/systems/hud/ContextMenu.java"));
 
         assertTrue(hud.contains("enabledByDefault = true"));
         assertTrue(hud.contains("addElementSetting(\"Кулдауны\", \"cooldowns\", true)"));
         assertTrue(cooldowns.contains("hud != null && hud.isEnabled() && hud.cooldowns.get()"));
         assertTrue(cooldowns.contains("(INSTANCE != null && INSTANCE.isEnabled()) || isHudElementEnabled()"));
         assertTrue(inGameHud.contains("Cooldowns.renderHotbarOverlay"));
+        assertTrue(contextMenu.contains("isEditingElement(String typeId)"));
+        assertTrue(cooldownsHud.contains("ContextMenu.isEditingElement(\"cooldowns\")"),
+                "Cooldown rows must have an editor preview when no item is on cooldown");
     }
 }
