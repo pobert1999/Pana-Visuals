@@ -509,7 +509,7 @@ public final class ModuleCard {
                 setting.getProgress(), activeDrag == setting ? 0.48f : 0.24f, RenderUtil.getFrameDelta());
         valueAnimations.put(setting, progress);
         double animatedValue = setting.getMin() + (setting.getMax() - setting.getMin()) * progress;
-        String value = format(animatedValue, setting.getStep()) + setting.getSuffix();
+        String value = format(animatedValue, setting.getDisplayDecimals()) + setting.getSuffix();
         float textSize = 5.8f * s;
         value = CustomFontRenderer.trimToWidth(value, 34f * s, textSize, FontWeight.SEMIBOLD);
         float valueWidth = CustomFontRenderer.getTextWidth(value, textSize, FontWeight.SEMIBOLD);
@@ -548,7 +548,7 @@ public final class ModuleCard {
     private void renderRange(GuiGraphicsExtractor context, RangeSetting setting, float x, float y, float w, float s,
                              float alpha, float hover) {
         label(context, setting.getName(), x + 4f * s, y + 5f * s, s, alpha);
-        String value = format(setting.getLow(), setting.getStep()) + " — " + format(setting.getHigh(), setting.getStep()) + setting.getSuffix();
+        String value = format(setting.getLow(), setting.getDisplayDecimals()) + " — " + format(setting.getHigh(), setting.getDisplayDecimals()) + setting.getSuffix();
         CustomFontRenderer.drawRightText(context, value, x + w - 4f * s, y + 5.2f * s,
                 5.4f * s, RenderUtil.withAlpha(MenuScreen.VALUE_DIM, alpha), FontWeight.SEMIBOLD);
         float sx = x + 4f * s, sw = w - 8f * s, sy = y + 18f * s;
@@ -1368,9 +1368,9 @@ public final class ModuleCard {
                 RenderUtil.withAlpha(MenuScreen.TEXT_GRAY, 0.94f * alpha), FontWeight.SEMIBOLD);
     }
 
-    static String format(double value, double step) {
-        int decimals = SliderSetting.decimalPlacesForStep(step);
-        return String.format(java.util.Locale.ROOT, "%." + decimals + "f", value);
+    static String format(double value, int decimals) {
+        int safeDecimals = Math.max(0, Math.min(6, decimals));
+        return String.format(java.util.Locale.ROOT, "%." + safeDecimals + "f", value);
     }
 
     private static float distance(float x1, float y1, float x2, float y2) {
