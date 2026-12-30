@@ -193,28 +193,6 @@ public final class ContainerScreenStyle {
         }
     }
 
-    public static void renderSlot(GuiGraphicsExtractor context, AbstractContainerScreen<?> screen,
-                                  int x, int y, boolean hovered) {
-        if (!CustomTheme.glassScreensEnabled()
-                || !CustomTheme.containerSlotFramesEnabled()) {
-            return;
-        }
-
-        float alpha = CustomTheme.containerOpacity() * appearance(screen);
-        if (alpha <= 0.002f) return;
-        float emphasis = hovered ? 0.74f : 0.20f;
-        int edge = hovered ? 0xFFEAF0F6 : 0xFF9AA7B6;
-
-        RenderUtil.drawRoundedOutline(context, x - 0.40f, y - 0.40f,
-                16.8f, 16.8f, 2.4f, hovered ? 0.75f : 0.48f,
-                RenderUtil.withAlpha(edge, alpha * emphasis));
-        if (hovered) {
-            RenderUtil.drawRoundedRect(context, x + 2f, y + 0.55f,
-                    12f, 0.48f, 0.24f,
-                    RenderUtil.withAlpha(0xFFF5F8FC, alpha * 0.24f));
-        }
-    }
-
     static int centeredHintX(int screenWidth, int panelX, int panelWidth, int textWidth) {
         int maxX = Math.max(0, screenWidth - Math.max(0, textWidth));
         int centered = panelX + (panelWidth - textWidth) / 2;
