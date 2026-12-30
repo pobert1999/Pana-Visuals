@@ -19,6 +19,11 @@ final class MotionBlurPostChainRegressionTest {
 
         assertFalse(module.contains("@Register"));
         assertFalse(module.contains("category = Category.VISUAL"));
+
+        String legacyPortModule = Files.readString(Path.of(
+                "src/main/java/fun/enoughvisuals/port/MotionBlur.java"));
+        assertFalse(legacyPortModule.contains("@ModuleRegister"),
+                "The old compatibility module must not register Motion Blur either");
     }
 
     @Test
