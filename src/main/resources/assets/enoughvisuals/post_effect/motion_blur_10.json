@@ -1,7 +1,9 @@
 {
   "targets": {
-    "enoughvisuals:swap": {},
+    "enoughvisuals:swap": { "width": 960, "height": 540 },
     "enoughvisuals:history": {
+      "width": 960,
+      "height": 540,
       "persistent": true,
       "clear_color": 0
     }
