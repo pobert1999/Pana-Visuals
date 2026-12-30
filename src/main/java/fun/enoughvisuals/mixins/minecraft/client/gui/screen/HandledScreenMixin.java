@@ -121,8 +121,6 @@ public abstract class HandledScreenMixin {
                 }
             }
         }
-        ContainerScreenStyle.renderSlot(context, (AbstractContainerScreen<?>) (Object) this,
-                slot.x, slot.y, slot == hoveredSlot);
     }
 
     @Inject(method = "extractSlotHighlightBack", at = @At("HEAD"), cancellable = true, require = 0)
