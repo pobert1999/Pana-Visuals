@@ -548,6 +548,16 @@ public final class RenderUtil {
      * steps at the exact sizes used by the crosshair. 4x4 sub-pixel coverage
      * keeps the edge smooth with a bounded number of tiny GUI fill commands.
      */
+    /**
+     * Small HUD rings are rendered at only a few logical pixels. Use denser
+     * coverage sampling there to avoid the visible polygonal edge; larger HUD
+     * arcs retain the cheaper 4x4 path.
+     */
+    public static int antialiasSamplesForRadius(float radius) {
+        if (!Float.isFinite(radius) || radius <= 0f) return 4;
+        return radius <= 5.0f ? 8 : radius <= 14.0f ? 6 : 4;
+    }
+
     private static void drawSupersampledRing(GuiGraphicsExtractor ctx, float cx, float cy,
                                              float radius, float lineWidth,
                                              float startDegrees, float sweepDegrees, int color) {
@@ -563,7 +573,7 @@ public final class RenderUtil {
         float inner = Math.max(0f, radius - lineWidth);
         float innerSquared = inner * inner;
         float sourceAlpha = getAlpha(color);
-        int samples = 4;
+        int samples = antialiasSamplesForRadius(radius);
         float sampleWeight = 1f / (samples * samples);
 
         int minX = (int) Math.floor(cx - radius - 1f);

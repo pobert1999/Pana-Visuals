@@ -49,6 +49,10 @@ final class Minecraft263MixinSafetyTest {
                 "EquipmentRendererMixin previously caused a fatal startup Mixin error");
         assertFalse(entries.stream().anyMatch(name -> name.startsWith("compat.Mcef")),
                 "Legacy MCEF mixins must not be applied to the MCEF Modern runtime");
+        assertFalse(entries.contains("minecraft.client.render.WeatherRenderingMixin"),
+                "WeatherRenderingMixin targets the removed WeatherEffectRenderer#getPrecipitationAt API");
+        assertFalse(entries.contains("minecraft.client.world.ClientWorldPropertiesMixin"),
+                "ClientWorldPropertiesMixin targets the obsolete ClientLevelData#getDayTime API");
     }
 
 
