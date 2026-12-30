@@ -4,19 +4,23 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.Flow;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -67,13 +71,9 @@ public final class MenuBackgroundPreviewCache {
                 String source = URLEncoder.encode(entry.url(), StandardCharsets.UTF_8);
                 HttpRequest request = HttpRequest.newBuilder(URI.create(RESIZER + source))
                         .timeout(Duration.ofSeconds(20)).header("User-Agent", "EnoughVisuals").GET().build();
-                HttpResponse<InputStream> response = HTTP.send(request, HttpResponse.BodyHandlers.ofInputStream());
-                try (InputStream body = response.body()) {
-                    if (response.statusCode() / 100 != 2) {
-                        throw new IllegalStateException("Preview response rejected");
-                    }
-                    bytes = readPreviewBody(body);
-                }
+                HttpResponse<byte[]> response = HTTP.send(request,
+                        info -> newPreviewBodySubscriber());
+                bytes = response.body();
                 if (!isAcceptedResponse(response.statusCode(), bytes.length)) {
                     throw new IllegalStateException("Preview response rejected");
                 }
@@ -100,12 +100,56 @@ public final class MenuBackgroundPreviewCache {
         }
     }
 
-    static byte[] readPreviewBody(InputStream body) throws IOException {
-        byte[] bytes = body.readNBytes(MAX_BYTES + 1);
-        if (bytes.length > MAX_BYTES) {
-            throw new IOException("Preview response exceeds the byte limit");
+    static HttpResponse.BodySubscriber<byte[]> newPreviewBodySubscriber() {
+        return new PreviewBodySubscriber();
+    }
+
+    private static final class PreviewBodySubscriber implements HttpResponse.BodySubscriber<byte[]> {
+        private final CompletableFuture<byte[]> body = new CompletableFuture<>();
+        private final byte[] buffer = new byte[MAX_BYTES + 1];
+        private Flow.Subscription subscription;
+        private int size;
+
+        @Override
+        public CompletionStage<byte[]> getBody() {
+            return body;
         }
-        return bytes;
+
+        @Override
+        public void onSubscribe(Flow.Subscription subscription) {
+            if (this.subscription != null) {
+                subscription.cancel();
+                return;
+            }
+            this.subscription = subscription;
+            subscription.request(1);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> chunks) {
+            if (body.isDone()) return;
+            for (ByteBuffer chunk : chunks) {
+                int copyLength = Math.min(chunk.remaining(), buffer.length - size);
+                chunk.get(buffer, size, copyLength);
+                size += copyLength;
+                if (chunk.hasRemaining() || size > MAX_BYTES) {
+                    subscription.cancel();
+                    body.completeExceptionally(new IOException("Preview response exceeds the byte limit"));
+                    return;
+                }
+            }
+            subscription.request(1);
+        }
+
+        @Override
+        public void onError(Throwable error) {
+            body.completeExceptionally(error);
+        }
+
+        @Override
+        public void onComplete() {
+            body.complete(Arrays.copyOf(buffer, size));
+        }
     }
 
     static boolean isAcceptedResponse(int statusCode, int bodyLength) {
