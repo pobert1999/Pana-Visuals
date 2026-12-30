@@ -1,7 +1,9 @@
 package fun.enoughvisuals.ui.mainmenu;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.util.List;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Flow;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,21 +24,47 @@ final class MenuBackgroundPreviewCacheTest {
     }
 
     @Test
-    void readsAResponseAtTheExactByteLimit() throws IOException {
-        ByteArrayInputStream body = new ByteArrayInputStream(new byte[MenuBackgroundPreviewCache.MAX_BYTES]);
+    void acceptsAStreamingBodyAtTheExactByteLimit() {
+        var subscriber = MenuBackgroundPreviewCache.newPreviewBodySubscriber();
+        var subscription = new RecordingSubscription();
+        ByteBuffer chunk = ByteBuffer.wrap(new byte[MenuBackgroundPreviewCache.MAX_BYTES]);
+        subscriber.onSubscribe(subscription);
 
-        byte[] bytes = MenuBackgroundPreviewCache.readPreviewBody(body);
+        subscriber.onNext(List.of(chunk));
+        subscriber.onComplete();
 
-        assertEquals(MenuBackgroundPreviewCache.MAX_BYTES, bytes.length);
-        assertEquals(0, body.available());
+        assertEquals(2, subscription.requestCalls);
+        assertEquals(MenuBackgroundPreviewCache.MAX_BYTES, subscriber.getBody().toCompletableFuture().join().length);
+        assertFalse(subscription.cancelled);
     }
 
     @Test
-    void stopsReadingAfterOneByteBeyondTheByteLimit() {
-        ByteArrayInputStream body = new ByteArrayInputStream(new byte[MenuBackgroundPreviewCache.MAX_BYTES + 64]);
+    void cancelsAStreamingBodyAfterOneByteBeyondTheByteLimit() {
+        var subscriber = MenuBackgroundPreviewCache.newPreviewBodySubscriber();
+        var subscription = new RecordingSubscription();
+        ByteBuffer chunk = ByteBuffer.wrap(new byte[MenuBackgroundPreviewCache.MAX_BYTES + 64]);
+        subscriber.onSubscribe(subscription);
 
-        assertThrows(IOException.class, () -> MenuBackgroundPreviewCache.readPreviewBody(body));
+        subscriber.onNext(List.of(chunk));
 
-        assertEquals(63, body.available());
+        assertTrue(subscription.cancelled);
+        assertEquals(1, subscription.requestCalls);
+        assertEquals(MenuBackgroundPreviewCache.MAX_BYTES + 1, chunk.position());
+        assertThrows(CompletionException.class, () -> subscriber.getBody().toCompletableFuture().join());
+    }
+
+    private static final class RecordingSubscription implements Flow.Subscription {
+        private int requestCalls;
+        private boolean cancelled;
+
+        @Override
+        public void request(long count) {
+            requestCalls++;
+        }
+
+        @Override
+        public void cancel() {
+            cancelled = true;
+        }
     }
 }
