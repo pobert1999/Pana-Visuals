@@ -82,9 +82,9 @@ public class ShaderHands extends Module {
     ));
 
     public final BooleanSetting itemColor = add(new BooleanSetting(
-            "Цвет от предмета",
+            "Цвет от предмета (неактивно в 26.3)",
             "item_color",
-            "Брать цвет обводки из текстуры предмета",
+            "Сэмплирование текстуры руки/предмета пока не подключено; настройка сохранена для совместимости.",
             false
     ));
 
@@ -107,11 +107,11 @@ public class ShaderHands extends Module {
         glassBlur.visibleWhen(() -> false);
         glassZoom.visibleWhen(this::isGlassMode);
         glowStrength.visibleWhen(this::isGlassMode);
-        itemColor.visibleWhen(this::isGlassMode);
+        itemColor.visibleWhen(() -> false);
         glassColor.visibleWhen(this::isGlassMode);
         webOpacity.visibleWhen(this::isWebMode);
         webGlow.visibleWhen(this::isWebMode);
-        color.visibleWhen(() -> !isGlassMode() || !itemColor.get());
+
     }
 
     @Override
