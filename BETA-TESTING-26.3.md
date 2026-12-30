@@ -37,7 +37,7 @@ Please test in this order and enable one visual module at a time:
 - ShaderPlayer currently uses glow/smoke particles and a bounding-box contour, not an exact pixel silhouette.
 - ShaderHands uses camera-relative accents, not exact hand/item masking or framebuffer blur.
 - MotionBlur is a low-resolution temporal ghost, not full-resolution motion-vector blur.
-- Atmosphere has palette fog and soft light rays, not shadowed volumetric scattering.
+- Atmosphere currently applies fog tint and distance only; god rays and volumetric light scattering are disabled and should be treated as unfinished functionality.
 - AttackEffect has Torus and Plasma geometry; the old framebuffer refraction pass is not restored.
 - WebPanels chrome is a generated raster atlas, not the original curved MSDF chrome.
 - Local AI Helper is included in this beta as a ClickGUI tool page, using an OpenAI-compatible localhost endpoint.
@@ -48,7 +48,7 @@ Please test in this order and enable one visual module at a time:
 - Vitals HUD is a movable display only; it does not change player health, hunger, XP or armor.
 - HUD editor keeps the existing drag-and-drop and saved coordinates. The new Center command and snap controls are convenience tools, not a new layout editor with arbitrary slot reflow.
 - Glass styling for pause/options/title and world/server selection is applied to supported vanilla widgets. It does not replace each screen's underlying content or layout.
-- Native GUI stratum blur is applied to supported menus and container backgrounds. Per-panel optical refraction and independent distortion still need a separate render-graph pass.
+- Native GUI stratum blur is applied to supported menus and container backgrounds. It is screen-background blur, not independent per-panel refraction or a fully refractive Liquid Glass shader.
 - ColorPlus now uses 26.3's native world post-effect list with ten packaged color-grade presets and strength tiers from 25% to 100%. Its effect applies to the rendered world after the hand and before the GUI; HUD, menus and chat are not color-graded by this API.
 
 ## Local AI assistant
