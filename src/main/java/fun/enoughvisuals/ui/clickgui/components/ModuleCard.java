@@ -1368,10 +1368,9 @@ public final class ModuleCard {
                 RenderUtil.withAlpha(MenuScreen.TEXT_GRAY, 0.94f * alpha), FontWeight.SEMIBOLD);
     }
 
-    private static String format(double value, double step) {
-        if (step >= 1d) return String.valueOf((int) Math.round(value));
-        if (step >= 0.1d) return String.format("%.1f", value);
-        return String.format("%.2f", value);
+    static String format(double value, double step) {
+        int decimals = SliderSetting.decimalPlacesForStep(step);
+        return String.format(java.util.Locale.ROOT, "%." + decimals + "f", value);
     }
 
     private static float distance(float x1, float y1, float x2, float y2) {
