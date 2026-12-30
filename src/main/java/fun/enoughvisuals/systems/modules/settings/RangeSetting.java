@@ -5,6 +5,7 @@ public class RangeSetting extends Setting<RangeSetting.Range> {
     private final double min;
     private final double max;
     private final double step;
+    private final int displayDecimals;
     private final String suffix;
 
     public RangeSetting(String name, String id, String description,
@@ -14,6 +15,7 @@ public class RangeSetting extends Setting<RangeSetting.Range> {
         this.min = min;
         this.max = max;
         this.step = step;
+        this.displayDecimals = SliderSetting.decimalPlacesForStep(step);
         this.suffix = suffix;
     }
 
@@ -65,6 +67,7 @@ public class RangeSetting extends Setting<RangeSetting.Range> {
         return (float) ((getHigh() - min) / (max - min));
     }
 
+    public int getDisplayDecimals() { return displayDecimals; }
     public double getMin() { return min; }
     public double getMax() { return max; }
     public double getStep() { return step; }
