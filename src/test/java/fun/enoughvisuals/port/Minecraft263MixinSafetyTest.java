@@ -70,6 +70,19 @@ final class Minecraft263MixinSafetyTest {
                 "Level#getDayTime was removed in Minecraft 26.3 and must not be a required injection");
     }
 
+
+    @Test
+    void aspectRatioUpdatesBothRenderAndCullingProjectionMatrices() throws IOException {
+        String source = Files.readString(JAVA_ROOT.resolve(
+                "fun/enoughvisuals/mixins/minecraft/client/render/CameraMixin.java"));
+        assertTrue(source.contains("enough$applyAspectProjection(cameraState.projectionMatrix)"),
+                "Aspect Ratio must be applied to the camera render projection");
+        assertTrue(source.contains("method = \"createProjectionMatrixForCulling\""),
+                "Aspect Ratio must also be applied to the camera culling projection");
+        assertTrue(source.contains("enough$applyAspectProjection(cir.getReturnValue())"),
+                "Culling projection must use the same validated aspect scale");
+    }
+
     @Test
     void itemPhysicsRenderStateAccessorIsRegisteredAndUsedSafely() throws IOException {
         JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();

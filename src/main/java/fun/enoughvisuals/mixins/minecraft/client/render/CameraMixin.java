@@ -5,11 +5,13 @@ import fun.enoughvisuals.systems.modules.modules.visual.AspectRatio;
 import fun.enoughvisuals.systems.modules.modules.visual.FreeLook;
 import fun.enoughvisuals.systems.modules.modules.visual.NoFluid;
 import fun.enoughvisuals.systems.modules.modules.visual.Zoom;
+import fun.enoughvisuals.systems.modules.api.ModuleManager;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.level.material.FogType;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -49,18 +51,33 @@ public abstract class CameraMixin {
             cameraState.viewRotationMatrix.rotation(new Quaternionf(orientation).conjugate());
         }
 
-        AspectRatio aspect = fun.enoughvisuals.systems.modules.api.ModuleManager.getInstance()
-                .get(AspectRatio.class);
+        enough$applyAspectProjection(cameraState.projectionMatrix);
+    }
+
+    @Inject(method = "createProjectionMatrixForCulling", at = @At("RETURN"))
+    private void enough$applyAspectToCullingProjection(CallbackInfoReturnable<Matrix4f> cir) {
+        enough$applyAspectProjection(cir.getReturnValue());
+    }
+
+    private static void enough$applyAspectProjection(Matrix4f projectionMatrix) {
+        if (projectionMatrix == null) return;
+
+        AspectRatio aspect = ModuleManager.getInstance().get(AspectRatio.class);
         Minecraft client = Minecraft.getInstance();
-        if (aspect != null && aspect.isEnabled() && client != null && client.getWindow() != null
-                && client.getWindow().getHeight() > 0) {
-            float currentAspect = client.getWindow().getWidth() / (float) client.getWindow().getHeight();
-            float desiredAspect = aspect.getRatio();
-            if (Float.isFinite(currentAspect) && Float.isFinite(desiredAspect)
-                    && currentAspect > 0.01f && desiredAspect > 0.01f) {
-                cameraState.projectionMatrix.m00(
-                        cameraState.projectionMatrix.m00() * currentAspect / desiredAspect);
-            }
+        if (aspect == null || !aspect.isEnabled() || client == null || client.getWindow() == null) {
+            return;
+        }
+
+        int height = client.getWindow().getHeight();
+        if (height <= 0) return;
+
+        float currentAspect = client.getWindow().getWidth() / (float) height;
+        float projectionScale = AspectRatio.projectionScale(currentAspect, aspect.getRatio());
+        if (projectionScale == 1.0f) return;
+
+        float horizontalScale = projectionMatrix.m00();
+        if (Float.isFinite(horizontalScale)) {
+            projectionMatrix.m00(horizontalScale * projectionScale);
         }
     }
 
