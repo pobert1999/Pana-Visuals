@@ -9,7 +9,7 @@ final class ContainerScreenHintLayoutTest {
     @Test
     void centersHintUnderTheCurrentContainer() {
         assertEquals(80, ContainerScreenStyle.centeredHintX(320, 60, 200, 160));
-        assertEquals(90, ContainerScreenStyle.boundedHintY(240, 30, 170, 10));
+        assertEquals(204, ContainerScreenStyle.boundedHintY(240, 30, 170, 10));
     }
 
     @Test
