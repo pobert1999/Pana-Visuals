@@ -5,6 +5,8 @@ import fun.enoughvisuals.mixins.accessors.ItemCooldownEntryAccessor;
 import fun.enoughvisuals.mixins.accessors.ItemCooldownManagerAccessor;
 import fun.enoughvisuals.systems.hud.HudBottomInset;
 import fun.enoughvisuals.systems.modules.Module;
+import fun.enoughvisuals.systems.modules.api.ModuleManager;
+import fun.enoughvisuals.systems.modules.modules.client.HUD;
 import fun.enoughvisuals.systems.modules.api.Category;
 import fun.enoughvisuals.systems.modules.api.Register;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
@@ -27,8 +29,17 @@ public class Cooldowns extends Module {
         INSTANCE = this;
     }
 
+    private static boolean isHudElementEnabled() {
+        HUD hud = ModuleManager.getInstance().get(HUD.class);
+        return hud != null && hud.isEnabled() && hud.cooldowns.get();
+    }
+
+    private static boolean isOverlayEnabled() {
+        return (INSTANCE != null && INSTANCE.isEnabled()) || isHudElementEnabled();
+    }
+
     public static void renderHotbarOverlay(GuiGraphicsExtractor ctx, float tickDelta) {
-        if (INSTANCE == null || !INSTANCE.isEnabled() || mc.player == null) return;
+        if (!isOverlayEnabled() || mc.player == null) return;
 
         int sw = ctx.guiWidth();
         int sh = ctx.guiHeight();
@@ -43,7 +54,7 @@ public class Cooldowns extends Module {
     }
 
     public static void renderInventoryOverlay(GuiGraphicsExtractor ctx, float tickDelta, AbstractContainerScreen<?> screen) {
-        if (INSTANCE == null || !INSTANCE.isEnabled() || mc.player == null) return;
+        if (!isOverlayEnabled() || mc.player == null) return;
 
         HandledScreenAccessor accessor = (HandledScreenAccessor) screen;
         int left = accessor.enough$getX();
