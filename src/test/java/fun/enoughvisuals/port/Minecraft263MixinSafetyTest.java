@@ -148,6 +148,28 @@ final class Minecraft263MixinSafetyTest {
                 "Duplicate Mixin entries can cause duplicate application during startup");
     }
 
+    @Test
+    void freeLookUsesTheLocalPlayerEntityHookInsteadOfMouseHandlerRedirect() throws IOException {
+        JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+        JsonArray clientMixins = config.getAsJsonArray("client");
+        assertTrue(clientMixins != null && clientMixins.asList().stream()
+                        .anyMatch(entry -> "minecraft.entity.EntityTurnMixin".equals(entry.getAsString())),
+                "FreeLook entity-turn interception must be registered as a client-only mixin");
+        assertTrue(configuredMixins(config).contains("minecraft.entity.EntityTurnMixin"));
+
+        String mouseMixin = Files.readString(JAVA_ROOT.resolve(
+                "fun/enoughvisuals/mixins/minecraft/client/MouseMixin.java"));
+        assertFalse(mouseMixin.contains("@Redirect"));
+        assertFalse(mouseMixin.contains("enough$redirectPlayerTurnToFreeLook"));
+
+        String entityTurnMixin = Files.readString(JAVA_ROOT.resolve(
+                "fun/enoughvisuals/mixins/minecraft/entity/EntityTurnMixin.java"));
+        assertTrue(entityTurnMixin.contains("@Mixin(Entity.class)"));
+        assertTrue(entityTurnMixin.contains("method = \\"turn(DD)V\\""));
+        assertTrue(entityTurnMixin.contains("FreeLook.handleLookDelta(yawDelta, pitchDelta)"));
+        assertTrue(entityTurnMixin.contains("ci.cancel()"));
+    }
+
     private static List<String> configuredMixins(JsonObject config) {
         List<String> entries = new ArrayList<>();
         for (String section : List.of("mixins", "client", "server")) {
