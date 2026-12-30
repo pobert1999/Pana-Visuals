@@ -6,7 +6,6 @@ import fun.enoughvisuals.systems.modules.modules.visual.AtmoDawnFog;
 import fun.enoughvisuals.systems.modules.modules.visual.AttackEffect;
 import fun.enoughvisuals.systems.modules.modules.visual.MotionBlur;
 import fun.enoughvisuals.systems.modules.modules.visual.NoRender;
-import fun.enoughvisuals.systems.modules.modules.visual.SkyBox;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.DeltaTracker;
@@ -31,15 +30,6 @@ public class MixinWorldRenderer {
         AtmoDawnFog.captureWorldMatrices(positionMatrix, projectionMatrix);
 
         AttackEffect.captureWorldMatrices(positionMatrix, projectionMatrix);
-    }
-
-    @Inject(method = "addCloudsPass", at = @At("HEAD"), cancellable = true)
-    private void enough$customWorldClouds(FrameGraphBuilder frameGraphBuilder, Matrix4f positionMatrix, Matrix4f projectionMatrix,
-                                          CloudStatus renderMode, Vec3 cameraPos, float ticks, int color,
-                                          float cloudHeight, CallbackInfo ci) {
-        if (SkyBox.active() != null) {
-            ci.cancel();
-        }
     }
 
     @Inject(method = "addWeatherPass", at = @At("HEAD"), cancellable = true)
