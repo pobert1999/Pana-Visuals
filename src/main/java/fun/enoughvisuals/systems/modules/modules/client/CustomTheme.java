@@ -56,7 +56,7 @@ public class CustomTheme extends Module {
 
     public final SliderSetting glassTransparency = add(new SliderSetting(
             "Прозрачность стекла", "glass_transparency",
-            "Прозрачность графитовой стеклянной поверхности", 68, 35, 92, 3, "%"
+            "Насколько хорошо виден фон сквозь панели Liquid Glass", 82, 55, 96, 1, "%"
     ));
 
     public final SliderSetting glassDepth = add(new SliderSetting(
@@ -288,7 +288,7 @@ public class CustomTheme extends Module {
 
     public static float glassTransparency() {
         CustomTheme theme = activeTheme();
-        return theme == null ? 0.68f : Math.max(0.35f, Math.min(0.92f, theme.glassTransparency.get().floatValue() / 100f));
+        return theme == null ? 0.82f : Math.max(0.55f, Math.min(0.96f, theme.glassTransparency.get().floatValue() / 100f));
     }
 
     public static float glassDepth() {
