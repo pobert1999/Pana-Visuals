@@ -27,6 +27,15 @@ public class BezierSetting extends Setting<BezierSetting.BezierCurve> {
         return new BezierSetting(name, id, 0f, 0f, 1f, 1f);
     }
 
+    @Override
+    protected BezierCurve validate(BezierCurve value) {
+        if (value == null || !Float.isFinite(value.x1) || !Float.isFinite(value.y1)
+                || !Float.isFinite(value.x2) || !Float.isFinite(value.y2)) {
+            return getDefaultValue();
+        }
+        return value;
+    }
+
     public float evaluate(float t) {
         return get().evaluate(t);
     }
