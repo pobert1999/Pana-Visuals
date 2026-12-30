@@ -187,7 +187,7 @@ public class MenuScreen extends Screen {
         SETTING_PANEL_INNER = INSET_BG;
         SETTING_INPUT_BG = darken(INSET_BG, 0.08f);
         PANEL_TINT = 0x10151C;
-        PANEL_TINT_ALPHA = CustomTheme.blurDisabled() ? 1f : 0.92f * CustomTheme.clickGuiOpacity();
+        PANEL_TINT_ALPHA = 0.92f * CustomTheme.clickGuiOpacity();
     }
 
     private static int mix(int base, int tint, float amount) {
@@ -276,7 +276,7 @@ public class MenuScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         if (context == null) return;
-        GlassUtil.drawScreenBackgroundBlur(context, width, height);
+        GlassUtil.drawScreenBackground(context, width, height);
     }
 
     private void updateLayout() {
@@ -367,8 +367,6 @@ public class MenuScreen extends Screen {
         int mx = Math.round(ScreenScaleUtil.screenToVirtual(mouseX));
         int my = Math.round(ScreenScaleUtil.screenToVirtual(mouseY));
 
-        GlassUtil.BLUR_OFFSET = CustomTheme.clickGuiBlurLevel();
-        if (CustomTheme.clickGuiBlurEnabled()) GlassUtil.beginFrame(); else GlassUtil.skipFrame();
 
         long now = System.currentTimeMillis();
         if (closing && now - closeStart >= CLOSE_MS + 35L) {
