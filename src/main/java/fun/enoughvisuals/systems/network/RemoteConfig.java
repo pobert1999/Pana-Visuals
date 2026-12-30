@@ -117,7 +117,10 @@ public final class RemoteConfig {
         // Network I/O stays on the daemon sync thread. The JSON snapshot is
         // assembled on the client thread because modules, panels, player and
         // connection state are owned by Minecraft's main thread.
-        String body = buildRequest(prioritizeRealtime);
+        // HWID may read the OS registry or spawn a process on Windows; resolve
+        // it here on the worker, never on Minecraft's render/client thread.
+        String hwid = HwidUtil.get();
+        String body = buildRequest(prioritizeRealtime, hwid);
         String response = LauncherNetworkClient.sync(body);
         if (response == null || response.isBlank()) {
             return;
@@ -136,13 +139,13 @@ public final class RemoteConfig {
         });
     }
 
-    private String buildRequest(boolean prioritizeRealtime) throws Exception {
+    private String buildRequest(boolean prioritizeRealtime, String hwid) throws Exception {
         Minecraft client = Minecraft.getInstance();
         if (client == null) return "{}";
         CompletableFuture<String> snapshot = new CompletableFuture<>();
         client.execute(() -> {
             try {
-                snapshot.complete(buildRequestOnClientThread(client, prioritizeRealtime));
+                snapshot.complete(buildRequestOnClientThread(client, prioritizeRealtime, hwid));
             } catch (Throwable error) {
                 snapshot.completeExceptionally(error);
             }
@@ -152,7 +155,7 @@ public final class RemoteConfig {
         return snapshot.get(2L, TimeUnit.SECONDS);
     }
 
-    private String buildRequestOnClientThread(Minecraft mc, boolean prioritizeRealtime) {
+    private String buildRequestOnClientThread(Minecraft mc, boolean prioritizeRealtime, String hwid) {
         String username = observedUsername;
         String uuid = observedUuid;
         try {
@@ -166,7 +169,7 @@ public final class RemoteConfig {
         }
 
         JsonObject root = new JsonObject();
-        root.addProperty("hwid", HwidUtil.get());
+        root.addProperty("hwid", hwid);
         root.addProperty("username", username);
         root.addProperty("uuid", uuid);
         root.addProperty("version", Info.VERSION);
