@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -28,6 +29,9 @@ import java.util.List;
  * is submitted through SubmitNodeCollector; no framebuffer swaps or raw GL.
  */
 public final class ShaderEspRenderer {
+    private static final int MAX_AURA_TARGETS = 32;
+    private static final int MAX_GLOW_VERTICES_PER_TARGET = 160;
+
     private static final Identifier GLOW_TEXTURE =
             Identifier.fromNamespaceAndPath("enough", "textures/particles/glow.png");
 
@@ -57,9 +61,14 @@ public final class ShaderEspRenderer {
         double maximumDistance = Math.sqrt(module.distanceSquared());
         AABB searchBounds = client.player.getBoundingBox().inflate(maximumDistance);
         List<LivingEntity> entities = client.level.getEntitiesOfClass(LivingEntity.class, searchBounds);
-        List<GlowVertex> glowVertices = new ArrayList<>(entities.size() * 48);
-        List<LineSegment> outlineVertices = new ArrayList<>(entities.size() * 12);
+        // Bound temporary geometry independently of how many mobs happen to
+        // be loaded in a farm or a crowded multiplayer area.
+        List<GlowVertex> glowVertices = new ArrayList<>(
+                MAX_AURA_TARGETS * MAX_GLOW_VERTICES_PER_TARGET);
+        List<LineSegment> outlineVertices = new ArrayList<>(MAX_AURA_TARGETS * 12);
+        BillboardBasis billboard = billboardBasis(camera);
         long now = System.nanoTime();
+        int processedTargets = 0;
 
         for (LivingEntity entity : entities) {
             if (entity == null || entity.isRemoved() || !entity.isAlive() || entity.isInvisible()) continue;
@@ -79,9 +88,12 @@ public final class ShaderEspRenderer {
             if (alpha <= 0.01f) continue;
 
             AABB box = entity.getBoundingBox();
-            appendAura(glowVertices, box, camera, cameraPosition, settings, alpha, now);
+            appendAura(glowVertices, box, billboard, cameraPosition, settings, alpha, now);
             if (settings.thinOutline()) {
                 appendOutline(outlineVertices, box, cameraPosition, settings.primary(), alpha);
+            }
+            if (++processedTargets >= MAX_AURA_TARGETS) {
+                break;
             }
         }
 
@@ -101,7 +113,7 @@ public final class ShaderEspRenderer {
         }
     }
 
-    private static void appendAura(List<GlowVertex> out, AABB box, Camera camera,
+    private static void appendAura(List<GlowVertex> out, AABB box, BillboardBasis billboard,
                                    Vec3 cameraPosition, ShaderPlayerRenderer.Settings settings,
                                    float entityAlpha, long now) {
         double height = Math.max(0.65, box.maxY - box.minY);
@@ -109,7 +121,6 @@ public final class ShaderEspRenderer {
         double depth = Math.max(0.35, box.maxZ - box.minZ);
         double radius = Math.max(width, depth) * 0.55 + settings.glowStrength() * 0.0045;
         float speed = settings.speed();
-        QuaternionfHolder billboard = new QuaternionfHolder(camera);
         float intensity = Mth.clamp(settings.intensity(), 0.1f, 2.0f);
 
         if (settings.glow()) {
@@ -150,21 +161,38 @@ public final class ShaderEspRenderer {
         }
     }
 
-    private static void appendBillboard(List<GlowVertex> out, QuaternionfHolder camera,
+    private static void appendBillboard(List<GlowVertex> out, BillboardBasis basis,
                                         double x, double y, double z, float size,
                                         int color, float alpha) {
-        Vector3f c0 = new Vector3f(-size, -size, 0).rotate(camera.rotation);
-        Vector3f c1 = new Vector3f(size, -size, 0).rotate(camera.rotation);
-        Vector3f c2 = new Vector3f(size, size, 0).rotate(camera.rotation);
-        Vector3f c3 = new Vector3f(-size, size, 0).rotate(camera.rotation);
+        // Camera-facing right/up vectors are computed once per world frame.
+        // Avoid allocating and rotating four Vector3f instances for each mote.
+        float rx = basis.rightX * size;
+        float ry = basis.rightY * size;
+        float rz = basis.rightZ * size;
+        float ux = basis.upX * size;
+        float uy = basis.upY * size;
+        float uz = basis.upZ * size;
+        float px = (float) x;
+        float py = (float) y;
+        float pz = (float) z;
         int a = Math.round(255.0f * alpha * ((color >>> 24) & 255) / 255.0f);
         int r = (color >>> 16) & 255;
         int g = (color >>> 8) & 255;
         int b = color & 255;
-        out.add(new GlowVertex((float) x + c0.x, (float) y + c0.y, (float) z + c0.z, 0, 1, r, g, b, a));
-        out.add(new GlowVertex((float) x + c1.x, (float) y + c1.y, (float) z + c1.z, 1, 1, r, g, b, a));
-        out.add(new GlowVertex((float) x + c2.x, (float) y + c2.y, (float) z + c2.z, 1, 0, r, g, b, a));
-        out.add(new GlowVertex((float) x + c3.x, (float) y + c3.y, (float) z + c3.z, 0, 0, r, g, b, a));
+
+        out.add(new GlowVertex(px - rx - ux, py - ry - uy, pz - rz - uz, 0, 1, r, g, b, a));
+        out.add(new GlowVertex(px + rx - ux, py + ry - uy, pz + rz - uz, 1, 1, r, g, b, a));
+        out.add(new GlowVertex(px + rx + ux, py + ry + uy, pz + rz + uz, 1, 0, r, g, b, a));
+        out.add(new GlowVertex(px - rx + ux, py - ry + uy, pz - rz + uz, 0, 0, r, g, b, a));
+    }
+
+    private static BillboardBasis billboardBasis(Camera camera) {
+        Quaternionf rotation = camera.rotation();
+        Vector3f right = new Vector3f(1.0f, 0.0f, 0.0f).rotate(rotation);
+        Vector3f up = new Vector3f(0.0f, 1.0f, 0.0f).rotate(rotation);
+        return new BillboardBasis(
+                right.x, right.y, right.z,
+                up.x, up.y, up.z);
     }
 
     private static int gradientColor(ShaderPlayerRenderer.Settings settings, float amount) {
@@ -232,10 +260,7 @@ public final class ShaderEspRenderer {
     private record LineSegment(float x1, float y1, float z1, float x2, float y2, float z2, int color) {
     }
 
-    private static final class QuaternionfHolder {
-        final org.joml.Quaternionf rotation;
-        QuaternionfHolder(Camera camera) {
-            rotation = new org.joml.Quaternionf(camera.rotation());
-        }
+    private record BillboardBasis(float rightX, float rightY, float rightZ,
+                                   float upX, float upY, float upZ) {
     }
-}
+}}
