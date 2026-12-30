@@ -230,7 +230,8 @@ public final class ModuleCard {
         if (highlight > 0.01f) {
             RenderUtil.drawRoundedRect(context, drawX + 0.7f * scale, drawY + 0.7f * scale,
                     width - 1.4f * scale, height - 1.4f * scale, 7.8f * scale,
-                    RenderUtil.withAlpha(MenuScreen.CARD_HOVER, 0.18f * highlight * alpha));
+                    RenderUtil.withAlpha(MenuScreen.CARD_HOVER,
+                            searchHighlightAlpha(highlight, hover, alpha)));
         }
         if ("optimization".equals(module.getId())) {
             renderPremiumShimmer(context, height, scale, alpha, now);
@@ -239,6 +240,13 @@ public final class ModuleCard {
         renderHeader(context, scale, mouseX, mouseY, alpha, now);
         float expand = clamp(expansionValue());
         if (expand > 0.005f) renderSettings(context, scale, mouseX, mouseY, alpha * RenderUtil.easeOutQuad(expand), expand);
+    }
+
+    static float searchHighlightAlpha(float highlight, float hover, float alpha) {
+        float pulse = Math.max(0f, Math.min(1f, highlight));
+        float hoverAmount = Math.max(0f, Math.min(1f, hover));
+        float opacity = Math.max(0f, Math.min(1f, alpha));
+        return 0.18f * pulse * (1f - hoverAmount * 0.72f) * opacity;
     }
 
     private void renderPremiumShimmer(GuiGraphicsExtractor context, float height, float scale, float alpha, long now) {
