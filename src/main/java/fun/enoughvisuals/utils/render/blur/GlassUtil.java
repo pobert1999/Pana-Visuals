@@ -210,7 +210,7 @@ public final class GlassUtil {
     public static void drawGlassCircle(GuiGraphicsExtractor context, float centerX, float centerY,
                                        float radius, int tintColor, float tintAlpha, float surfaceStrength) {
         float alpha = Math.max(Math.max(0f, Math.min(1f, tintAlpha)),
-                Math.max(0f, Math.min(1f, blurAlpha)) * 0.32f);
+                Math.max(0f, Math.min(1f, surfaceStrength)) * 0.32f);
         if (alpha <= 0.001f) return;
         GuiRenderUtil26.drawCircle(context, centerX, centerY, radius,
                 RenderUtil.withAlpha(tintColor | 0xFF000000, alpha));
