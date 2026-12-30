@@ -24,7 +24,8 @@ import net.minecraft.resources.Identifier;
 public final class MenuBackgroundPreviewCache {
     public static final int WIDTH = 360;
     public static final int HEIGHT = 203;
-    private static final int MAX_BYTES = 512 * 1024;
+    static final int MAX_BYTES = 512 * 1024;
+    private static final long RETRY_BACKOFF_MS = 15_000L;
     private static final String RESIZER = "https://wsrv.nl/?w=" + WIDTH + "&h=" + HEIGHT
             + "&fit=cover&output=png&q=78&url=";
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -65,8 +66,9 @@ public final class MenuBackgroundPreviewCache {
                 HttpRequest request = HttpRequest.newBuilder(URI.create(RESIZER + source))
                         .timeout(Duration.ofSeconds(20)).header("User-Agent", "EnoughVisuals").GET().build();
                 HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
-                if (response.statusCode() / 100 != 2 || response.body().length == 0
-                        || response.body().length > MAX_BYTES) return;
+                if (!isAcceptedResponse(response.statusCode(), response.body().length)) {
+                    throw new IllegalStateException("Preview response rejected");
+                }
                 bytes = response.body();
                 Files.createDirectories(cache.getParent());
                 Files.write(cache, bytes);
@@ -74,8 +76,7 @@ public final class MenuBackgroundPreviewCache {
             NativeImage image = NativeImage.read(new java.io.ByteArrayInputStream(bytes));
             client.execute(() -> register(client, entry, image));
         } catch (Exception ignored) {
-            REQUESTED.remove(entry);
-            RETRY_AFTER.put(entry, System.currentTimeMillis() + 15_000L);
+            markFailed(entry);
         }
     }
 
@@ -88,6 +89,17 @@ public final class MenuBackgroundPreviewCache {
             RETRY_AFTER.remove(entry);
         } catch (Exception ex) {
             image.close();
+            markFailed(entry);
         }
+    }
+
+    static boolean isAcceptedResponse(int statusCode, int bodyLength) {
+        return statusCode >= 200 && statusCode < 300
+                && bodyLength > 0 && bodyLength <= MAX_BYTES;
+    }
+
+    private static void markFailed(MenuBackgroundManager.Entry entry) {
+        REQUESTED.remove(entry);
+        RETRY_AFTER.put(entry, System.currentTimeMillis() + RETRY_BACKOFF_MS);
     }
 }
