@@ -32,7 +32,7 @@ public class SliderSetting extends Setting<Double> {
 
     @Override
     protected Double validate(Double value) {
-        if (Double.isNaN(value)) {
+        if (value == null || Double.isNaN(value)) {
             value = getDefaultValue();
         }
 
