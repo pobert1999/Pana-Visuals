@@ -67,6 +67,21 @@ final class Minecraft263MixinSafetyTest {
     }
 
     @Test
+    void itemPhysicsRenderStateAccessorIsRegisteredAndUsedSafely() throws IOException {
+        JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+        List<String> entries = configuredMixins(config);
+        assertTrue(entries.contains("minecraft.client.render.entity.ItemEntityRenderStateMixin"),
+                "ItemEntityRendererMixin depends on the state mixin that implements its velocity accessor");
+
+        String renderer = Files.readString(JAVA_ROOT.resolve(
+                "fun/enoughvisuals/mixins/minecraft/client/render/entity/ItemEntityRendererMixin.java"));
+        assertTrue(renderer.contains("instanceof ItemEntityPhysicsRenderStateAccess"),
+                "Dropped-item extraction must not ClassCastException if the accessor is unavailable");
+        assertFalse(renderer.contains("(ItemEntityPhysicsRenderStateAccess) (Object) state"),
+                "The render-state accessor must be guarded before use");
+    }
+
+    @Test
     void configuredMixinNamesAreUnique() throws IOException {
         JsonObject config = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
         List<String> entries = configuredMixins(config);

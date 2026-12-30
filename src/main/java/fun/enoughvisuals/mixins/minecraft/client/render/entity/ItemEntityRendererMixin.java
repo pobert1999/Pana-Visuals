@@ -28,8 +28,10 @@ public class ItemEntityRendererMixin {
     private void enoughvisuals$captureItemVelocity(ItemEntity entity, ItemEntityRenderState state,
                                                    float partialTicks, CallbackInfo ci) {
         Vec3 velocity = entity.getDeltaMovement();
-        ((ItemEntityPhysicsRenderStateAccess) (Object) state).enoughvisuals$setVelocity(
-                (float) velocity.x, (float) velocity.y, (float) velocity.z);
+        if (state instanceof ItemEntityPhysicsRenderStateAccess motion) {
+            motion.enoughvisuals$setVelocity(
+                    (float) velocity.x, (float) velocity.y, (float) velocity.z);
+        }
     }
 
     @Inject(
@@ -38,9 +40,8 @@ public class ItemEntityRendererMixin {
     )
     private void enoughvisuals$applyItemPhysics(ItemEntityRenderState state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
         ItemPhysics itemPhysics = ItemPhysics.INSTANCE;
-        if (itemPhysics == null || !itemPhysics.isEnabled()) return;
-
-        ItemEntityPhysicsRenderStateAccess motion = (ItemEntityPhysicsRenderStateAccess) (Object) state;
+        if (itemPhysics == null || !itemPhysics.isEnabled()
+                || !(state instanceof ItemEntityPhysicsRenderStateAccess motion)) return;
         matrices.pushPose();
         itemPhysics.applyTransform(matrices,
                 motion.enoughvisuals$getVelocityX(),
