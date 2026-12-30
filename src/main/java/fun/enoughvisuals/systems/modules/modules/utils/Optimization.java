@@ -156,6 +156,10 @@ public final class Optimization extends Module {
                 && optimization.minecraftSettings.get() && optimization.simpleLeaves.get();
     }
 
+    static int capRenderDistance(int currentDistance, int configuredMaximum) {
+        return Math.min(currentDistance, configuredMaximum);
+    }
+
     public static boolean forceUnlimitedFps() {
         // Respect the player's frame-rate and VSync settings.
         return false;
@@ -225,10 +229,8 @@ public final class Optimization extends Module {
                 mc.options.graphicsPreset().set(GraphicsPreset.FAST);
             }
 
-            int baselineViewDistance = originalViewDistance != null
-                    ? originalViewDistance
-                    : mc.options.renderDistance().get();
-            int viewDistance = Math.min(baselineViewDistance, chunkDistance.get().intValue());
+            int viewDistance = capRenderDistance(
+                    mc.options.renderDistance().get(), chunkDistance.get().intValue());
             if (mc.options.renderDistance().get() != viewDistance) {
                 mc.options.renderDistance().set(viewDistance);
             }

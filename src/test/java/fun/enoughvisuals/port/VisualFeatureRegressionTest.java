@@ -219,8 +219,12 @@ final class VisualFeatureRegressionTest {
     void optimizationNeverRaisesRenderDistanceAboveThePlayersOriginalValue() throws IOException {
         String source = Files.readString(JAVA.resolve(
                 "systems/modules/modules/utils/Optimization.java"));
-        assertTrue(source.contains("int baselineViewDistance = originalViewDistance != null"));
-        assertTrue(source.contains("int viewDistance = Math.min(baselineViewDistance, chunkDistance.get().intValue())"),
+        assertTrue(source.contains("int viewDistance = capRenderDistance(")
+                        && source.contains("mc.options.renderDistance().get(), chunkDistance.get().intValue()"),
+                "The cap must use the current render distance, not the original snapshot");
+        assertFalse(source.contains("baselineViewDistance = originalViewDistance"),
+                "A stale original value must not raise a render distance the player lowered while Optimization is active");
+        assertTrue(source.contains("capRenderDistance("),
                 "Optimization must only lower render distance, never increase the user's chosen value");
         assertTrue(source.contains("не повышает значение, выставленное игроком"),
                 "The setting description must explain its upper-bound behavior");
