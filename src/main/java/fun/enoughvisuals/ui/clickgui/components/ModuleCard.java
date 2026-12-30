@@ -1095,6 +1095,12 @@ public final class ModuleCard {
         return false;
     }
 
+    static String removeLastCodePoint(String value) {
+        if (value == null || value.isEmpty()) return "";
+        int end = value.offsetByCodePoints(value.length(), -1);
+        return value.substring(0, end);
+    }
+
     static boolean isEditFinishKey(int key) {
         return key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_RETURN;
     }
@@ -1106,7 +1112,7 @@ public final class ModuleCard {
                 return true;
             }
             if (key == InputConstants.KEY_BACKSPACE && !editingString.get().isEmpty()) {
-                editingString.set(editingString.get().substring(0, editingString.get().length() - 1));
+                editingString.set(removeLastCodePoint(editingString.get()));
                 return true;
             }
             if (key == InputConstants.KEY_DELETE) {
@@ -1122,7 +1128,7 @@ public final class ModuleCard {
             }
             if (key == InputConstants.KEY_BACKSPACE) {
                 String query = choiceQuery(editingChoice);
-                if (!query.isEmpty()) setChoiceQuery(editingChoice, query.substring(0, query.length() - 1));
+                if (!query.isEmpty()) setChoiceQuery(editingChoice, removeLastCodePoint(query));
                 optionScroll.put(editingChoice, 0);
                 return true;
             }
@@ -1132,18 +1138,30 @@ public final class ModuleCard {
     }
 
     public boolean charTyped(char chr) {
+        return charTyped((int) chr);
+    }
+
+    public boolean charTyped(int codePoint) {
         if (editingString != null) {
-            if (!Character.isISOControl(chr) && editingString.isCharAllowed(chr)) {
-                editingString.set(editingString.get() + chr);
-                typedIndices.put(editingString, editingString.get().length() - 1);
-                typedAt.put(editingString, System.currentTimeMillis());
+            if (Character.isValidCodePoint(codePoint) && !Character.isISOControl(codePoint)
+                    && editingString.isCharAllowed(codePoint)) {
+                String previous = editingString.get();
+                String next = previous + new String(Character.toChars(codePoint));
+                editingString.set(next);
+                if (editingString.get().equals(next)) {
+                    typedIndices.put(editingString, previous.length());
+                    typedAt.put(editingString, System.currentTimeMillis());
+                }
             }
             return true;
         }
         if (editingChoice != null) {
-            if (!Character.isISOControl(chr) && choiceQuery(editingChoice).length() < 36) {
-                setChoiceQuery(editingChoice, choiceQuery(editingChoice) + chr);
-                typedIndices.put(editingChoice, choiceQuery(editingChoice).length() - 1);
+            String query = choiceQuery(editingChoice);
+            if (Character.isValidCodePoint(codePoint) && !Character.isISOControl(codePoint)
+                    && query.codePointCount(0, query.length()) < 36) {
+                String next = query + new String(Character.toChars(codePoint));
+                setChoiceQuery(editingChoice, next);
+                typedIndices.put(editingChoice, query.length());
                 typedAt.put(editingChoice, System.currentTimeMillis());
                 optionScroll.put(editingChoice, 0);
             }
