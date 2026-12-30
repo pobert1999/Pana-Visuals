@@ -195,12 +195,15 @@ public final class ColorPickerPopup {
 
         float previewRadius = 4f * scale;
         float selectedAlpha = setting.hasAlpha() ? alphaValue : 1f;
-        RenderUtil.drawRoundedRect(ctx, previewX, previewY, previewW, previewH, previewRadius,
-                RenderUtil.withAlpha(MenuScreen.INSET_BG, alpha));
-        // withAlpha expects an RGB value and applies its own alpha.
-        // Passing the ARGB value here multiplied the stored alpha twice.
+        // A checkerboard reveals the true stored alpha; a solid inset fill
+        // underneath the swatch would mix gray into every translucent color.
+        RenderUtil.drawRoundedCheckerboard(ctx, previewX, previewY, previewW, previewH,
+                previewRadius, 3f * lastScale, alpha);
         RenderUtil.drawRoundedRect(ctx, previewX, previewY, previewW, previewH, previewRadius,
                 RenderUtil.withAlpha(setting.get() & 0x00FFFFFF, alpha * selectedAlpha));
+        RenderUtil.drawRoundedOutline(ctx, previewX, previewY, previewW, previewH,
+                previewRadius, 0.55f * lastScale,
+                RenderUtil.withAlpha(0xFFF4F7FB, 0.42f * alpha));
 
         int accent = CustomTheme.guiAccent();
         RenderUtil.drawRoundedRect(ctx, themeX, themeY, themeW, themeH, 4f * scale,

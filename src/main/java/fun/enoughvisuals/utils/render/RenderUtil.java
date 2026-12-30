@@ -445,16 +445,29 @@ public final class RenderUtil {
     public static void drawRoundedCheckerboard(GuiGraphicsExtractor ctx, float x, float y,
                                                float width, float height, float radius,
                                                float cellSize, float opacity) {
-        if (ctx == null || cellSize <= 0f) return;
+        if (ctx == null || width <= 0f || height <= 0f || cellSize <= 0f || opacity <= 0f) return;
+        float corner = clampRadius(radius, Math.min(width, height) * 0.5f);
         int c0 = withAlpha(0xFFB8B8B8, opacity);
         int c1 = withAlpha(0xFF777777, opacity);
         int cols = Math.max(1, Math.min(128, (int) Math.ceil(width / cellSize)));
         int rows = Math.max(1, Math.min(128, (int) Math.ceil(height / cellSize)));
-        for (int row = 0; row < rows; row++) for (int col = 0; col < cols; col++) {
-            fill(ctx, x + col * cellSize, y + row * cellSize,
-                    Math.min(cellSize, width - col * cellSize),
-                    Math.min(cellSize, height - row * cellSize),
-                    ((row + col) & 1) == 0 ? c0 : c1);
+        for (int row = 0; row < rows; row++) {
+            float cellY = y + row * cellSize;
+            float cellHeight = Math.min(cellSize, y + height - cellY);
+            float inset = cornerInset(cellY + cellHeight * 0.5f - y,
+                    width, height, corner, corner, corner, corner);
+            float visibleLeft = x + inset;
+            float visibleRight = x + width - inset;
+            if (visibleRight <= visibleLeft) continue;
+
+            for (int col = 0; col < cols; col++) {
+                float cellX = x + col * cellSize;
+                float left = Math.max(visibleLeft, cellX);
+                float right = Math.min(visibleRight, cellX + Math.min(cellSize, x + width - cellX));
+                if (right <= left) continue;
+                fill(ctx, left, cellY, right - left, cellHeight,
+                        ((row + col) & 1) == 0 ? c0 : c1);
+            }
         }
     }
 

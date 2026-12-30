@@ -60,7 +60,9 @@ final class VisualFeatureRegressionTest {
     void colorPickerPreviewAppliesStoredAlphaExactlyOnce() throws IOException {
         String source = Files.readString(JAVA.resolve(
                 "ui/clickgui/components/ColorPickerPopup.java"));
+        assertTrue(source.contains("RenderUtil.drawRoundedCheckerboard(ctx, previewX, previewY, previewW, previewH"));
         assertTrue(source.contains("RenderUtil.withAlpha(setting.get() & 0x00FFFFFF, alpha * selectedAlpha)"));
+        assertFalse(source.contains("RenderUtil.withAlpha(MenuScreen.INSET_BG, alpha)"));
         assertFalse(source.contains("RenderUtil.withAlpha(setting.get(), alpha * selectedAlpha)"));
     }
 
