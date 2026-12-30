@@ -424,10 +424,22 @@ public abstract class InGameHudMixin {
     private static void enough$drawCrossArm(GuiGraphicsExtractor context, float x, float y,
                                              float width, float height, boolean outline,
                                              float outlineWidth, int outlineColor, int color) {
-        if (outline && outlineWidth > 0f) {
-            RenderUtil.drawRect(context, x - outlineWidth, y - outlineWidth,
-                    width + outlineWidth * 2f, height + outlineWidth * 2f, outlineColor);
+        if (context == null || width <= 0f || height <= 0f || (color >>> 24) == 0) return;
+
+        // A crosshair arm is a capsule, not a square-ended pixel rectangle.
+        // The coverage-based rounded fill keeps sub-pixel thickness readable
+        // at GUI scale 2 and gives horizontal, vertical and centre-dot shapes
+        // the same smooth geometry.
+        if (outline && outlineWidth > 0f && (outlineColor >>> 24) != 0) {
+            float outerWidth = width + outlineWidth * 2f;
+            float outerHeight = height + outlineWidth * 2f;
+            float outerRadius = Math.min(outerWidth, outerHeight) * 0.5f;
+            RenderUtil.drawRoundedRectAntialiased(context,
+                    x - outlineWidth, y - outlineWidth,
+                    outerWidth, outerHeight, outerRadius, outlineColor);
         }
-        RenderUtil.drawRect(context, x, y, width, height, color);
+
+        float radius = Math.min(width, height) * 0.5f;
+        RenderUtil.drawRoundedRectAntialiased(context, x, y, width, height, radius, color);
     }
 }
