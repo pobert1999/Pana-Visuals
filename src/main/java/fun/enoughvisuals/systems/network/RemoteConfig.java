@@ -21,6 +21,8 @@ import java.util.Locale;
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import net.minecraft.client.Minecraft;
 import java.util.Base64;
 
@@ -112,17 +114,45 @@ public final class RemoteConfig {
     }
 
     private void sync(boolean prioritizeRealtime) throws Exception {
+        // Network I/O stays on the daemon sync thread. The JSON snapshot is
+        // assembled on the client thread because modules, panels, player and
+        // connection state are owned by Minecraft's main thread.
         String body = buildRequest(prioritizeRealtime);
         String response = LauncherNetworkClient.sync(body);
         if (response == null || response.isBlank()) {
             return;
         }
-        apply(JsonParser.parseString(response).getAsJsonObject());
-        everSynced = true;
+
+        JsonObject parsed = JsonParser.parseString(response).getAsJsonObject();
+        Minecraft client = Minecraft.getInstance();
+        if (client == null) return;
+        client.execute(() -> {
+            try {
+                apply(parsed);
+                everSynced = true;
+            } catch (Throwable error) {
+                LOGGER.warn("Could not apply remote configuration on the client thread", error);
+            }
+        });
     }
 
-    private String buildRequest(boolean prioritizeRealtime) {
-        Minecraft mc = Minecraft.getInstance();
+    private String buildRequest(boolean prioritizeRealtime) throws Exception {
+        Minecraft client = Minecraft.getInstance();
+        if (client == null) return "{}";
+        CompletableFuture<String> snapshot = new CompletableFuture<>();
+        client.execute(() -> {
+            try {
+                snapshot.complete(buildRequestOnClientThread(client, prioritizeRealtime));
+            } catch (Throwable error) {
+                snapshot.completeExceptionally(error);
+            }
+        });
+        // Never block the render thread; this method runs only from the
+        // RemoteConfig worker. A stalled shutdown should not deadlock it.
+        return snapshot.get(2L, TimeUnit.SECONDS);
+    }
+
+    private String buildRequestOnClientThread(Minecraft mc, boolean prioritizeRealtime) {
         String username = observedUsername;
         String uuid = observedUuid;
         try {
