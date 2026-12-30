@@ -35,6 +35,20 @@ final class SliderSettingValidationTest {
         assertEquals(0.1, setting.get(), 0.000001);
     }
 
+    @Test
+    void minimumAndMaximumRemainWithinBoundsAfterStepRounding() {
+        SliderSetting setting = new SliderSetting(
+                "Intensity", "intensity", "Test slider", 1.0, 0.01, 2.0, 0.05);
+
+        setting.setFromProgress(0.0f);
+        assertEquals(0.01, setting.get(), 0.000001);
+        assertEquals(0.0f, setting.getProgress(), 0.000001f);
+
+        setting.setFromProgress(1.0f);
+        assertEquals(2.0, setting.get(), 0.000001);
+        assertEquals(1.0f, setting.getProgress(), 0.000001f);
+    }
+
     private static SliderSetting aspectRatioSetting() {
         return new SliderSetting("Ratio", "ratio", "Aspect ratio", 1.77, 0.1, 4.0, 0.01);
     }
