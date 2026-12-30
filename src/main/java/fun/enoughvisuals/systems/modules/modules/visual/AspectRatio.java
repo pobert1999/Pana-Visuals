@@ -28,7 +28,7 @@ public class AspectRatio extends Module {
         return ratio.get().floatValue();
     }
 
-    static float projectionScale(float currentAspect, float desiredAspect) {
+    public static float projectionScale(float currentAspect, float desiredAspect) {
         if (!Float.isFinite(currentAspect) || !Float.isFinite(desiredAspect)
                 || currentAspect <= 0.01f || desiredAspect <= 0.01f) {
             return 1.0f;
