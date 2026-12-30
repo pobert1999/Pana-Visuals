@@ -4,6 +4,7 @@ import fun.enoughvisuals.systems.hud.HudDesign;
 import fun.enoughvisuals.systems.hud.HudElement;
 import fun.enoughvisuals.systems.modules.modules.utils.NameProtect;
 import fun.enoughvisuals.systems.modules.modules.visual.TargetESP;
+import fun.enoughvisuals.systems.modules.modules.visual.HealthIndicator;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
@@ -201,6 +202,17 @@ public final class TargetHud extends HudElement {
             return;
         }
         if (mc.player == null || mc.level == null) return;
+
+        // Prefer the last confirmed player hit while Health Indicator is active.
+        // This keeps the draggable full Target HUD synchronized with the standalone
+        // attacked-target card instead of maintaining two independent target sources.
+        HealthIndicator healthIndicator = HealthIndicator.getInstance();
+        Player attackedTarget = healthIndicator == null ? null : healthIndicator.activeTarget();
+        if (attackedTarget != null) {
+            setNewTarget(attackedTarget);
+            return;
+        }
+
         if (TargetESP.globalTarget != null) {
             setNewTarget(TargetESP.globalTarget);
             return;
