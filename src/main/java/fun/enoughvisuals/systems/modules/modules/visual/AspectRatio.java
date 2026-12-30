@@ -8,16 +8,20 @@ import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 @Register(
         name = "Aspect Ratio",
         id = "aspectratio",
-        description = "Изменяет соотношение сторон экрана",
+        description = "Настраивает горизонтальное растяжение изображения под выбранный формат экрана",
         category = Category.VISUAL
 )
 public class AspectRatio extends Module {
 
+    private static final float MIN_RATIO = 1.0f;
+    private static final float MAX_RATIO = 2.4f;
+    private static final float DEFAULT_RATIO = 16.0f / 9.0f;
+
     public final SliderSetting ratio = add(new SliderSetting(
-            "Растяг",
+            "Формат экрана",
             "ratio",
-            "Коэффициент соотношения сторон",
-            1.77, 0.1, 4.0, 0.01
+            "Диапазон от 1:1 до 21:9. Для обычного широкого экрана — 16:9",
+            1.77, MIN_RATIO, MAX_RATIO, 0.01
     ));
 
     public AspectRatio() {
@@ -25,7 +29,13 @@ public class AspectRatio extends Module {
     }
 
     public float getRatio() {
-        return ratio.get().floatValue();
+        return clampDesiredRatio(ratio.get().floatValue());
+    }
+
+    /** Prevents legacy configs from applying extreme or non-finite aspect values. */
+    public static float clampDesiredRatio(float desiredAspect) {
+        if (!Float.isFinite(desiredAspect)) return DEFAULT_RATIO;
+        return Math.max(MIN_RATIO, Math.min(MAX_RATIO, desiredAspect));
     }
 
     public static float projectionScale(float currentAspect, float desiredAspect) {
@@ -33,12 +43,12 @@ public class AspectRatio extends Module {
                 || currentAspect <= 0.01f || desiredAspect <= 0.01f) {
             return 1.0f;
         }
-        return currentAspect / desiredAspect;
+        float safeDesired = clampDesiredRatio(desiredAspect);
+        return currentAspect / safeDesired;
     }
 
     public int getCustomWidth(int realWidth, int realHeight) {
-        if (!isEnabled()) return realWidth;
-
-        return (int) (realHeight * getRatio());
+        if (!isEnabled() || realHeight <= 0) return realWidth;
+        return Math.round(realHeight * getRatio());
     }
 }
