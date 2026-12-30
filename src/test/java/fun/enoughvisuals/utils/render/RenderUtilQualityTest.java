@@ -18,4 +18,13 @@ final class RenderUtilQualityTest {
         assertEquals(4, RenderUtil.antialiasSamplesForRadius(16.0f));
         assertEquals(4, RenderUtil.antialiasSamplesForRadius(Float.NaN));
     }
+
+    @Test
+    void shadowsUseHalfAsManyLayersWithAnEightPassUpperBound() {
+        assertEquals(1, RenderUtil.shadowLayerCount(0f));
+        assertEquals(3, RenderUtil.shadowLayerCount(4.5f));
+        assertEquals(8, RenderUtil.shadowLayerCount(15f));
+        assertEquals(8, RenderUtil.shadowLayerCount(30f));
+        assertEquals(1, RenderUtil.shadowLayerCount(Float.NaN));
+    }
 }
