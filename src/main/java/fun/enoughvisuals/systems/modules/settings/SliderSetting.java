@@ -34,7 +34,7 @@ public class SliderSetting extends Setting<Double> {
         value = Math.max(min, Math.min(max, value));
 
         if (step > 0) {
-            value = Math.round(value / step) * step;
+            value = min + Math.round((value - min) / step) * step;
             value = Math.max(min, Math.min(max, value));
         }
         return value;
