@@ -5,6 +5,7 @@ import fun.enoughvisuals.systems.graffiti.GraffitiManager;
 import fun.enoughvisuals.systems.hud.ContextMenu;
 import fun.enoughvisuals.systems.hud.DragAndDrop;
 import fun.enoughvisuals.systems.modules.api.ModuleManager;
+import fun.enoughvisuals.systems.modules.modules.client.HUD;
 import fun.enoughvisuals.systems.modules.modules.utils.FastSearch;
 import fun.enoughvisuals.systems.modules.modules.utils.FastSwap;
 import fun.enoughvisuals.systems.modules.modules.utils.ItemSwap;
@@ -53,7 +54,11 @@ public class MouseMixin {
         // block placement, item use and hotbar interaction remain unchanged:
         // right-click a HUD widget to edit it; Shift+right-click empty space
         // to add a widget; Shift+left-drag a widget to reposition it.
-        if (client.gui.screen() == null) {
+        HUD hudModule = ModuleManager.getInstance().get(HUD.class);
+        if (hudModule == null || !hudModule.isEnabled()) {
+            ContextMenu.close();
+        }
+        if (client.gui.screen() == null && hudModule != null && hudModule.isEnabled()) {
             float mouseX = HudEditorInput.mouseX();
             float mouseY = HudEditorInput.mouseY();
             DragAndDrop hud = DragAndDrop.getInstance();
