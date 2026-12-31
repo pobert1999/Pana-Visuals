@@ -83,3 +83,11 @@ libs/                        локальные зависимости (MCEF, Pu
 ## Лицензия
 
 Проект распространяется под [GNU GPL v3](LICENSE). Сторонние компоненты (Solar Icons, FunTimeEventsSDK, MCEF) распространяются на условиях своих лицензий.
+
+
+### HUD editor controls
+
+- Shift + left-drag a HUD element to move it.
+- Right-click a HUD element to open its settings.
+- Shift + right-click empty space to add a HUD element.
+- The editor is active only while the HUD module is enabled; ordinary gameplay clicks remain unchanged.
