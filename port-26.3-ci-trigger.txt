@@ -44,10 +44,10 @@ MCEF Modern browser adapter + deferred 3D panel surface migration at branch port
 
 CI retry: preserve Minecraft 26.3 SDL keyboard event tuple and cast curved panel vertices at 49c3b3951a993db1732542cb404a94db1f67f2b9
 
-Restore WebPanels shared frame broadcast through 26.3 GPU readback (replace legacy GL11 glGetTexImage) at 38d14b58481705864da2721471bd0f8a8ce027b2
+Restore WebPanels shared frame broadcast through 26.3 GPU readback (replace legacy GL11 glGetTexImage) at 38d14b58481705864ea2721471bd0f8a8ce027b2
 
 Restore WebPanels navigation chrome, tabs, controls and 3D owner labels at 01991b70ff849c0ee9cadd259dc0fdc524750da5
 
-Add WebPanels Chrome texture, tabs/controls and browser-side spatial audio attenuation at 621d5c11988c3bfd89d727ed699d306f23768429
+Add tabWidth helper signature for restored browser chrome at 93c9706d34af5760af61a9c1d95c8b967c7ab97f
 
-Fix tabWidth helper signature for restored browser chrome at 93c9706d34af5760af61a9c1d95c8b967c7ab97f
+HUD Editor pointer fix: use logical screen dimensions for GLFW cursor coordinates; regression test added in feat/wexside-hud-editor at f5300b18487fb28092eb35d506127322ad3d5f2d
