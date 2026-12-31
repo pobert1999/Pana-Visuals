@@ -142,6 +142,11 @@ public class MouseMixin {
         HudEditorInput.updatePointer(x, y);
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.gui.screen() != null) return;
+        HUD hudModule = ModuleManager.getInstance().get(HUD.class);
+        if (hudModule == null || !hudModule.isEnabled()) {
+            ContextMenu.close();
+            return;
+        }
 
         float mouseX = HudEditorInput.mouseX();
         float mouseY = HudEditorInput.mouseY();
