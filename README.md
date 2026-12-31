@@ -1,4 +1,4 @@
-# EnoughVisuals
+# Pana Visuals
 
 Визуальный клиент для Minecraft **26.3** на Fabric: кастомный интерфейс, HUD, шейдерные эффекты, косметика и утилиты для PvP-серверов.
 
@@ -15,7 +15,7 @@
 
 1. Установите **Java 25**.
 2. Установите **Fabric Loader 0.20.1 или новее** для Minecraft **26.3**.
-3. Положите в папку mods Fabric API **0.170.0+26.3** и JAR EnoughVisuals.
+3. Положите в папку mods Fabric API **0.170.0+26.3** и JAR **Pana Visuals**.
 4. Запустите игру. ClickGUI открывается на **Right Shift**.
 
 Не устанавливайте старые сборки EnoughVisuals для Minecraft 1.21.4 в профиль 26.3. До завершения отдельного порта legacy Pulse Cosmetics эти функции не входят в runtime-сборку 26.3.
