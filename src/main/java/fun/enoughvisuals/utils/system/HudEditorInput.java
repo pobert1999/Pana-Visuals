@@ -4,8 +4,9 @@ import net.minecraft.client.Minecraft;
 
 /**
  * Converts the raw GLFW cursor position to Minecraft's scaled GUI coordinates.
- * The HUD editor, its drag targets and its popovers all use the same coordinate
- * space as GuiGraphicsExtractor.
+ * GLFW cursor positions are expressed in logical window coordinates, not
+ * framebuffer pixels. The HUD editor, drag targets and popovers all use the
+ * same scaled coordinate space as GuiGraphicsExtractor.
  */
 public final class HudEditorInput {
     private static float mouseX;
@@ -22,8 +23,8 @@ public final class HudEditorInput {
         }
 
         var window = client.getWindow();
-        mouseX = scaleCoordinate(windowX, window.getGuiScaledWidth(), window.getWidth());
-        mouseY = scaleCoordinate(windowY, window.getGuiScaledHeight(), window.getHeight());
+        mouseX = scaleCoordinate(windowX, window.getGuiScaledWidth(), window.getScreenWidth());
+        mouseY = scaleCoordinate(windowY, window.getGuiScaledHeight(), window.getScreenHeight());
         initialized = true;
     }
 
@@ -35,10 +36,10 @@ public final class HudEditorInput {
         return initialized ? mouseY : 0f;
     }
 
-    static float scaleCoordinate(double coordinate, int guiSize, int windowSize) {
-        if (!Double.isFinite(coordinate) || guiSize <= 0 || windowSize <= 0) {
+    static float scaleCoordinate(double coordinate, int guiSize, int screenSize) {
+        if (!Double.isFinite(coordinate) || guiSize <= 0 || screenSize <= 0) {
             return 0f;
         }
-        return (float) (coordinate * guiSize / windowSize);
+        return (float) (coordinate * guiSize / screenSize);
     }
 }
