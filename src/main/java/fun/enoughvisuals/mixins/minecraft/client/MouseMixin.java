@@ -55,11 +55,12 @@ public class MouseMixin {
         // right-click a HUD widget to edit it; Shift+right-click empty space
         // to add a widget; Shift+left-drag a widget to reposition it.
         HUD hudModule = ModuleManager.getInstance().get(HUD.class);
-        if (hudModule == null || !hudModule.isEnabled()) {
+        if (hudModule == null || !hudModule.isEnabled() || client.gui.hud.isHidden()) {
             DragAndDrop.getInstance().stopDrag();
             ContextMenu.close();
         }
-        if (client.gui.screen() == null && hudModule != null && hudModule.isEnabled()) {
+        if (client.gui.screen() == null && hudModule != null && hudModule.isEnabled()
+                && !client.gui.hud.isHidden()) {
             float mouseX = HudEditorInput.mouseX();
             float mouseY = HudEditorInput.mouseY();
             DragAndDrop hud = DragAndDrop.getInstance();
@@ -145,7 +146,8 @@ public class MouseMixin {
         if (client == null) return;
         HUD hudModule = ModuleManager.getInstance().get(HUD.class);
         DragAndDrop hud = DragAndDrop.getInstance();
-        if (client.gui.screen() != null || hudModule == null || !hudModule.isEnabled()) {
+        if (client.gui.screen() != null || hudModule == null || !hudModule.isEnabled()
+                || client.gui.hud.isHidden()) {
             // Never leave a drag session alive while its input/render surface is unavailable.
             hud.stopDrag();
             ContextMenu.close();
