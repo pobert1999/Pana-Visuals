@@ -703,10 +703,12 @@ public class MenuScreen extends Screen {
                 8.2f * scale, RenderUtil.withAlpha(TEXT_WHITE, alpha), FontWeight.BOLD);
         CustomFontRenderer.drawCenteredText(context, "v" + Info.VERSION, x + w * 0.5f, y + 55f * scale,
                 6.1f * scale, RenderUtil.withAlpha(TEXT_DIM, alpha), FontWeight.REGULAR);
-        CustomFontRenderer.drawCenteredText(context, "Больше атмосферы.", x + w * 0.5f, y + 70f * scale,
-                5.9f * scale, RenderUtil.withAlpha(TEXT_GRAY, alpha * 0.96f), FontWeight.REGULAR);
-        CustomFontRenderer.drawCenteredText(context, "Больше визуала.", x + w * 0.5f, y + 79f * scale,
-                5.9f * scale, RenderUtil.withAlpha(TEXT_GRAY, alpha * 0.96f), FontWeight.REGULAR);
+        CustomFontRenderer.drawCenteredText(context, "Fabric · Minecraft " + Info.MINECRAFT_VERSION,
+                x + w * 0.5f, y + 68f * scale, 5.4f * scale,
+                RenderUtil.withAlpha(TEXT_DIM, alpha), FontWeight.REGULAR);
+        CustomFontRenderer.drawCenteredText(context, "Больше атмосферы. Больше визуала.",
+                x + w * 0.5f, y + 81f * scale, 5.1f * scale,
+                RenderUtil.withAlpha(TEXT_GRAY, alpha * 0.96f), FontWeight.REGULAR);
 
         GlassUtil.drawLiquidGlassPanel(context, x, perfY, w, perfH, 11f * scale,
                 WINDOW_BG & 0x00FFFFFF, 0.72f * alpha, 0.28f * alpha, 0.52f * alpha);
