@@ -5,6 +5,7 @@ import fun.enoughvisuals.systems.hud.HudElement;
 import fun.enoughvisuals.systems.hud.HudListAnimator;
 import fun.enoughvisuals.systems.hud.HudMotion;
 import fun.enoughvisuals.systems.hud.HudRollingText;
+import fun.enoughvisuals.systems.modules.settings.ModeSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
@@ -35,6 +36,8 @@ public final class EffectsHud extends HudElement {
     private static final float FIGMA_TO_HUD = 1.8f;
 
     public final SliderSetting scale = addSetting(HudDesign.scaleSetting());
+    public final ModeSetting viewMode = addSetting(new ModeSetting(
+            "Вид", "view_mode", "Стиль отображения эффектов", "panel", "panel", "cards"));
 
     private final HudListAnimator rows = new HudListAnimator();
     private final Map<String, EffectLine> lines = new LinkedHashMap<>();
@@ -88,7 +91,8 @@ public final class EffectsHud extends HudElement {
         float targetH = collapsedH;
         if (hasRows) {
             HudListAnimator.Row last = animatedRows.get(animatedRows.size() - 1);
-            targetH = FIGMA_BASE_HEIGHT * u + last.position();
+            float baseHeight = viewMode.is("cards") ? 80f : FIGMA_BASE_HEIGHT;
+            targetH = baseHeight * u + last.position();
         }
 
         float viewportHeight = HudElement.hudScreenHeight();
@@ -110,39 +114,47 @@ public final class EffectsHud extends HudElement {
         if (client.player == null || h <= 0.5f) return;
         float s = HudDesign.scale(scale, 0.90f);
         float u = s / FIGMA_TO_HUD;
+        boolean cards = viewMode.is("cards");
 
-        HudDesign.drawRounderPanel(ctx, x, y, w, h, 23f * u, alpha);
+        // Panel remains the original single-surface layout. Cards keeps a compact
+        // header and gives each effect its own low-cost rounded surface.
+        if (cards) {
+            HudDesign.drawRounderPanel(ctx, x, y, w, 40f * u, 14f * u, alpha);
+        } else {
+            HudDesign.drawRounderPanel(ctx, x, y, w, h, 23f * u, alpha);
+        }
+
         ctx.enableScissor(Math.round(x), Math.round(y), Math.round(x + w), Math.round(y + h));
-        CustomFontRenderer.drawText(ctx, HudIcons.FLASK, x + 17f * u, y + 8f * u,
-                26f * u, RenderUtil.withAlpha(HudDesign.accent(), alpha), FontWeight.HUD_ICONS);
-        CustomFontRenderer.drawText(ctx, ClientLanguage.text("ui.hud.effects", "Эффекты"), x + 51f * u, y + 11f * u,
-                16f * u, RenderUtil.withAlpha(HudDesign.TEXT, alpha), FontWeight.MEDIUM);
-        // y + 41u remains the collapse guide; the divider itself is intentionally invisible.
+        try {
+            CustomFontRenderer.drawText(ctx, HudIcons.FLASK, x + 17f * u, y + 8f * u,
+                    26f * u, RenderUtil.withAlpha(HudDesign.accent(), alpha), FontWeight.HUD_ICONS);
+            CustomFontRenderer.drawText(ctx, ClientLanguage.text("ui.hud.effects", "Эффекты"),
+                    x + 51f * u, y + 11f * u,
+                    16f * u, RenderUtil.withAlpha(HudDesign.TEXT, alpha), FontWeight.MEDIUM);
 
-        float bodyStart = y + 59f * u;
-        for (HudListAnimator.Row row : rows.rows()) {
+            List<HudListAnimator.Row> animatedRows = rows.rows();
+            float bodyStart = y + (cards ? 48f : 59f) * u;
+            if (cards) {
+                renderCardRows(ctx, x, y, w, h, u, alpha, bodyStart, animatedRows);
+            } else {
+                renderPanelRows(ctx, x, y, w, h, u, alpha, bodyStart, animatedRows);
+            }
+        } finally {
+            ctx.disableScissor();
+        }
+    }
+
+    private void renderPanelRows(GuiGraphicsExtractor ctx, float x, float y, float w, float h,
+                                 float u, float alpha, float bodyStart,
+                                 List<HudListAnimator.Row> animatedRows) {
+        for (HudListAnimator.Row row : animatedRows) {
             EffectLine line = lines.get(row.key());
             if (line == null) continue;
-            float panelReveal = clamp01((getContentAnim() - 0.18f) / 0.82f);
-            float rowAlpha = alpha * RenderUtil.easeOutQuad(row.visibility())
-                    * RenderUtil.easeOutQuad(panelReveal);
+            float rowAlpha = rowAlpha(alpha, row);
             float rowY = Math.round(bodyStart + row.position());
             if (rowAlpha <= 0.01f || rowY > y + h) continue;
 
-            if (line.donate()) {
-                drawItem(ctx, line.stack(), x + 18f * u, rowY + 1f * u, 20f * u, rowAlpha);
-            } else {
-                Identifier effectId = BuiltInRegistries.MOB_EFFECT.getKey(line.effect().getEffect().value());
-                if (effectId != null) {
-                    Identifier icon = Identifier.fromNamespaceAndPath(effectId.getNamespace(),
-                            "textures/mob_effect/" + effectId.getPath() + ".png");
-                    int iconX = Math.round(x + 18f * u);
-                    int iconY = Math.round(rowY + 1f * u);
-                    int iconSize = Math.round(20f * u);
-                    ctx.blit(RenderPipelines.GUI_TEXTURED, icon, iconX, iconY, 0.0f, 0.0f,
-                            iconSize, iconSize, 18, 18, RenderUtil.withAlpha(0xFFFFFF, rowAlpha));
-                }
-            }
+            drawEffectIcon(ctx, line, x + 18f * u, rowY + 1f * u, 20f * u, rowAlpha);
 
             int semanticColor = line.urgent() ? HudDesign.DANGER : HudDesign.accent();
             HudRollingText timer = timerAnimations.get(row.key());
@@ -159,17 +171,90 @@ public final class EffectsHud extends HudElement {
                     14f * u, RenderUtil.withAlpha(nameColor, rowAlpha), FontWeight.MEDIUM);
             RenderUtil.drawRoundedRectAntialiased(ctx, timerX, rowY, timerW, 22f * u, 6f * u,
                     RenderUtil.withAlpha(semanticColor, rowAlpha * 0.20f));
-            if (timer == null) {
-                CustomFontRenderer.drawCenteredText(ctx, line.time(), timerX + timerW * 0.5f,
-                        rowY + 3f * u, 13.6f * u,
-                        RenderUtil.withAlpha(semanticColor, rowAlpha), FontWeight.MEDIUM);
-            } else {
-                timer.drawCentered(ctx, timerX + timerW * 0.5f, rowY + 3f * u,
-                        timerW - 4f * u, 13.6f * u, rowAlpha,
-                        semanticColor, FontWeight.MEDIUM);
-            }
+            drawTimer(ctx, timer, line.time(), timerX + timerW * 0.5f,
+                    rowY + 3f * u, timerW - 4f * u, 13.6f * u, rowAlpha, semanticColor);
         }
-        ctx.disableScissor();
+    }
+
+    private void renderCardRows(GuiGraphicsExtractor ctx, float x, float y, float w, float h,
+                                float u, float alpha, float bodyStart,
+                                List<HudListAnimator.Row> animatedRows) {
+        float cardX = x + 7f * u;
+        float cardW = Math.max(24f * u, w - 14f * u);
+        float cardH = 23f * u;
+
+        for (HudListAnimator.Row row : animatedRows) {
+            EffectLine line = lines.get(row.key());
+            if (line == null) continue;
+            float rowAlpha = rowAlpha(alpha, row);
+            float rowY = Math.round(bodyStart + row.position());
+            if (rowAlpha <= 0.01f || rowY > y + h) continue;
+
+            RenderUtil.drawRoundedRectAntialiased(ctx, cardX, rowY, cardW, cardH, 7.5f * u,
+                    RenderUtil.withAlpha(HudDesign.PANEL, rowAlpha * 0.80f));
+            RenderUtil.drawRoundedOutline(ctx, cardX + 0.35f * u, rowY + 0.35f * u,
+                    cardW - 0.7f * u, cardH - 0.7f * u, 7.2f * u, 0.55f * u,
+                    RenderUtil.withAlpha(HudDesign.DIVIDER, rowAlpha * 0.55f));
+
+            drawEffectIcon(ctx, line, cardX + 6f * u, rowY + 2.5f * u,
+                    18f * u, rowAlpha);
+
+            int semanticColor = line.urgent() ? HudDesign.DANGER : HudDesign.accent();
+            HudRollingText timer = timerAnimations.get(row.key());
+            float timerTextWidth = timer == null
+                    ? CustomFontRenderer.getTextWidth(line.time(), 10.7f * u, FontWeight.MEDIUM)
+                    : timer.width(10.7f * u, FontWeight.MEDIUM);
+            float timerW = Math.max(30f * u, timerTextWidth + 7f * u);
+            float timerX = cardX + cardW - 5f * u - timerW;
+            float nameX = cardX + 29f * u;
+            float nameMax = Math.max(6f * u, timerX - nameX - 4f * u);
+            String name = CustomFontRenderer.trimToWidth(
+                    line.name(), nameMax, 11.6f * u, FontWeight.MEDIUM);
+            int nameColor = line.harmful() ? HudDesign.DANGER : HudDesign.TEXT;
+            CustomFontRenderer.drawText(ctx, name, nameX, rowY + 7f * u,
+                    11.6f * u, RenderUtil.withAlpha(nameColor, rowAlpha), FontWeight.MEDIUM);
+
+            RenderUtil.drawRoundedRectAntialiased(ctx, timerX, rowY + 3f * u,
+                    timerW, 17f * u, 5f * u,
+                    RenderUtil.withAlpha(semanticColor, rowAlpha * 0.18f));
+            drawTimer(ctx, timer, line.time(), timerX + timerW * 0.5f,
+                    rowY + 5.2f * u, timerW - 3f * u, 10.7f * u, rowAlpha, semanticColor);
+        }
+    }
+
+    private float rowAlpha(float alpha, HudListAnimator.Row row) {
+        float panelReveal = clamp01((getContentAnim() - 0.18f) / 0.82f);
+        return alpha * RenderUtil.easeOutQuad(row.visibility())
+                * RenderUtil.easeOutQuad(panelReveal);
+    }
+
+    private static void drawTimer(GuiGraphicsExtractor ctx, HudRollingText timer, String fallback,
+                                  float centerX, float y, float maxWidth, float fontSize,
+                                  float alpha, int color) {
+        if (timer == null) {
+            CustomFontRenderer.drawCenteredText(ctx, fallback, centerX, y,
+                    fontSize, RenderUtil.withAlpha(color, alpha), FontWeight.MEDIUM);
+        } else {
+            timer.drawCentered(ctx, centerX, y, maxWidth, fontSize, alpha,
+                    color, FontWeight.MEDIUM);
+        }
+    }
+
+    private static void drawEffectIcon(GuiGraphicsExtractor ctx, EffectLine line,
+                                       float x, float y, float size, float alpha) {
+        if (line.donate()) {
+            drawItem(ctx, line.stack(), x, y, size, alpha);
+            return;
+        }
+        Identifier effectId = BuiltInRegistries.MOB_EFFECT.getKey(line.effect().getEffect().value());
+        if (effectId == null) return;
+        Identifier icon = Identifier.fromNamespaceAndPath(effectId.getNamespace(),
+                "textures/mob_effect/" + effectId.getPath() + ".png");
+        int iconX = Math.round(x);
+        int iconY = Math.round(y);
+        int iconSize = Math.round(size);
+        ctx.blit(RenderPipelines.GUI_TEXTURED, icon, iconX, iconY, 0.0f, 0.0f,
+                iconSize, iconSize, 18, 18, RenderUtil.withAlpha(0xFFFFFF, alpha));
     }
 
     private static int sortDuration(MobEffectInstance effect) {

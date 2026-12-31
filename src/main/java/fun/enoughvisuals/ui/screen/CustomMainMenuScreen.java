@@ -29,7 +29,7 @@ import net.minecraft.resources.Identifier;
 
 public final class CustomMainMenuScreen extends Screen {
     private static final int WHITE = 0xFFFFFFFF;
-    private static final int SUBTITLE = 0xFFB195E1;
+    private static final int SUBTITLE = 0xFFB8CAD8;
     private static final String DISCORD_URL = "https://dsc.gg/enoughvisuals";
     private static final String TELEGRAM_URL = "https://t.me/enoughvisuals";
 

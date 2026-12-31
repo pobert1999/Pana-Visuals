@@ -1,85 +1,58 @@
-<div align="center">
+# Pana Visuals
 
-<img src="src/main/resources/assets/enough/logo/icon.png" width="96" alt="EnoughVisuals">
-
-# EnoughVisuals
-
-Визуальный клиент для Minecraft **1.21.4** на Fabric: кастомный интерфейс, HUD, шейдерные эффекты, косметика и удобные утилиты для PvP-серверов.
-
-![Minecraft](https://img.shields.io/badge/Minecraft-1.21.4-62B47A)
-![Fabric](https://img.shields.io/badge/Fabric-0.18.4-DBD0B4)
-![Java](https://img.shields.io/badge/Java-21-E76F00)
-
-[Telegram](https://t.me/enoughvisuals) · [Changelog](CHANGELOG.md)
-
-</div>
+Визуальный клиент для Minecraft **26.3** на Fabric: кастомный интерфейс, HUD, шейдерные эффекты, косметика и утилиты для PvP-серверов.
 
 ## Возможности
 
-- **Интерфейс** — собственные ClickGUI, главное меню, экраны паузы и настроек, менеджер аккаунтов, выбор языка (RU / UK / EN). Текст рисуется MSDF-шрифтом Inter, иконки — набор Solar.
-- **HUD** — Watermark, Target HUD, эффекты, кулдауны, бинды, броня, инвентарь, кастомный хотбар, медиаплеер и уведомления. Все элементы перетаскиваются по сетке.
-- **Визуал** — Shader Player (свечение и дым), TargetESP, Trails, Particles, Jump Circle, China Hat, Kill / Attack Effect, Motion Blur, ColorPlus, Atmosphere, Shader Sky, Item Physics, Prediction и ещё около 40 модулей.
-- **Косметика** — каталог моделей с предпросмотром, питомцы, колесо эмоций с анимациями персонажа и граффити.
-- **WebPanels** — браузерные панели в мире (MCEF/CEF) с пространственным звуком.
-- **Утилиты** — макросы, GPS, друзья, сжатые бинарные конфиги (с косметикой), Fast Swap, Item Swap, Item Scroller, Streamer Mode и другие.
-- **Совместимость с серверами** — модули, запрещённые на конкретном сервере (HolyWorld, ReallyWorld и др.), отключаются автоматически, в том числе через HolyWorld LiteAPI.
+- **Интерфейс** — ClickGUI, главное меню, экраны паузы и настроек, менеджер аккаунтов, языки RU / UK / EN.
+- **HUD** — Watermark, Target HUD, эффекты, кулдауны, бинды, броня, инвентарь, кастомный хотбар, медиаплеер и уведомления. Элементы HUD поддерживают редактор размещения.
+- **Визуал** — Shader Player, TargetESP, Trails, Particles, Jump Circle, China Hat, Kill / Attack Effect, Motion Blur, ColorPlus, Atmosphere, Shader Sky, Item Physics, Prediction и другие модули.
+- **Косметика** — каталог моделей, питомцы, эмоции и граффити. В текущей сборке 26.3 legacy runtime Pulse Cosmetics для 1.21.4 отключён; эти возможности нельзя считать доступными в релизном JAR до завершения порта.
+- **WebPanels** — браузерные панели в мире. Для Minecraft 26.3 используется встроенная зависимость MCEF Modern; старый локальный libs/mcef.jar остаётся compile-only и не упаковывается.
+- **Утилиты** — макросы, GPS, друзья, бинарные конфиги, Fast Swap, Item Swap, Item Scroller, Streamer Mode и другие.
 
 ## Установка
 
-1. Установите [Fabric Loader](https://fabricmc.net/use/) 0.18.4+ для Minecraft 1.21.4.
-2. Положите в папку `mods` [Fabric API](https://modrinth.com/mod/fabric-api) и jar EnoughVisuals.
-3. Запустите игру. ClickGUI открывается на **Right Shift**.
+1. Установите **Java 25**.
+2. Установите **Fabric Loader 0.20.1 или новее** для Minecraft **26.3**.
+3. Положите в папку mods Fabric API **0.170.0+26.3** и JAR **Pana Visuals**.
+4. Запустите игру. ClickGUI открывается на **Right Shift**.
 
-Косметика, MCEF и Pulse-рантайм уже вложены в jar — ставить их отдельно не нужно.
+Не устанавливайте старые сборки EnoughVisuals для Minecraft 1.21.4 в профиль 26.3. До завершения отдельного порта legacy Pulse Cosmetics эти функции не входят в runtime-сборку 26.3.
 
-## Сборка
+## Сборка из исходников
 
-Нужен **JDK 21**. Сборка сейчас рассчитана на Windows.
-
-```bash
-./gradlew runClient      # запуск клиента в dev-окружении
-./gradlew remapJar       # обычный jar: build/libs/enoughvisuals-<версия>.jar
-./gradlew test           # юнит-тесты
-```
-
-Ключ FunTime Events (нужен только для запуска из IDE) не хранится в репозитории: задайте переменную `ENOUGH_FUNTIME_EVENTS_API_KEY` или положите `funtime.events.api-key` в `run/enoughvisuals-dev.properties`.
-
-### Релизы
-
-Тег вида `v2.6` запускает GitHub Action (`.github/workflows/release.yml`): он собирает jar на Windows и публикует его в [Releases](../../releases). Вручную: вкладка Actions → Release → Run workflow.
-
-Версия мода берётся из `Info.VERSION` (`src/main/java/fun/enoughvisuals/Info.java`).
-
-## Структура проекта
-
-```
-src/main/java/fun/enoughvisuals/
-├── systems/      модули, настройки, конфиги, HUD, сеть, косметика, эмоции
-├── ui/           ClickGUI, главное меню, экраны, HUD-элементы
-├── utils/        рендер (шейдеры, блюр, шрифты), звук, игрок, система
-├── mixins/       миксины Minecraft
-└── port/         портированные эффекты и рендереры
-src/main/java/fun/wounsee/   мост косметики
-cosmetic-build/              вложенная сборка cosmetic-мода
-scripts/                     генерация шрифтовых атласов и иконок, тестовые скрипты
-native/cef-audio/            нативный мост звука CEF
-libs/                        локальные зависимости (MCEF, Pulse, FTE API)
-```
-
-### Добавление модуля
-
-1. Создайте класс в `systems/modules/modules/<category>/`, наследуйте `Module` и повесьте `@Register(name, id, description, category)`.
-2. Зарегистрируйте его в `EnoughCore.initializeClient()` через `ModuleManager.register(...)`.
-3. Добавьте строки перевода в `assets/enough/lang/*.json`.
-
-### Шрифты и иконки
-
-Атласы MSDF генерируются Python-скриптами из `scripts/font-assets` (зависимости — в `requirements.txt`). Проверка атласов входит в `./gradlew check`:
+Нужен **JDK 25**. Для запуска dev-клиента и некоторых нативных компонентов проект ориентирован на Windows.
 
 ```bash
-./gradlew auditFontAssets
+./gradlew runClient
+./gradlew remapJar
+./gradlew test
+./gradlew check
 ```
+
+Ключ FunTime Events не хранится в репозитории: задайте переменную ENOUGH_FUNTIME_EVENTS_API_KEY или положите funtime.events.api-key в run/enoughvisuals-dev.properties.
+
+## Релизы
+
+Тег вида v2.6 запускает GitHub Action (.github/workflows/release.yml): он собирает JAR на Windows и публикует его в Releases. Вручную: вкладка Actions → Release → Run workflow.
+
+Версия мода берётся из Info.VERSION. Версии Minecraft, Fabric Loader и Fabric API задаются в gradle.properties.
 
 ## Лицензия
 
-Проект распространяется под [GNU GPL v3](LICENSE). Сторонние компоненты (Solar Icons, FunTimeEventsSDK, MCEF) распространяются на условиях своих лицензий.
+Проект распространяется под GNU GPL v3. Сторонние компоненты могут распространяться на условиях собственных лицензий.
+
+## HUD Editor
+
+- Shift + left-drag — перемещение HUD-элемента.
+- Right-click — открыть настройки элемента.
+- Shift + right-click по пустому месту — добавить HUD-элемент.
+- Редактор активен только при включённом HUD module.
+
+## ClickGUI
+
+- Адаптивная композиция с навигацией, настройками и правой информационной панелью.
+- Отображаются FPS и использование Java heap.
+- Доступны четыре Liquid Glass пресета и сброс к Standard.
+- Быстрое действие открывает in-game AI Assistant.

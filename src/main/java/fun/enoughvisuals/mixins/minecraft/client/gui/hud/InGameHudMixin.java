@@ -2,19 +2,19 @@ package fun.enoughvisuals.mixins.minecraft.client.gui.hud;
 
 import fun.enoughvisuals.systems.gps.GpsSystem;
 import fun.enoughvisuals.systems.hud.CustomHotbarRenderer;
+import fun.enoughvisuals.systems.hud.ContextMenu;
 import fun.enoughvisuals.systems.hud.DragAndDrop;
 import fun.enoughvisuals.systems.hud.HudBottomInset;
 import fun.enoughvisuals.systems.hud.HudTopInset;
 import fun.enoughvisuals.systems.modules.api.ModuleManager;
+import fun.enoughvisuals.systems.modules.modules.client.HUD;
 import fun.enoughvisuals.systems.modules.modules.utils.LockSlot;
 import fun.enoughvisuals.systems.modules.modules.visual.Animations;
 import fun.enoughvisuals.systems.modules.modules.visual.Cooldowns;
 import fun.enoughvisuals.systems.modules.modules.visual.HealthIndicator;
 import fun.enoughvisuals.systems.modules.modules.visual.ColorPlus;
-import fun.enoughvisuals.systems.modules.modules.visual.MotionBlur;
 import fun.enoughvisuals.systems.modules.modules.visual.Crosshair;
 import fun.enoughvisuals.systems.modules.modules.visual.WebPanels;
-import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
 import fun.enoughvisuals.systems.modules.modules.visual.ItemLight;
 import fun.enoughvisuals.systems.modules.modules.visual.MouseParticles;
 import fun.enoughvisuals.systems.modules.modules.visual.NoRender;
@@ -24,7 +24,7 @@ import fun.enoughvisuals.utils.render.RenderUtil;
 import fun.enoughvisuals.utils.render.ScreenScaleUtil;
 import fun.enoughvisuals.utils.render.ShaderHandsRenderer;
 import fun.enoughvisuals.utils.render.StencilUtil;
-import fun.enoughvisuals.utils.render.blur.GlassUtil;
+import fun.enoughvisuals.utils.system.HudEditorInput;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
@@ -73,13 +73,6 @@ public abstract class InGameHudMixin {
         // Safety reset: prevents leaked scissor state from clipping vanilla HUD
         // (scoreboard/effect icons) after custom tab/watermark animations.
         StencilUtil.resetRenderState();
-        GlassUtil.BLUR_OFFSET = CustomTheme.hudBlurLevel();
-        if (CustomTheme.hudBlurEnabled()) {
-            GlassUtil.beginFrame();
-        } else {
-            GlassUtil.skipFrame();
-        }
-
         // Render hand post-effect before vanilla HUD/chat so it cannot cover
         // chat preview, scoreboard or our HUD widgets.
         ShaderHandsRenderer.render(ctx);
@@ -188,6 +181,7 @@ public abstract class InGameHudMixin {
         ctx.pose().popMatrix();
 
         if (client.options != null && client.gui.hud.isHidden()) {
+            ContextMenu.close();
             StencilUtil.resetRenderState();
             return;
         }
@@ -197,7 +191,18 @@ public abstract class InGameHudMixin {
         // Vanilla chat preview and scoreboard queue text in DrawContext. Flush it
         // before any later overlay work.
         
-        DragAndDrop.getInstance().renderAll(ctx, counter.getGameTimeDeltaPartialTick(true));
+        DragAndDrop hudEditor = DragAndDrop.getInstance();
+        hudEditor.renderAll(ctx, counter.getGameTimeDeltaPartialTick(true));
+        HUD hudModule = ModuleManager.getInstance().get(HUD.class);
+        if (client.gui.screen() == null && hudModule != null && hudModule.isEnabled()) {
+            int mouseX = Math.round(HudEditorInput.mouseX());
+            int mouseY = Math.round(HudEditorInput.mouseY());
+            hudEditor.updateHover(mouseX, mouseY);
+            hudEditor.renderHoverOverlay(ctx, mouseX, mouseY, counter.getGameTimeDeltaPartialTick(true));
+            ContextMenu.render(ctx, mouseX, mouseY, counter.getGameTimeDeltaPartialTick(true));
+        } else {
+            ContextMenu.close();
+        }
         MouseParticles.renderHud(ctx, counter.getGameTimeDeltaPartialTick(true));
         StencilUtil.resetRenderState();
     }

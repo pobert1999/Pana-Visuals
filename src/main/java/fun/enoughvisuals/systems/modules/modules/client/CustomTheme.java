@@ -8,14 +8,11 @@ import fun.enoughvisuals.systems.modules.settings.BooleanSetting;
 import fun.enoughvisuals.systems.modules.settings.ColorSetting;
 import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import fun.enoughvisuals.ui.clickgui.MenuScreen;
-import fun.enoughvisuals.utils.render.blur.GlassUtil;
 
 @Register(name = "Theme", id = "custom_theme", description = "Меняет оформление ClickGUI и подсветки предметов", category = Category.CLIENT)
 public class CustomTheme extends Module {
     private static final int LEGACY_PURPLE_ACCENT = 0xFF927BE0;
     private static final int PREVIOUS_DEFAULT_ACCENT = 0xFF6F73E1;
-    private static final float DEFAULT_HUD_BLUR = 1.5f;
-    private static final float DEFAULT_CLICK_GUI_BLUR = 1.5f;
     private static final float DEFAULT_HUD_OPACITY = 0.90f;
     private static final float DEFAULT_CLICK_GUI_OPACITY = 1.0f;
 
@@ -69,13 +66,6 @@ public class CustomTheme extends Module {
             "item_color",
             "Цвет подсветки предметов",
             MenuScreen.DEFAULT_ACCENT,
-            false
-    ));
-
-    public final BooleanSetting disableBlur = add(new BooleanSetting(
-            "Отключить блюр",
-            "disable_blur",
-            "Полностью отключает blur-проходы и выгружает framebuffer блюра для слабых устройств",
             false
     ));
 
@@ -143,9 +133,6 @@ public class CustomTheme extends Module {
             accent.set(MenuScreen.DEFAULT_ACCENT);
         }
         MenuScreen.syncTheme();
-        if (disableBlur.get()) {
-            GlassUtil.cleanup();
-        }
     }
 
     public static int hudAccent() {
@@ -163,45 +150,41 @@ public class CustomTheme extends Module {
     }
 
     public static float hudPanelTintAlpha() {
-        if (blurDisabled()) {
-            return 1.0f;
-        }
+        // Keep the translucent Liquid Glass material; blur is removed separately.
         return 0.74f * hudOpacity();
     }
 
     public static float hudBlurAlpha() {
-        return 1.0f;
+        return 0f;
     }
 
     public static float hudBlurLevel() {
-        return DEFAULT_HUD_BLUR;
+        return 0f;
     }
 
     public static float clickGuiBlurLevel() {
-        return DEFAULT_CLICK_GUI_BLUR;
+        return 0f;
     }
 
     public static float hudOpacity() {
-        return blurDisabled() ? 1.0f : DEFAULT_HUD_OPACITY;
+        return DEFAULT_HUD_OPACITY;
     }
 
     public static float clickGuiOpacity() {
-        return blurDisabled() ? 1.0f : DEFAULT_CLICK_GUI_OPACITY;
+        return DEFAULT_CLICK_GUI_OPACITY;
     }
 
+    /** Backdrop blur is intentionally unavailable in this build. */
     public static boolean blurDisabled() {
-        CustomTheme theme = activeTheme();
-        return theme != null && theme.disableBlur.get();
+        return true;
     }
 
     public static boolean hudBlurEnabled() {
-        CustomTheme theme = activeTheme();
-        return theme != null && !theme.disableBlur.get() && DEFAULT_HUD_BLUR > 0.01f;
+        return false;
     }
 
     public static boolean clickGuiBlurEnabled() {
-        CustomTheme theme = activeTheme();
-        return theme != null && !theme.disableBlur.get() && DEFAULT_CLICK_GUI_BLUR > 0.01f;
+        return false;
     }
 
     public static boolean glassScreensEnabled() {

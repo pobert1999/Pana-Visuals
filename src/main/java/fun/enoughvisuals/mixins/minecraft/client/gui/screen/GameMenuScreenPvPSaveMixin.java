@@ -43,7 +43,7 @@ public abstract class GameMenuScreenPvPSaveMixin {
     private void enough$skipPauseMenuBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
         if (client != null && client.level != null && client.getWindow() != null) {
-            GlassUtil.drawScreenBackgroundBlur(context,
+            GlassUtil.drawScreenBackground(context,
                     client.getWindow().getGuiScaledWidth(),
                     client.getWindow().getGuiScaledHeight());
         }

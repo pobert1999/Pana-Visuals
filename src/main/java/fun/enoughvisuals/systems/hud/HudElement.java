@@ -1,7 +1,9 @@
 package fun.enoughvisuals.systems.hud;
 
 import fun.enoughvisuals.systems.modules.settings.Setting;
+import fun.enoughvisuals.systems.modules.settings.SliderSetting;
 import fun.enoughvisuals.utils.render.RenderUtil;
+import fun.enoughvisuals.utils.system.ClientLanguage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -19,6 +21,7 @@ public abstract class HudElement {
     private static float activeScissorScale = 1.0f;
 
     private final List<Setting<?>> settings = new ArrayList<>();
+    private final SliderSetting opacity;
 
     private String typeId;
     private String displayName;
@@ -52,6 +55,12 @@ public abstract class HudElement {
         this.width = width;
         this.height = height;
         this.spawnTime = System.currentTimeMillis();
+        this.opacity = addSetting(new SliderSetting(
+                ClientLanguage.text("ui.hud.element_opacity", "Прозрачность элемента"),
+                "hud_opacity",
+                ClientLanguage.text("ui.hud.element_opacity.description",
+                        "Прозрачность всего элемента HUD"),
+                100, 0, 100, 5, "%"));
     }
 
     public final void render(GuiGraphicsExtractor ctx, float delta) {
@@ -102,6 +111,7 @@ public abstract class HudElement {
                     : hiddenScale + (1f - hiddenScale) * RenderUtil.easeInOutCubic(p);
         }
 
+        alpha *= getOpacityMultiplier();
         if (alpha <= 0.01f) {
             return;
         }
@@ -176,7 +186,7 @@ public abstract class HudElement {
         }
         bodySlideOffset = (1f - bodyRevealProgress) * -8f;
 
-        float alpha = Math.max(headerRenderAlpha, bodyRenderAlpha);
+        float alpha = Math.max(headerRenderAlpha, bodyRenderAlpha) * getOpacityMultiplier();
         if (alpha <= 0.01f) {
             return;
         }
@@ -220,6 +230,15 @@ public abstract class HudElement {
     protected final <T extends Setting<?>> T addSetting(T setting) {
         settings.add(setting);
         return setting;
+    }
+
+    private float getOpacityMultiplier() {
+        return opacityMultiplier(opacity.get());
+    }
+
+    static float opacityMultiplier(double percentage) {
+        if (!Double.isFinite(percentage)) return 1f;
+        return (float) Math.max(0d, Math.min(1d, percentage / 100d));
     }
 
     protected final void setContentVisibleTarget(boolean visible) {

@@ -8,13 +8,11 @@ import fun.enoughvisuals.systems.hud.ContextMenu;
 import fun.enoughvisuals.systems.hud.DragAndDrop;
 import fun.enoughvisuals.systems.hud.Grid;
 import fun.enoughvisuals.systems.modules.modules.visual.Animations;
-import fun.enoughvisuals.systems.modules.modules.client.CustomTheme;
 import fun.enoughvisuals.systems.modules.modules.visual.MouseParticles;
 import fun.enoughvisuals.ui.clickgui.MenuScreen;
 import fun.enoughvisuals.utils.font.CustomFontRenderer;
 import fun.enoughvisuals.utils.font.CustomFontRenderer.FontWeight;
 import fun.enoughvisuals.utils.render.RenderUtil;
-import fun.enoughvisuals.utils.render.blur.GlassUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -101,12 +99,6 @@ public abstract class ChatScreenMixin extends Screen {
         DragAndDrop dad = DragAndDrop.getInstance();
         if (!ContextMenu.isVisible()) {
             dad.updateHover(mx, my);
-        }
-        GlassUtil.BLUR_OFFSET = CustomTheme.hudBlurLevel();
-        if (CustomTheme.hudBlurEnabled()) {
-            GlassUtil.beginFrame();
-        } else {
-            GlassUtil.skipFrame();
         }
 
         Grid.render(ctx, delta, dad.isDragging());

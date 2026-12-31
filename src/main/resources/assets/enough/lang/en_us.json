@@ -513,7 +513,6 @@
   "settings.custom_theme.menu.name": "Menu",
   "settings.custom_theme.item.name": "Items",
   "settings.custom_theme.item_color.name": "Item Color",
-  "settings.custom_theme.disable_blur.name": "Disable Blur",
   "settings.custom_world.time.name": "Hour",
   "settings.custom_world.weather.name": "Weather",
   "settings.custom_world.weather_power.name": "Weather Strength",
@@ -857,7 +856,6 @@
   "settings.custom_theme.accent.name": "Accent",
   "settings.custom_theme.accent.description": "Accent color of ClickGUI and modules",
   "settings.custom_theme.item_color.description": "Object backlight color",
-  "settings.custom_theme.disable_blur.description": "Completely disables blur passes and unloads the blur framebuffer for weak devices",
   "modules.emotions.description": "Character Animation Wheel",
   "settings.emotions.wheel_bind.name": "Wheel key",
   "settings.emotions.wheel_bind.description": "Hold to select animation",
@@ -1379,5 +1377,11 @@
   "settings.shader_player.color_source.values.тема": "Theme",
   "settings.shader_player.color_source.values.свой": "Custom",
   "settings.shader_player.primary.name": "Main color",
-  "settings.shader_player.secondary.name": "Second color"
+  "settings.shader_player.secondary.name": "Second color",
+  "ui.hud.element_opacity": "Element opacity",
+  "ui.hud.element_opacity.description": "Opacity of the entire HUD element",
+  "settings.effects.view_mode.name": "Display style",
+  "settings.effects.view_mode.description": "Choose a single panel or separate effect cards",
+  "settings.effects.view_mode.values.panel": "Panel",
+  "settings.effects.view_mode.values.cards": "Cards"
 }

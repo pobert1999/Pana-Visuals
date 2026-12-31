@@ -29,16 +29,30 @@ final class TooltipRenderUtilMixinRegressionTest {
     }
 
     @Test
-    void sharedBlurRequestRespectsDisableSettingAndAvoidsDuplicateStageRequests() throws Exception {
-        String source = Files.readString(Path.of(
+    void backdropBlurIsPermanentlyDisabledWhileLiquidGlassRemainsAvailable() throws Exception {
+        String theme = Files.readString(Path.of(
+                "src/main/java/fun/enoughvisuals/systems/modules/modules/client/CustomTheme.java"));
+        String glass = Files.readString(Path.of(
                 "src/main/java/fun/enoughvisuals/utils/render/blur/GlassUtil.java"));
-        int start = source.indexOf("public static void requestBackdropBlur(");
-        int end = source.indexOf("\n    }", start);
 
-        assertTrue(start >= 0 && end > start);
-        String method = source.substring(start, end);
-        assertTrue(method.contains("CustomTheme.blurDisabled()"));
-        assertTrue(method.contains("context.blurBeforeThisStratum();"));
-        assertTrue(method.contains("catch (IllegalStateException alreadyRequested)"));
+        assertTrue(methodBody(theme, "public static boolean blurDisabled()",
+                "public static boolean hudBlurEnabled()").contains("return true;"));
+        assertTrue(methodBody(theme, "public static boolean hudBlurEnabled()",
+                "public static boolean clickGuiBlurEnabled()").contains("return false;"));
+        assertTrue(methodBody(theme, "public static boolean clickGuiBlurEnabled()",
+                "public static boolean glassScreensEnabled()").contains("return false;"));
+        assertFalse(theme.contains("disable_blur"));
+        assertFalse(glass.contains("blurBeforeThisStratum"));
+        assertTrue(glass.contains("drawLiquidGlassPanel"));
+        assertTrue(glass.contains("MenuBackgroundManager.drawSelectedBackground"));
     }
+    private static String methodBody(String source, String signature, String nextSignature) {
+        int start = source.indexOf(signature);
+        int end = source.indexOf(nextSignature, start);
+        if (start < 0 || end <= start) {
+            throw new AssertionError("Missing method boundary: " + signature);
+        }
+        return source.substring(start, end);
+    }
+
 }

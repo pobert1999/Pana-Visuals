@@ -9,20 +9,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class GlassUtilBackgroundRegressionTest {
     @Test
-    void clickGuiUsesTheSelectedWallpaperInsteadOfGlobalBackdropBlur() throws Exception {
+    void clickGuiUsesTheSelectedWallpaperWithoutAnyBackdropBlur() throws Exception {
         String source = Files.readString(Path.of(
                 "src/main/java/fun/enoughvisuals/utils/render/blur/GlassUtil.java"));
-        int start = source.indexOf("public static void drawScreenBackgroundBlur");
+        int start = source.indexOf("public static void drawScreenBackground");
         int end = source.indexOf("public static void drawGlassPanel", start);
         assertTrue(start >= 0 && end > start, "ClickGUI background renderer must remain present");
 
         String method = source.substring(start, end);
         assertTrue(method.contains("MenuBackgroundManager.drawSelectedBackground"),
                 "ClickGUI must use the same selected wallpaper as the main menu");
-        assertFalse(method.contains("requestBackdropBlur(context)"),
-                "Opening or hovering ClickGUI must not blur the entire screen");
-        assertFalse(method.contains("blurBeforeThisStratum"),
-                "The background helper must not request the global blur stratum");
+        assertFalse(method.contains("requestBackdropBlur"),
+                "The background helper must not request a backdrop blur");
+        assertFalse(source.contains("blurBeforeThisStratum"),
+                "No renderer may request Minecraft's backdrop-blur stratum");
     }
 
     @Test

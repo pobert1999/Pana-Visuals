@@ -127,7 +127,6 @@ public class ContextMenu {
             ctx.pose().scale(scale, scale);
             ctx.pose().translate(-(panelX + panelW * 0.5f), -(panelY + panelH * 0.5f));
 
-            GlassUtil.BLUR_OFFSET = CustomTheme.hudBlurLevel();
             GlassUtil.drawGlassPanel(ctx, panelX, panelY, panelW, panelH, RADIUS, CustomTheme.hudPanelTint(),
                     alpha * CustomTheme.hudPanelTintAlpha(), alpha * alpha);
             renderHeader(ctx, alpha);

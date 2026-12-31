@@ -73,8 +73,9 @@ final class AiAndColorPlusRegressionTest {
         assertTrue(module.contains("colorplus_"));
         assertTrue(module.contains("return null;"), "Zero strength must not request a shader");
         assertTrue(mixin.contains("gameRenderState().requestedPostEffects.add(colorEffect)"));
-        assertTrue(mixin.contains("gameRenderState().requestedPostEffects.add(blurEffect)"));
-        assertTrue(mixin.contains("motionBlur.postEffectId()"));
+        assertFalse(mixin.contains("gameRenderState().requestedPostEffects.add(blurEffect)"));
+        assertFalse(mixin.contains("motionBlur.postEffectId()"));
+        assertFalse(mixin.contains("MotionBlur"));
         assertTrue(mixinConfig.contains("minecraft.client.render.GameRendererMixin"));
     }
 

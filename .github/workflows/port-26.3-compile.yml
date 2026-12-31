@@ -6,6 +6,7 @@ on:
       - port/mc-26.3
       - fix/26.3-unified-liquid-glass-audit
       - fix/26.3-bug-sweep-visual-quality
+      - feat/wexside-hud-editor
     paths:
       - ".github/workflows/port-26.3-compile.yml"
       - "port-26.3-ci-trigger.txt"
@@ -83,7 +84,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: enoughvisuals-mc-26.3
+          name: pana-visuals-mc-26.3
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
