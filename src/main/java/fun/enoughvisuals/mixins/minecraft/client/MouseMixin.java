@@ -2,6 +2,8 @@ package fun.enoughvisuals.mixins.minecraft.client;
 
 import fun.enoughvisuals.systems.gps.GpsSystem;
 import fun.enoughvisuals.systems.graffiti.GraffitiManager;
+import fun.enoughvisuals.systems.hud.ContextMenu;
+import fun.enoughvisuals.systems.hud.DragAndDrop;
 import fun.enoughvisuals.systems.modules.api.ModuleManager;
 import fun.enoughvisuals.systems.modules.modules.utils.FastSearch;
 import fun.enoughvisuals.systems.modules.modules.utils.FastSwap;
@@ -13,6 +15,7 @@ import fun.enoughvisuals.systems.modules.modules.visual.FreeLook;
 import fun.enoughvisuals.systems.modules.modules.visual.Zoom;
 import fun.enoughvisuals.systems.modules.modules.visual.WebPanels;
 import fun.enoughvisuals.utils.system.BindKeyUtil;
+import fun.enoughvisuals.utils.system.HudEditorInput;
 import fun.enoughvisuals.utils.system.MouseButtonState;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
@@ -46,6 +49,58 @@ public class MouseMixin {
             return;
         }
 
+        // HUD editor gestures are deliberately modifier-gated so normal
+        // block placement, item use and hotbar interaction remain unchanged:
+        // right-click a HUD widget to edit it; Shift+right-click empty space
+        // to add a widget; Shift+left-drag a widget to reposition it.
+        if (client.gui.screen() == null) {
+            float mouseX = HudEditorInput.mouseX();
+            float mouseY = HudEditorInput.mouseY();
+            DragAndDrop hud = DragAndDrop.getInstance();
+
+            if (ContextMenu.isVisible()) {
+                if (action == InputConstants.PRESS && ContextMenu.mouseClicked(mouseX, mouseY, button)) {
+                    ci.cancel();
+                    return;
+                }
+                if (action == InputConstants.RELEASE && ContextMenu.mouseReleased(mouseX, mouseY, button)) {
+                    ci.cancel();
+                    return;
+                }
+            }
+
+            if (action == InputConstants.PRESS) {
+                hud.updateHover(mouseX, mouseY);
+                if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
+                    if (hud.getHovered() != null) {
+                        ContextMenu.openSettings(hud.getHovered());
+                        ci.cancel();
+                        return;
+                    }
+                    boolean shiftDown = InputConstants.isKeyDown(InputConstants.KEY_LSHIFT)
+                            || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
+                    if (shiftDown) {
+                        ContextMenu.openAdd(mouseX, mouseY);
+                        ci.cancel();
+                        return;
+                    }
+                }
+                if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+                    boolean shiftDown = InputConstants.isKeyDown(InputConstants.KEY_LSHIFT)
+                            || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
+                    if (shiftDown && hud.startDrag(mouseX, mouseY)) {
+                        ci.cancel();
+                        return;
+                    }
+                }
+            } else if (action == InputConstants.RELEASE
+                    && button == InputConstants.MOUSE_BUTTON_LEFT && hud.isDragging()) {
+                hud.stopDrag();
+                ci.cancel();
+                return;
+            }
+        }
+
         if (action == InputConstants.PRESS && button == InputConstants.MOUSE_BUTTON_RIGHT
                 && GraffitiManager.getInstance().deleteLookedAtOwn()) {
             ci.cancel();
@@ -71,8 +126,42 @@ public class MouseMixin {
         ModuleManager.getInstance().onKeyPress(key);
     }
 
+    @Inject(method = "onMove", at = @At("TAIL"))
+    private void enough$onMouseMove(long window, double x, double y, CallbackInfo ci) {
+        HudEditorInput.updatePointer(x, y);
+        Minecraft client = Minecraft.getInstance();
+        if (client == null || client.gui.screen() != null) return;
+
+        float mouseX = HudEditorInput.mouseX();
+        float mouseY = HudEditorInput.mouseY();
+        if (ContextMenu.isVisible()) {
+            if (MouseButtonState.isMouseButtonDown(InputConstants.MOUSE_BUTTON_LEFT)) {
+                ContextMenu.mouseDragged(mouseX, mouseY, InputConstants.MOUSE_BUTTON_LEFT);
+            }
+            return;
+        }
+
+        DragAndDrop hud = DragAndDrop.getInstance();
+        if (hud.isDragging()) {
+            if (MouseButtonState.isMouseButtonDown(InputConstants.MOUSE_BUTTON_LEFT)) {
+                hud.drag(mouseX, mouseY);
+            } else {
+                hud.stopDrag();
+            }
+        } else {
+            hud.updateHover(mouseX, mouseY);
+        }
+    }
+
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void onMouseScroll(long window, double horizontal, double vertical, CallbackInfo ci) {
+        Minecraft client = Minecraft.getInstance();
+        if (client != null && client.gui.screen() == null && ContextMenu.isVisible()
+                && ContextMenu.mouseScrolled(HudEditorInput.mouseX(), HudEditorInput.mouseY(), vertical)) {
+            ci.cancel();
+            return;
+        }
+
         WebPanels webPanels = WebPanels.getInstance();
         if (webPanels != null && webPanels.isAddressEditing()) {
             ci.cancel();
