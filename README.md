@@ -4,11 +4,11 @@
 
 # EnoughVisuals
 
-Визуальный клиент для Minecraft **1.21.4** на Fabric: кастомный интерфейс, HUD, шейдерные эффекты, косметика и удобные утилиты для PvP-серверов.
+Визуальный клиент для Minecraft **26.3** на Fabric: кастомный интерфейс, HUD, шейдерные эффекты, косметика и удобные утилиты для PvP-серверов.
 
-![Minecraft](https://img.shields.io/badge/Minecraft-1.21.4-62B47A)
-![Fabric](https://img.shields.io/badge/Fabric-0.18.4-DBD0B4)
-![Java](https://img.shields.io/badge/Java-21-E76F00)
+![Minecraft](https://img.shields.io/badge/Minecraft-26.3-62B47A)
+![Fabric](https://img.shields.io/badge/Fabric-0.20.1-DBD0B4)
+![Java](https://img.shields.io/badge/Java-25-E76F00)
 
 [Telegram](https://t.me/enoughvisuals) · [Changelog](CHANGELOG.md)
 
@@ -22,33 +22,34 @@
 - **Косметика** — каталог моделей с предпросмотром, питомцы, колесо эмоций с анимациями персонажа и граффити.
 - **WebPanels** — браузерные панели в мире (MCEF/CEF) с пространственным звуком.
 - **Утилиты** — макросы, GPS, друзья, сжатые бинарные конфиги (с косметикой), Fast Swap, Item Swap, Item Scroller, Streamer Mode и другие.
-- **Совместимость с серверами** — модули, запрещённые на конкретном сервере (HolyWorld, ReallyWorld и др.), отключаются автоматически, в том числе через HolyWorld LiteAPI.
 
 ## Установка
 
-1. Установите [Fabric Loader](https://fabricmc.net/use/) 0.18.4+ для Minecraft 1.21.4.
-2. Положите в папку `mods` [Fabric API](https://modrinth.com/mod/fabric-api) и jar EnoughVisuals.
-3. Запустите игру. ClickGUI открывается на **Right Shift**.
+1. Установите **Java 25**.
+2. Установите **Fabric Loader 0.20.1 или новее** для Minecraft **26.3**.
+3. Положите в папку `mods` Fabric API **0.170.0+26.3** и JAR EnoughVisuals.
+4. Запустите игру. ClickGUI открывается на **Right Shift**.
 
-Косметика, MCEF и Pulse-рантайм уже вложены в jar — ставить их отдельно не нужно.
+Не устанавливайте старые сборки EnoughVisuals для Minecraft 1.21.4 в профиль 26.3. Косметика и MCEF в текущей конфигурации проекта имеют отдельные ограничения по runtime-интеграции; проверяйте состав конкретного релизного JAR и его release notes.
 
-## Сборка
+## Сборка из исходников
 
-Нужен **JDK 21**. Сборка сейчас рассчитана на Windows.
+Нужен **JDK 25**. Для запуска dev-клиента и некоторых нативных компонентов проект ориентирован на Windows.
 
 ```bash
 ./gradlew runClient      # запуск клиента в dev-окружении
 ./gradlew remapJar       # обычный jar: build/libs/enoughvisuals-<версия>.jar
 ./gradlew test           # юнит-тесты
+./gradlew check           # тесты и дополнительные проверки ресурсов
 ```
 
 Ключ FunTime Events (нужен только для запуска из IDE) не хранится в репозитории: задайте переменную `ENOUGH_FUNTIME_EVENTS_API_KEY` или положите `funtime.events.api-key` в `run/enoughvisuals-dev.properties`.
 
 ### Релизы
 
-Тег вида `v2.6` запускает GitHub Action (`.github/workflows/release.yml`): он собирает jar на Windows и публикует его в [Releases](../../releases). Вручную: вкладка Actions → Release → Run workflow.
+Тег вида `v2.6` запускает GitHub Action (`.github/workflows/release.yml`): он собирает JAR на Windows и публикует его в [Releases](../../releases). Вручную: вкладка Actions → Release → Run workflow.
 
-Версия мода берётся из `Info.VERSION` (`src/main/java/fun/enoughvisuals/Info.java`).
+Версия мода берётся из `Info.VERSION` (`src/main/java/fun/enoughvisuals/Info.java`). Версии Minecraft, Fabric Loader и Fabric API задаются в `gradle.properties`.
 
 ## Структура проекта
 
@@ -82,8 +83,7 @@ libs/                        локальные зависимости (MCEF, Pu
 
 ## Лицензия
 
-Проект распространяется под [GNU GPL v3](LICENSE). Сторонние компоненты (Solar Icons, FunTimeEventsSDK, MCEF) распространяются на условиях своих лицензий.
-
+Проект распространяется под [GNU General Public License v3](LICENSE). Сторонние компоненты (Solar Icons, FunTimeEventsSDK, MCEF) могут распространяться на условиях собственных лицензий.
 
 ### HUD editor controls
 
@@ -91,7 +91,6 @@ libs/                        локальные зависимости (MCEF, Pu
 - Right-click a HUD element to open its settings.
 - Shift + right-click empty space to add a HUD element.
 - The editor is active only while the HUD module is enabled; ordinary gameplay clicks remain unchanged.
-
 
 ### ClickGUI dashboard
 
