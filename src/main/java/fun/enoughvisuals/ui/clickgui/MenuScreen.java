@@ -853,31 +853,31 @@ public class MenuScreen extends Screen {
         switch (safePreset) {
             case 0 -> {
                 theme.accent.set(0xFFDCE2EA);
-                theme.glassTransparency.set(82);
-                theme.glassDepth.set(58);
-                theme.glassIridescence.set(48);
-                theme.liquidMetal.set(52);
+                theme.glassTransparency.set(82.0);
+                theme.glassDepth.set(58.0);
+                theme.glassIridescence.set(48.0);
+                theme.liquidMetal.set(52.0);
             }
             case 1 -> {
                 theme.accent.set(0xFFE5D7F5);
-                theme.glassTransparency.set(80);
-                theme.glassDepth.set(70);
-                theme.glassIridescence.set(90);
-                theme.liquidMetal.set(86);
+                theme.glassTransparency.set(80.0);
+                theme.glassDepth.set(70.0);
+                theme.glassIridescence.set(90.0);
+                theme.liquidMetal.set(86.0);
             }
             case 2 -> {
                 theme.accent.set(0xFF8DBBD6);
-                theme.glassTransparency.set(78);
-                theme.glassDepth.set(76);
-                theme.glassIridescence.set(94);
-                theme.liquidMetal.set(74);
+                theme.glassTransparency.set(78.0);
+                theme.glassDepth.set(76.0);
+                theme.glassIridescence.set(94.0);
+                theme.liquidMetal.set(74.0);
             }
             case 3 -> {
                 theme.accent.set(0xFFC6CFD8);
-                theme.glassTransparency.set(93);
-                theme.glassDepth.set(34);
-                theme.glassIridescence.set(18);
-                theme.liquidMetal.set(24);
+                theme.glassTransparency.set(93.0);
+                theme.glassDepth.set(34.0);
+                theme.glassIridescence.set(18.0);
+                theme.liquidMetal.set(24.0);
             }
             default -> { }
         }
