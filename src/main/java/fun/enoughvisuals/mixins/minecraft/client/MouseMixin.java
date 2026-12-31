@@ -56,6 +56,7 @@ public class MouseMixin {
         // to add a widget; Shift+left-drag a widget to reposition it.
         HUD hudModule = ModuleManager.getInstance().get(HUD.class);
         if (hudModule == null || !hudModule.isEnabled()) {
+            DragAndDrop.getInstance().stopDrag();
             ContextMenu.close();
         }
         if (client.gui.screen() == null && hudModule != null && hudModule.isEnabled()) {
@@ -141,9 +142,12 @@ public class MouseMixin {
     private void enough$onMouseMove(long window, double x, double y, CallbackInfo ci) {
         HudEditorInput.updatePointer(x, y);
         Minecraft client = Minecraft.getInstance();
-        if (client == null || client.gui.screen() != null) return;
+        if (client == null) return;
         HUD hudModule = ModuleManager.getInstance().get(HUD.class);
-        if (hudModule == null || !hudModule.isEnabled()) {
+        DragAndDrop hud = DragAndDrop.getInstance();
+        if (client.gui.screen() != null || hudModule == null || !hudModule.isEnabled()) {
+            // Never leave a drag session alive while its input/render surface is unavailable.
+            hud.stopDrag();
             ContextMenu.close();
             return;
         }
@@ -157,7 +161,6 @@ public class MouseMixin {
             return;
         }
 
-        DragAndDrop hud = DragAndDrop.getInstance();
         if (hud.isDragging()) {
             if (MouseButtonState.isMouseButtonDown(InputConstants.MOUSE_BUTTON_LEFT)) {
                 hud.drag(mouseX, mouseY);
