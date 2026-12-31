@@ -83,9 +83,12 @@ public class ShaderManager {
 
             initialized = true;
         } catch (Exception e) {
-            LOGGER.error("Shader init failed", e);
+            LOGGER.error("Shader init failed; shader rendering is disabled until an explicit reload", e);
+            // cleanupInternal resets the lifecycle flags for a normal reload.
+            // Restore the failure latch afterwards so isAvailable() does not
+            // retry a broken shader initialization on every GUI frame.
+            cleanupInternal();
             failed = true;
-            cleanup();
         }
     }
 
