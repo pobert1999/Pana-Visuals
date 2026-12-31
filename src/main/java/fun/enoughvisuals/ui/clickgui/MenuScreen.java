@@ -73,21 +73,25 @@ public class MenuScreen extends Screen {
     public static int CHIP_TEXT_ON = 0xFFF6F8FB;
     public static int VALUE_DIM = 0xFF98A4B2;
     public static int STROKE = 0x20FFFFFF;
-    private static final float DESIGN_W = 520f;
-    private static final float DESIGN_H = 300f;
-    private static final float SIDEBAR_W = 122f;
-    private static final float HEADER_H = 34f;
-    private static final float PAD = 8.5f;
-    private static final float GAP = 6.5f;
+    private static final float DESIGN_W = 720f;
+    private static final float DESIGN_H = 420f;
+    private static final float SIDEBAR_W = 142f;
+    private static final float HEADER_H = 40f;
+    private static final float PAD = 10f;
+    private static final float GAP = 8f;
     private static float WINDOW_RADIUS = 10f;
-    private static final float NAV_CATEGORY_Y = 50f;
-    private static final float NAV_TOOLS_Y = 139f;
-    private static final float NAV_ROW_H = 25f;
-    private static final float NAV_TOOL_ROW_H = 19f;
+    private static final float NAV_CATEGORY_Y = 56f;
+    private static final float NAV_TOOLS_Y = 155f;
+    private static final float NAV_ROW_H = 27f;
+    private static final float NAV_TOOL_ROW_H = 20f;
     private static final long OPEN_MS = 320L;
     private static final long CLOSE_MS = 240L;
     private static final long CARD_STAGGER_MS = 34L;
     private static final long TRANSIENT_STATE_TTL_MS = 20_000L;
+    private static final float RIGHT_PANEL_W = 150f;
+    private static final float RIGHT_GAP = 8f;
+    private static final float PRESET_H = 48f;
+    private static final float PRESET_GAP = 6f;
     private static TransientMenuState transientState;
     private static final String ICON_VISUAL = SolarIcons.VISUAL;
     private static final String ICON_WAYPOINT = SolarIcons.WAYPOINT;
@@ -148,6 +152,11 @@ public class MenuScreen extends Screen {
     private int pendingCategory = -1;
     private IntegratedToolPage.Type pendingTool;
     private boolean transientStateCaptured;
+    private int selectedThemePreset;
+    private long statsUpdatedAt;
+    private int cachedFps = 60;
+    private long cachedRamUsedMb;
+    private long cachedRamMaxMb;
 
     public MenuScreen() {
         this(null);
@@ -301,8 +310,10 @@ public class MenuScreen extends Screen {
     private float mainW() { return windowW - SIDEBAR_W * scale; }
     private float contentX() { return mainX() + PAD * scale; }
     private float contentY() { return windowY + (HEADER_H + 7f) * scale; }
-    private float contentW() { return mainW() - PAD * 2f * scale; }
-    private float contentH() { return windowH - (HEADER_H + 7f) * scale - 8f * scale; }
+    private float contentW() { return mainW() - (PAD * 2f + RIGHT_PANEL_W + RIGHT_GAP) * scale; }
+    private float contentH() { return windowH - (HEADER_H + 7f) * scale - 8f * scale - (PRESET_H + PRESET_GAP) * scale; }
+    private float rightPanelX() { return mainX() + mainW() - (RIGHT_PANEL_W + PAD) * scale; }
+    private float presetY() { return contentY() + contentH() + PRESET_GAP * scale; }
     public float colWidth() { return (contentW() - GAP * scale) * 0.5f; }
     public float uiScale() { return scale; }
 
@@ -449,6 +460,8 @@ public class MenuScreen extends Screen {
         context.pose().translate(transitionOffset, 0f);
         renderContent(context, mx, my, alpha * transitionAlpha, now);
         context.pose().popMatrix();
+        renderRightPanel(context, alpha, now);
+        renderThemePresets(context, alpha, now);
     }
 
     private void renderSidebar(GuiGraphicsExtractor context, int mx, int my, float alpha, long now) {
@@ -506,7 +519,7 @@ public class MenuScreen extends Screen {
                     y + 8.6f * scale, 7.2f * scale, textColor, FontWeight.SEMIBOLD);
         }
 
-        float separatorY = windowY + 132f * scale;
+        float separatorY = windowY + 148f * scale;
         RenderUtil.drawRect(context, windowX + 14f * scale, separatorY, sw - 28f * scale, 0.6f,
                 RenderUtil.withAlpha(0xFFFFFF, 0.065f * alpha));
 
@@ -573,7 +586,7 @@ public class MenuScreen extends Screen {
 
         float fieldW = 118f * scale;
         float fieldH = 19f * scale;
-        float fieldX = windowX + windowW - fieldW - 12f * scale;
+        float fieldX = contentX() + contentW() - fieldW - 8f * scale;
         float fieldY = windowY + (h - fieldH) * 0.5f;
         boolean hovered = hit(mx, my, fieldX, fieldY, fieldW, fieldH);
         float focus = Math.max(searchFocus, hovered ? 0.35f : 0f);
@@ -658,6 +671,220 @@ public class MenuScreen extends Screen {
             RenderUtil.drawRoundedRect(context, windowX + windowW - 4f * scale, thumbY,
                     2f * scale, thumbH, scale, RenderUtil.withAlpha(ACCENT, 0.42f * alpha * scrollbarAlpha));
         }
+    }
+
+
+    private void updatePerformanceStats(long now) {
+        if (now - statsUpdatedAt < 500L) return;
+        statsUpdatedAt = now;
+        cachedFps = Math.max(1, Math.round(60f / Math.max(0.05f, RenderUtil.getFrameDelta())));
+        Runtime runtime = Runtime.getRuntime();
+        cachedRamUsedMb = Math.max(0L, (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L));
+        cachedRamMaxMb = Math.max(1L, runtime.maxMemory() / (1024L * 1024L));
+    }
+
+    private void renderRightPanel(GuiGraphicsExtractor context, float alpha, long now) {
+        updatePerformanceStats(now);
+        float x = rightPanelX();
+        float y = contentY();
+        float w = RIGHT_PANEL_W * scale;
+        float brandH = 96f * scale;
+        float gap = 6f * scale;
+        float perfH = 82f * scale;
+        float perfY = y + brandH + gap;
+        float quickY = perfY + perfH + gap;
+        float quickH = Math.max(60f * scale, contentH() - (brandH + perfH + gap * 2f));
+
+        GlassUtil.drawLiquidGlassPanel(context, x, y, w, brandH, 12f * scale,
+                WINDOW_BG & 0x00FFFFFF, 0.72f * alpha, 0.34f * alpha, 0.78f * alpha);
+        CustomFontRenderer.drawCenteredText(context, LOGO_GLYPH, x + w * 0.5f, y + 12f * scale,
+                23f * scale, RenderUtil.withAlpha(ACCENT_LIGHT, alpha), FontWeight.LOGO);
+        CustomFontRenderer.drawCenteredText(context, Info.DISPLAY_NAME, x + w * 0.5f, y + 43f * scale,
+                8.2f * scale, RenderUtil.withAlpha(TEXT_WHITE, alpha), FontWeight.BOLD);
+        CustomFontRenderer.drawCenteredText(context, "v" + Info.VERSION, x + w * 0.5f, y + 55f * scale,
+                6.1f * scale, RenderUtil.withAlpha(TEXT_DIM, alpha), FontWeight.REGULAR);
+        CustomFontRenderer.drawCenteredText(context, "Больше атмосферы.", x + w * 0.5f, y + 70f * scale,
+                5.9f * scale, RenderUtil.withAlpha(TEXT_GRAY, alpha * 0.96f), FontWeight.REGULAR);
+        CustomFontRenderer.drawCenteredText(context, "Больше визуала.", x + w * 0.5f, y + 79f * scale,
+                5.9f * scale, RenderUtil.withAlpha(TEXT_GRAY, alpha * 0.96f), FontWeight.REGULAR);
+
+        GlassUtil.drawLiquidGlassPanel(context, x, perfY, w, perfH, 11f * scale,
+                WINDOW_BG & 0x00FFFFFF, 0.72f * alpha, 0.28f * alpha, 0.52f * alpha);
+        CustomFontRenderer.drawText(context, "ПРОИЗВОДИТЕЛЬНОСТЬ", x + 8f * scale, perfY + 8f * scale,
+                5.8f * scale, RenderUtil.withAlpha(ACCENT_LIGHT, alpha), FontWeight.SEMIBOLD);
+        CustomFontRenderer.drawText(context, "FPS", x + 8f * scale, perfY + 25f * scale,
+                6.1f * scale, RenderUtil.withAlpha(TEXT_DIM, alpha), FontWeight.REGULAR);
+        CustomFontRenderer.drawRightText(context, String.valueOf(cachedFps), x + w - 8f * scale,
+                perfY + 25f * scale, 6.5f * scale, RenderUtil.withAlpha(cachedFps >= 60 ? 0xFFB9E3C6 : TEXT_WHITE, alpha),
+                FontWeight.SEMIBOLD);
+        CustomFontRenderer.drawText(context, "RAM", x + 8f * scale, perfY + 40f * scale,
+                6.1f * scale, RenderUtil.withAlpha(TEXT_DIM, alpha), FontWeight.REGULAR);
+        CustomFontRenderer.drawRightText(context, formatMemory(cachedRamUsedMb) + " / " + formatMemory(cachedRamMaxMb),
+                x + w - 8f * scale, perfY + 40f * scale, 5.8f * scale,
+                RenderUtil.withAlpha(TEXT_WHITE, alpha), FontWeight.SEMIBOLD);
+        float barX = x + 8f * scale;
+        float barY = perfY + 61f * scale;
+        float barW = w - 16f * scale;
+        RenderUtil.drawRoundedRect(context, barX, barY, barW, 4f * scale, 2f * scale,
+                RenderUtil.withAlpha(0xFFFFFF, 0.13f * alpha));
+        RenderUtil.drawRoundedRect(context, barX, barY,
+                barW * Math.max(0f, Math.min(1f, cachedRamUsedMb / (float) cachedRamMaxMb)),
+                4f * scale, 2f * scale, RenderUtil.withAlpha(ACCENT, 0.82f * alpha));
+
+        GlassUtil.drawLiquidGlassPanel(context, x, quickY, w, quickH, 11f * scale,
+                WINDOW_BG & 0x00FFFFFF, 0.72f * alpha, 0.28f * alpha, 0.52f * alpha);
+        CustomFontRenderer.drawText(context, "БЫСТРЫЕ ДЕЙСТВИЯ", x + 8f * scale, quickY + 8f * scale,
+                5.8f * scale, RenderUtil.withAlpha(ACCENT_LIGHT, alpha), FontWeight.SEMIBOLD);
+        drawQuickAction(context, x + 7f * scale, quickY + 26f * scale, w - 14f * scale,
+                18f * scale, "Сбросить тему", alpha, 0.22f);
+        drawQuickAction(context, x + 7f * scale, quickY + 49f * scale, w - 14f * scale,
+                18f * scale, "Применить тему", alpha, 0.42f);
+        drawQuickAction(context, x + 7f * scale, quickY + 72f * scale, w - 14f * scale,
+                18f * scale, "ИИ-помощник", alpha, 0.30f);
+    }
+
+    private void renderThemePresets(GuiGraphicsExtractor context, float alpha, long now) {
+        float x = contentX();
+        float y = presetY();
+        float w = contentW();
+        float h = PRESET_H * scale;
+        GlassUtil.drawLiquidGlassPanel(context, x, y, w, h, 10f * scale,
+                WINDOW_BG & 0x00FFFFFF, 0.72f * alpha, 0.24f * alpha, 0.54f * alpha);
+        CustomFontRenderer.drawText(context, "ВИЗУАЛЬНЫЕ ПРЕСЕТЫ", x + 8f * scale, y + 5f * scale,
+                5.8f * scale, RenderUtil.withAlpha(ACCENT_LIGHT, alpha), FontWeight.SEMIBOLD);
+
+        String[] names = {"Стандартный", "Премиум", "Атмосферный", "Минимализм"};
+        int[] accents = {0xFFDCE2EA, 0xFFE5D7F5, 0xFF8DBBD6, 0xFFC6CFD8};
+        float cardGap = 4f * scale;
+        float cardsX = x + 8f * scale;
+        float cardsY = y + 16f * scale;
+        float cardW = (w - 16f * scale - cardGap * 3f) / 4f;
+        float cardH = h - 20f * scale;
+        for (int i = 0; i < names.length; i++) {
+            float cx = cardsX + i * (cardW + cardGap);
+            boolean selected = selectedThemePreset == i;
+            GlassUtil.drawLiquidGlassPanel(context, cx, cardsY, cardW, cardH, 6f * scale,
+                    accents[i] & 0x00FFFFFF, (selected ? 0.22f : 0.10f) * alpha,
+                    selected ? 0.24f * alpha : 0.10f * alpha, selected ? 0.88f * alpha : 0.30f * alpha);
+            RenderUtil.drawRoundedRect(context, cx + 5f * scale, cardsY + 4f * scale,
+                    cardW - 10f * scale, 2.2f * scale, 1.1f * scale,
+                    RenderUtil.withAlpha(accents[i], alpha * (selected ? 0.95f : 0.62f)));
+            CustomFontRenderer.drawCenteredText(context, names[i], cx + cardW * 0.5f,
+                    cardsY + 15f * scale, 5.6f * scale,
+                    RenderUtil.withAlpha(selected ? TEXT_WHITE : TEXT_GRAY, alpha), FontWeight.SEMIBOLD);
+            if (selected) {
+                CustomFontRenderer.drawRightText(context, "✓", cx + cardW - 5f * scale,
+                        cardsY + 4f * scale, 6f * scale, RenderUtil.withAlpha(TEXT_WHITE, alpha), FontWeight.BOLD);
+            }
+        }
+    }
+
+    private void drawQuickAction(GuiGraphicsExtractor context, float x, float y, float w, float h,
+                                 String label, float alpha, float hover) {
+        GlassUtil.drawLiquidGlassButton(context, x, y, w, h, 6f * scale,
+                CHIP_BG & 0x00FFFFFF, 0.88f * alpha, hover);
+        CustomFontRenderer.drawCenteredText(context, label, x + w * 0.5f,
+                y + (h - 5.6f * scale) * 0.5f, 5.6f * scale,
+                RenderUtil.withAlpha(TEXT_WHITE, alpha), FontWeight.SEMIBOLD);
+    }
+
+    private boolean handleThemePresetClick(float mx, float my, int button) {
+        float x = contentX();
+        float y = presetY();
+        float w = contentW();
+        float h = PRESET_H * scale;
+        if (!hit(mx, my, x, y, w, h)) return false;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return true;
+
+        float cardGap = 4f * scale;
+        float cardsX = x + 8f * scale;
+        float cardsY = y + 16f * scale;
+        float cardW = (w - 16f * scale - cardGap * 3f) / 4f;
+        float cardH = h - 20f * scale;
+        for (int i = 0; i < 4; i++) {
+            float cx = cardsX + i * (cardW + cardGap);
+            if (hit(mx, my, cx, cardsY, cardW, cardH)) {
+                selectedThemePreset = i;
+                EnoughSoundPlayer.playScroll();
+                return true;
+            }
+        }
+        return true;
+    }
+
+    private boolean handleRightPanelClick(float mx, float my, int button) {
+        float x = rightPanelX();
+        float y = contentY();
+        float w = RIGHT_PANEL_W * scale;
+        if (!hit(mx, my, x, y, w, contentH())) return false;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return true;
+
+        float brandH = 96f * scale;
+        float gap = 6f * scale;
+        float perfH = 82f * scale;
+        float quickY = y + brandH + gap + perfH + gap;
+        float buttonX = x + 7f * scale;
+        float buttonW = w - 14f * scale;
+        if (hit(mx, my, buttonX, quickY + 26f * scale, buttonW, 18f * scale)) {
+            selectedThemePreset = 0;
+            applyThemePreset(0);
+            EnoughSoundPlayer.playScroll();
+            return true;
+        }
+        if (hit(mx, my, buttonX, quickY + 49f * scale, buttonW, 18f * scale)) {
+            applyThemePreset(selectedThemePreset);
+            EnoughSoundPlayer.playEvent();
+            return true;
+        }
+        if (hit(mx, my, buttonX, quickY + 72f * scale, buttonW, 18f * scale)) {
+            selectTool(IntegratedToolPage.Type.AI_ASSISTANT);
+            EnoughSoundPlayer.playScroll();
+            return true;
+        }
+        return true;
+    }
+
+    private void applyThemePreset(int preset) {
+        CustomTheme theme = ModuleManager.getInstance().get(CustomTheme.class);
+        if (theme == null) return;
+        int safePreset = Math.max(0, Math.min(3, preset));
+        switch (safePreset) {
+            case 0 -> {
+                theme.accent.set(0xFFDCE2EA);
+                theme.glassTransparency.set(82);
+                theme.glassDepth.set(58);
+                theme.glassIridescence.set(48);
+                theme.liquidMetal.set(52);
+            }
+            case 1 -> {
+                theme.accent.set(0xFFE5D7F5);
+                theme.glassTransparency.set(80);
+                theme.glassDepth.set(70);
+                theme.glassIridescence.set(90);
+                theme.liquidMetal.set(86);
+            }
+            case 2 -> {
+                theme.accent.set(0xFF8DBBD6);
+                theme.glassTransparency.set(78);
+                theme.glassDepth.set(76);
+                theme.glassIridescence.set(94);
+                theme.liquidMetal.set(74);
+            }
+            case 3 -> {
+                theme.accent.set(0xFFC6CFD8);
+                theme.glassTransparency.set(93);
+                theme.glassDepth.set(34);
+                theme.glassIridescence.set(18);
+                theme.liquidMetal.set(24);
+            }
+            default -> { }
+        }
+        MenuScreen.syncTheme();
+    }
+
+    private static String formatMemory(long megabytes) {
+        if (megabytes >= 1024L) return String.format(Locale.ROOT, "%.1f GB", megabytes / 1024f);
+        return megabytes + " MB";
     }
 
     private void renderHint(GuiGraphicsExtractor context, float alpha, long now) {
@@ -1071,6 +1298,9 @@ public class MenuScreen extends Screen {
             setFocusedCard(null);
             return true;
         }
+
+        if (handleThemePresetClick(mx, my, button)) return true;
+        if (handleRightPanelClick(mx, my, button)) return true;
 
         if (hit(mx, my, contentX() - 2f * scale, contentY() - 3f * scale,
                 contentW() + 4f * scale, contentH() + 6f * scale)) {
