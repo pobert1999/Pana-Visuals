@@ -64,7 +64,13 @@ public class MouseMixin {
             DragAndDrop hud = DragAndDrop.getInstance();
 
             if (ContextMenu.isVisible()) {
-                if (action == InputConstants.PRESS && ContextMenu.mouseClicked(mouseX, mouseY, button)) {
+                if (action == InputConstants.PRESS && button == InputConstants.MOUSE_BUTTON_LEFT
+                        && ContextMenu.mouseClicked(mouseX, mouseY, button)) {
+                    ci.cancel();
+                    return;
+                }
+                if (action == InputConstants.PRESS && button == InputConstants.MOUSE_BUTTON_RIGHT) {
+                    ContextMenu.close();
                     ci.cancel();
                     return;
                 }
