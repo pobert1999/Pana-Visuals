@@ -2,6 +2,7 @@ package fun.enoughvisuals.mixins.minecraft.client.gui.hud;
 
 import fun.enoughvisuals.systems.gps.GpsSystem;
 import fun.enoughvisuals.systems.hud.CustomHotbarRenderer;
+import fun.enoughvisuals.systems.hud.ContextMenu;
 import fun.enoughvisuals.systems.hud.DragAndDrop;
 import fun.enoughvisuals.systems.hud.HudBottomInset;
 import fun.enoughvisuals.systems.hud.HudTopInset;
@@ -22,6 +23,7 @@ import fun.enoughvisuals.utils.render.RenderUtil;
 import fun.enoughvisuals.utils.render.ScreenScaleUtil;
 import fun.enoughvisuals.utils.render.ShaderHandsRenderer;
 import fun.enoughvisuals.utils.render.StencilUtil;
+import fun.enoughvisuals.utils.system.HudEditorInput;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
@@ -178,6 +180,7 @@ public abstract class InGameHudMixin {
         ctx.pose().popMatrix();
 
         if (client.options != null && client.gui.hud.isHidden()) {
+            ContextMenu.close();
             StencilUtil.resetRenderState();
             return;
         }
@@ -187,7 +190,17 @@ public abstract class InGameHudMixin {
         // Vanilla chat preview and scoreboard queue text in DrawContext. Flush it
         // before any later overlay work.
         
-        DragAndDrop.getInstance().renderAll(ctx, counter.getGameTimeDeltaPartialTick(true));
+        DragAndDrop hudEditor = DragAndDrop.getInstance();
+        hudEditor.renderAll(ctx, counter.getGameTimeDeltaPartialTick(true));
+        if (client.gui.screen() == null) {
+            int mouseX = Math.round(HudEditorInput.mouseX());
+            int mouseY = Math.round(HudEditorInput.mouseY());
+            hudEditor.updateHover(mouseX, mouseY);
+            hudEditor.renderHoverOverlay(ctx, mouseX, mouseY, counter.getGameTimeDeltaPartialTick(true));
+            ContextMenu.render(ctx, mouseX, mouseY, counter.getGameTimeDeltaPartialTick(true));
+        } else {
+            ContextMenu.close();
+        }
         MouseParticles.renderHud(ctx, counter.getGameTimeDeltaPartialTick(true));
         StencilUtil.resetRenderState();
     }
