@@ -91,3 +91,11 @@ libs/                        локальные зависимости (MCEF, Pu
 - Right-click a HUD element to open its settings.
 - Shift + right-click empty space to add a HUD element.
 - The editor is active only while the HUD module is enabled; ordinary gameplay clicks remain unchanged.
+
+
+### ClickGUI dashboard
+
+- Wider 16:9 layout with module navigation, central controls, and a right information rail.
+- Live FPS and Java heap usage are shown in the performance card.
+- Four Liquid Glass theme presets can be selected and applied; Reset restores the Standard preset.
+- Quick action opens the in-game AI Assistant.
