@@ -171,23 +171,26 @@ public class ShaderManager {
         texVAO = GL30.glGenVertexArrays();
         texVBO = GL20.glGenBuffers();
         int prevVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int prevArrayBuffer = GL20.glGetInteger(GL20.GL_ARRAY_BUFFER_BINDING);
 
-        GL30.glBindVertexArray(texVAO);
-        GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, texVBO);
-        // 6 вершин * 6 float (x,y, u,v, localX,localY) * 4 bytes
-        GL20.glBufferData(GL20.GL_ARRAY_BUFFER, 6 * 6 * 4, GL20.GL_DYNAMIC_DRAW);
+        try {
+            GL30.glBindVertexArray(texVAO);
+            GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, texVBO);
+            // 6 вершин * 6 float (x,y, u,v, localX,localY) * 4 bytes
+            GL20.glBufferData(GL20.GL_ARRAY_BUFFER, 6 * 6 * 4, GL20.GL_DYNAMIC_DRAW);
 
-        GL20.glEnableVertexAttribArray(0);
-        GL20.glVertexAttribPointer(0, 2, GL20.GL_FLOAT, false, 6 * 4, 0); // Position
+            GL20.glEnableVertexAttribArray(0);
+            GL20.glVertexAttribPointer(0, 2, GL20.GL_FLOAT, false, 6 * 4, 0); // Position
 
-        GL20.glEnableVertexAttribArray(1);
-        GL20.glVertexAttribPointer(1, 2, GL20.GL_FLOAT, false, 6 * 4, 2 * 4); // UV
+            GL20.glEnableVertexAttribArray(1);
+            GL20.glVertexAttribPointer(1, 2, GL20.GL_FLOAT, false, 6 * 4, 2 * 4); // UV
 
-        GL20.glEnableVertexAttribArray(2);
-        GL20.glVertexAttribPointer(2, 2, GL20.GL_FLOAT, false, 6 * 4, 4 * 4); // LocalPos
-
-        GL30.glBindVertexArray(prevVAO);
-        GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
+            GL20.glEnableVertexAttribArray(2);
+            GL20.glVertexAttribPointer(2, 2, GL20.GL_FLOAT, false, 6 * 4, 4 * 4); // LocalPos
+        } finally {
+            GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, prevArrayBuffer);
+            GL30.glBindVertexArray(prevVAO);
+        }
     }
 
     private static void linkProgram(String name, int vertShader, String fragFile) {
@@ -246,15 +249,18 @@ public class ShaderManager {
         quadVBO = GL20.glGenBuffers();
 
         int prevVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int prevArrayBuffer = GL20.glGetInteger(GL20.GL_ARRAY_BUFFER_BINDING);
 
-        GL30.glBindVertexArray(quadVAO);
-        GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, quadVBO);
-        GL20.glBufferData(GL20.GL_ARRAY_BUFFER, 6 * 2 * 4, GL20.GL_DYNAMIC_DRAW);
-        GL20.glEnableVertexAttribArray(0);
-        GL20.glVertexAttribPointer(0, 2, GL20.GL_FLOAT, false, 2 * 4, 0);
-
-        GL30.glBindVertexArray(prevVAO);
-        GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
+        try {
+            GL30.glBindVertexArray(quadVAO);
+            GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, quadVBO);
+            GL20.glBufferData(GL20.GL_ARRAY_BUFFER, 6 * 2 * 4, GL20.GL_DYNAMIC_DRAW);
+            GL20.glEnableVertexAttribArray(0);
+            GL20.glVertexAttribPointer(0, 2, GL20.GL_FLOAT, false, 2 * 4, 0);
+        } finally {
+            GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, prevArrayBuffer);
+            GL30.glBindVertexArray(prevVAO);
+        }
     }
 
     public static void useProgram(String name) {
