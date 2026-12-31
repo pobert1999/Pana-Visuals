@@ -1290,7 +1290,7 @@ public class MenuScreen extends Screen {
 
         float fieldW = 118f * scale;
         float fieldH = 19f * scale;
-        float fieldX = windowX + windowW - fieldW - 12f * scale;
+        float fieldX = contentX() + contentW() - fieldW - 8f * scale;
         float fieldY = windowY + (HEADER_H * scale - fieldH) * 0.5f;
         if (hit(mx, my, fieldX, fieldY, fieldW, fieldH)) {
             searchActive = true;
