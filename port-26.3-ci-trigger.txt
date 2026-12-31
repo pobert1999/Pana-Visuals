@@ -53,3 +53,5 @@ Add tabWidth helper signature for restored browser chrome at 93c9706d34af5760af6
 HUD Editor pointer fix: use logical screen dimensions for GLFW cursor coordinates; regression test added in feat/wexside-hud-editor at f5300b18487fb28092eb35d506127322ad3d5f2d
 
 ShaderManager failure-latch fix and regression test at 970c9fc5fbbd88c1fafb62653320349c916ae67f
+
+2026-12-31: verify ShaderManager initQuad/initTexQuad GL array-buffer and VAO restoration, including regression tests.
