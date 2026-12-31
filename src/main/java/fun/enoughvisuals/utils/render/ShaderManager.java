@@ -97,7 +97,14 @@ public class ShaderManager {
         Integer program = programs.get(shaderName);
         if (program == null) return;
 
+        int previousVao = 0;
+        int previousArrayBuffer = 0;
+        boolean stateCaptured = false;
         try {
+            previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+            previousArrayBuffer = GL20.glGetInteger(GL20.GL_ARRAY_BUFFER_BINDING);
+            stateCaptured = true;
+
             Minecraft mc = Minecraft.getInstance();
             int fbW = mc.getWindow().getWidth();
             int fbH = mc.getWindow().getHeight();
@@ -105,17 +112,14 @@ public class ShaderManager {
 
             Matrix3x2f mat = ctx != null ? ctx.pose() : new Matrix3x2f().identity();
 
-            // Расширяем геометрию на pad для сглаживания краев
             float minX = x - pad; float minY = y - pad;
             float maxX = x + w + pad; float maxY = y + h + pad;
 
-            // UV тоже сдвигаем
             float uvStartX = (u - pad * (uW / w)) / tW;
             float uvStartY = (v - pad * (vH / h)) / tH;
             float uvEndX = (u + uW + pad * (uW / w)) / tW;
             float uvEndY = (v + vH + pad * (vH / h)) / tH;
 
-            // Применяем ту же 2D матрицу напрямую, без четырёх временных Vector4f.
             float p1x = mat.m00() * minX + mat.m10() * minY + mat.m20();
             float p1y = mat.m01() * minX + mat.m11() * minY + mat.m21();
             float p2x = mat.m00() * minX + mat.m10() * maxY + mat.m20();
@@ -125,7 +129,6 @@ public class ShaderManager {
             float p4x = mat.m00() * maxX + mat.m10() * minY + mat.m20();
             float p4y = mat.m01() * maxX + mat.m11() * minY + mat.m21();
 
-            // Переводим в экранные координаты (NDC)
             float ndcP1X = (p1x * scale / fbW) * 2f - 1f; float ndcP1Y = 1f - (p1y * scale / fbH) * 2f;
             float ndcP2X = (p2x * scale / fbW) * 2f - 1f; float ndcP2Y = 1f - (p2y * scale / fbH) * 2f;
             float ndcP3X = (p3x * scale / fbW) * 2f - 1f; float ndcP3Y = 1f - (p3y * scale / fbH) * 2f;
@@ -136,7 +139,6 @@ public class ShaderManager {
                 GL20.glUniform1i(locTexture, 0);
             }
 
-            int prevVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
             GL30.glBindVertexArray(texVAO);
             GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, texVBO);
 
@@ -150,17 +152,22 @@ public class ShaderManager {
                     .put(ndcP4X).put(ndcP4Y).put(uvEndX).put(uvStartY).put(w + pad).put(-pad)
                     .flip();
             GL20.glBufferSubData(GL20.GL_ARRAY_BUFFER, 0, TEX_QUAD_UPLOAD);
-
             GL20.glDrawArrays(GL20.GL_TRIANGLES, 0, 6);
-
-            GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
-            GL30.glBindVertexArray(prevVAO);
         } catch (Exception e) {
             LOGGER.error("drawTexturedQuad failed", e);
+        } finally {
+            if (stateCaptured) {
+                try {
+                    GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, previousArrayBuffer);
+                    GL30.glBindVertexArray(previousVao);
+                } catch (Exception restoreError) {
+                    LOGGER.error("Failed to restore GL bindings after textured quad", restoreError);
+                }
+            }
         }
     }
 
-    private static void initTexQuad() {
+        private static void initTexQuad() {
         texVAO = GL30.glGenVertexArrays();
         texVBO = GL20.glGenBuffers();
         int prevVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
@@ -273,7 +280,14 @@ public class ShaderManager {
         Integer program = programs.get(shaderName);
         if (program == null) return;
 
+        int previousVao = 0;
+        int previousArrayBuffer = 0;
+        boolean stateCaptured = false;
         try {
+            previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+            previousArrayBuffer = GL20.glGetInteger(GL20.GL_ARRAY_BUFFER_BINDING);
+            stateCaptured = true;
+
             Minecraft mc = Minecraft.getInstance();
             int fbW = mc.getWindow().getWidth();
             int fbH = mc.getWindow().getHeight();
@@ -313,8 +327,6 @@ public class ShaderManager {
                 screenSizeCache.put(shaderName, packedScreenSize);
             }
 
-            int prevVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-
             GL30.glBindVertexArray(quadVAO);
             GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, quadVBO);
 
@@ -328,22 +340,22 @@ public class ShaderManager {
                     .put(ndcX2).put(ndcY1)
                     .flip();
             GL20.glBufferSubData(GL20.GL_ARRAY_BUFFER, 0, QUAD_UPLOAD);
-
             GL20.glDrawArrays(GL20.GL_TRIANGLES, 0, 6);
-
-            GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
-            GL30.glBindVertexArray(prevVAO);
         } catch (Exception e) {
-            LOGGER.error("drawQuad failed for '{}': {}", shaderName, e.getMessage());
-
-            try {
-                GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
-                GL30.glBindVertexArray(0);
-            } catch (Exception ignored) {}
+            LOGGER.error("drawQuad failed for '{}'", shaderName, e);
+        } finally {
+            if (stateCaptured) {
+                try {
+                    GL20.glBindBuffer(GL20.GL_ARRAY_BUFFER, previousArrayBuffer);
+                    GL30.glBindVertexArray(previousVao);
+                } catch (Exception restoreError) {
+                    LOGGER.error("Failed to restore GL bindings after quad", restoreError);
+                }
+            }
         }
     }
 
-    public static void setUniform1f(String shaderName, String uniformName, float value) {
+        public static void setUniform1f(String shaderName, String uniformName, float value) {
         int program = programs.getOrDefault(shaderName, 0);
         if (program == 0) return;
         int loc = getUniformLocation(program, shaderName, uniformName);
