@@ -27,3 +27,14 @@ The ClickGUI uses a premium, restrained liquid-glass language: deep graphite sur
 - Preserve the existing MenuScreen, ModuleCard, setting types, input handling, keybinds, search, scrolling and tool pages.
 - Minecraft 26.3's GUI extraction is deferred. Do not call legacy immediate OpenGL or framebuffer capture from GUI extraction callbacks.
 - The current 26.3 glass surface is a lightweight translucent + specular treatment. True backdrop blur, distortion and refraction require a separately verified render-graph implementation.
+
+
+## Main menu and HUD editor interaction
+
+- Main-menu buttons use the same graphite glass surface as the ClickGUI. The selected state is neutral silver/ice rather than a saturated purple accent.
+- The HUD editor is available in-world while the HUD module is enabled:
+  - **Shift + left-drag** moves a hovered HUD element.
+  - **Right-click** a HUD element to open its settings popover.
+  - **Shift + right-click** empty space to add a HUD element.
+- The editor uses Minecraft scaled GUI coordinates for pointer input, drag targets and popovers. Normal left-click, right-click and block placement remain unchanged unless an editor target or modifier gesture is used.
+- The hover outline and settings popover are rendered in the deferred GUI pass. No framebuffer blur or raw OpenGL state is required.
