@@ -26,12 +26,12 @@ public final class LocalAiAssistantClient {
             + "пароли, токены или персональные данные. Верни ровно один JSON-объект без Markdown. "
             + "Обычный ответ: {\"kind\":\"message\",\"message\":\"текст\"}. "
             + "Для подбора визуального стиля: {\"kind\":\"theme\",\"message\":\"описание\","
-            + "\"theme\":{\"glass_iridescence\":0,\"liquid_metal\":0,\"glass_transparency\":50,"
+            + "\"theme\":{\"glass_iridescence\":0,\"liquid_metal\":0,\"glass_transparency\":82,"
             + "\"glass_depth\":50,\"click_gui_radius\":14,\"glass_screens\":true,"
             + "\"glass_tooltips\":true,\"container_slot_frames\":true,"
             + "\"container_glass_background\":true,\"container_opacity\":90}}. "
             + "В theme используй только эти поля; числа: glass_iridescence 0..100, liquid_metal 0..100, "
-            + "glass_transparency 35..92, glass_depth 0..100, click_gui_radius 3..28, "
+            + "glass_transparency 55..96, glass_depth 0..100, click_gui_radius 3..28, "
             + "container_opacity 45..100. Не добавляй команды, код, URL, файловые операции, "
             + "запуск процессов или изменение игровых механик.";
 
