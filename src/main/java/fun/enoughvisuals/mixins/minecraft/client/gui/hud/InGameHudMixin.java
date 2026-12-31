@@ -7,6 +7,7 @@ import fun.enoughvisuals.systems.hud.DragAndDrop;
 import fun.enoughvisuals.systems.hud.HudBottomInset;
 import fun.enoughvisuals.systems.hud.HudTopInset;
 import fun.enoughvisuals.systems.modules.api.ModuleManager;
+import fun.enoughvisuals.systems.modules.modules.client.HUD;
 import fun.enoughvisuals.systems.modules.modules.utils.LockSlot;
 import fun.enoughvisuals.systems.modules.modules.visual.Animations;
 import fun.enoughvisuals.systems.modules.modules.visual.Cooldowns;
@@ -192,7 +193,8 @@ public abstract class InGameHudMixin {
         
         DragAndDrop hudEditor = DragAndDrop.getInstance();
         hudEditor.renderAll(ctx, counter.getGameTimeDeltaPartialTick(true));
-        if (client.gui.screen() == null) {
+        HUD hudModule = ModuleManager.getInstance().get(HUD.class);
+        if (client.gui.screen() == null && hudModule != null && hudModule.isEnabled()) {
             int mouseX = Math.round(HudEditorInput.mouseX());
             int mouseY = Math.round(HudEditorInput.mouseY());
             hudEditor.updateHover(mouseX, mouseY);
